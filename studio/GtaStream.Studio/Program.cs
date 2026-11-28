@@ -30,10 +30,16 @@ if (Env("ANTHROPIC_API_KEY") is not null)
 else Console.WriteLine("[regie] Kein ANTHROPIC_API_KEY: Texte aus Vorlagen");
 
 // Voice: ElevenLabs in the premium hours, Piper otherwise, silent if neither is set up.
-var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-ITts? premium = Env("ELEVENLABS_API_KEY") is { } elKey && Env("ELEVENLABS_VOICE_ID") is { } voice
-    ? new ElevenLabsTts(http, elKey, voice, Env("ELEVENLABS_MODEL") ?? "eleven_flash_v2_5") : null;
-ITts? local = Env("PIPER_PATH") is { } piper && Env("PIPER_VOICE") is { } piperVoice ? new PiperTts(piper, piperVoice) : null;
+var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+var voices = ElevenLabsTts.VoicesFrom(Env);
+ElevenLabsTts? premium = Env("ELEVENLABS_API_KEY") is { } elKey && voices.Count > 0
+    ? new ElevenLabsTts(http, elKey, voices, Env("ELEVENLABS_MODEL") ?? "eleven_flash_v2_5",
+        ElevenLabsTts.ParseStability(Env("ELEVENLABS_STABILITY")))
+    : null;
+if (premium is not null)
+    Console.WriteLine($"[stimme] ElevenLabs Showrunnerin {(voices.ContainsKey(Speaker.Showrunner) ? "an" : "fehlt")}, KI-Spieler {(voices.ContainsKey(Speaker.Player) ? "an" : "fehlt")}");
+ITts? local = Env("PIPER_PATH") is { } piper && Env("PIPER_VOICE") is { } piperVoice
+    ? new PiperTts(piper, piperVoice, Env("PIPER_VOICE_PLAYER")) : null;
 var (from, to) = HybridTts.ParseHours(Env("GTASTREAM_TTS_PREMIUM_HOURS"));
 ITts tts = premium is null && local is null ? new NoTts() : new HybridTts(premium, local, from, to, TimeProvider.System);
 Console.WriteLine($"[stimme] ElevenLabs {(premium is null ? "aus" : $"{from}–{to} Uhr")}, Piper {(local is null ? "aus" : "an")}");

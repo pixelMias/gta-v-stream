@@ -93,6 +93,6 @@ OBS-Browserquelle und den WebSocket `/ws`. Nachrichten (JSON, `type`):
 |---|---|---|
 | `status` | `mode`, `ebsConnected`, `tension`, `target`, `phase`, `queue` | jede Sekunde: Wer steuert, Spannung gegen Zielkurve |
 | `banner` | `text`, `category` | ein Eingriff läuft, Banner 5 s, höchstens 3 gleichzeitig |
-| `say` | `text`, `audio` (oder null) | Untertitel; `audio` ist `/audio/<id>` (MP3 von ElevenLabs oder WAV von Piper, die letzten 20 bleiben abrufbar) |
+| `say` | `text`, `audio` (oder null), `speaker` (`showrunner` oder `player`) | Untertitel mit Name der Figur; `audio` ist `/audio/<id>` (MP3 von ElevenLabs oder WAV von Piper, die letzten 20 bleiben abrufbar) |
 
 Die Seite spielt Audio nacheinander ab und verbindet sich nach einem Abbruch neu.

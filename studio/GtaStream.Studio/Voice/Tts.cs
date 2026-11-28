@@ -5,26 +5,34 @@ namespace GtaStream.Studio.Voice;
 
 public sealed record Speech(byte[] Audio, string ContentType, string Engine);
 
-/// <summary>Turns one line of the AI figure into audio. Null = no voice right now (the text still shows as subtitle).</summary>
+/// <summary>Who speaks: the showrunner (director, female voice) or the AI player (male Let's Player voice).</summary>
+public enum Speaker { Showrunner, Player }
+
+/// <summary>Turns one line of a figure into audio. Null = no voice right now (the text still shows as subtitle).</summary>
 public interface ITts
 {
-    Task<Speech?> Speak(string text, CancellationToken ct);
+    Task<Speech?> Speak(string text, Speaker speaker, CancellationToken ct);
 }
 
 public sealed class NoTts : ITts
 {
-    public Task<Speech?> Speak(string text, CancellationToken ct) => Task.FromResult<Speech?>(null);
+    public Task<Speech?> Speak(string text, Speaker speaker, CancellationToken ct) => Task.FromResult<Speech?>(null);
 }
 
-/// <summary>Premium voice (concept, section 4b: ElevenLabs Flash, about 0.05 $ per 1,000 characters).</summary>
-public sealed class ElevenLabsTts(HttpClient http, string apiKey, string voiceId, string model) : ITts
+/// <summary>
+/// Premium voice (concept, section 4b). One ElevenLabs voice per speaker; a speaker without a voice gets null, so the
+/// hybrid falls back to Piper for it. Stability null = the voice's own setting.
+/// </summary>
+public sealed class ElevenLabsTts(HttpClient http, string apiKey, IReadOnlyDictionary<Speaker, string> voices, string model,
+    double? stability = null) : ITts
 {
-    public async Task<Speech?> Speak(string text, CancellationToken ct)
+    public async Task<Speech?> Speak(string text, Speaker speaker, CancellationToken ct)
     {
+        if (!voices.TryGetValue(speaker, out var voiceId)) return null;
         using var req = new HttpRequestMessage(HttpMethod.Post,
             $"https://api.elevenlabs.io/v1/text-to-speech/{Uri.EscapeDataString(voiceId)}?output_format=mp3_44100_128");
         req.Headers.Add("xi-api-key", apiKey);
-        req.Content = JsonContent.Create(new { text, model_id = model, language_code = "de" });
+        req.Content = JsonContent.Create(Body(text, model, stability));
         using var res = await http.SendAsync(req, ct);
         if (!res.IsSuccessStatusCode)
         {
@@ -33,13 +41,41 @@ public sealed class ElevenLabsTts(HttpClient http, string apiKey, string voiceId
         }
         return new Speech(await res.Content.ReadAsByteArrayAsync(ct), "audio/mpeg", "elevenlabs");
     }
+
+    /// <summary>Request body. Eleven v3 only takes stability 0, 0.5 or 1 (Creative, Natural, Robust): snap to the nearest.</summary>
+    public static Dictionary<string, object> Body(string text, string model, double? stability)
+    {
+        var body = new Dictionary<string, object> { ["text"] = text, ["model_id"] = model, ["language_code"] = "de" };
+        if (stability is { } st)
+        {
+            st = Math.Clamp(st, 0, 1);
+            if (model.StartsWith("eleven_v3", StringComparison.Ordinal)) st = Math.Round(st * 2, MidpointRounding.AwayFromZero) / 2;
+            body["voice_settings"] = new Dictionary<string, object> { ["stability"] = st };
+        }
+        return body;
+    }
+
+    /// <summary>Voices from the environment. ELEVENLABS_VOICE_ID is the old single voice and stands in for the showrunner.</summary>
+    public static Dictionary<Speaker, string> VoicesFrom(Func<string, string?> env)
+    {
+        var voices = new Dictionary<Speaker, string>();
+        if ((env("ELEVENLABS_VOICE_SHOWRUNNER") ?? env("ELEVENLABS_VOICE_ID")) is { } sr) voices[Speaker.Showrunner] = sr;
+        if (env("ELEVENLABS_VOICE_PLAYER") is { } pl) voices[Speaker.Player] = pl;
+        return voices;
+    }
+
+    /// <summary>"0.3" or "0,3" → 0.3; empty or unreadable → null (voice default).</summary>
+    public static double? ParseStability(string? s) =>
+        double.TryParse((s ?? "").Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var v) ? Math.Clamp(v, 0, 1) : null;
 }
 
 /// <summary>Local voice on the CPU (Piper, e.g. Thorsten). Free, used at night and as fallback.</summary>
-public sealed class PiperTts(string piperPath, string voiceModel) : ITts
+public sealed class PiperTts(string piperPath, string voiceModel, string? playerVoiceModel = null) : ITts
 {
-    public async Task<Speech?> Speak(string text, CancellationToken ct)
+    public async Task<Speech?> Speak(string text, Speaker speaker, CancellationToken ct)
     {
+        var model = speaker == Speaker.Player && playerVoiceModel is not null ? playerVoiceModel : voiceModel;
         var file = Path.Combine(Path.GetTempPath(), $"gtastream-{Guid.NewGuid():n}.wav");
         try
         {
@@ -47,7 +83,7 @@ public sealed class PiperTts(string piperPath, string voiceModel) : ITts
             {
                 RedirectStandardInput = true, RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false,
             };
-            psi.ArgumentList.Add("--model"); psi.ArgumentList.Add(voiceModel);
+            psi.ArgumentList.Add("--model"); psi.ArgumentList.Add(model);
             psi.ArgumentList.Add("--output_file"); psi.ArgumentList.Add(file);
             using var p = Process.Start(psi)!;
             await p.StandardInput.WriteLineAsync(text.AsMemory(), ct);
@@ -81,18 +117,18 @@ public sealed class HybridTts(ITts? premium, ITts? local, int fromHour, int toHo
         return fromHour <= toHour ? h >= fromHour && h < toHour : h >= fromHour || h < toHour;
     }
 
-    public async Task<Speech?> Speak(string text, CancellationToken ct)
+    public async Task<Speech?> Speak(string text, Speaker speaker, CancellationToken ct)
     {
         if (premium is not null && PremiumNow())
         {
             try
             {
-                var s = await premium.Speak(text, ct);
+                var s = await premium.Speak(text, speaker, ct);
                 if (s is not null) return s;
             }
             catch (Exception e) when (!ct.IsCancellationRequested) { Console.WriteLine($"[stimme] Premium-Stimme nicht erreichbar: {e.Message}"); }
         }
-        return local is null ? null : await local.Speak(text, ct);
+        return local is null ? null : await local.Speak(text, speaker, ct);
     }
 
     /// <summary>"18-22" → (18, 22); anything else → evening default.</summary>

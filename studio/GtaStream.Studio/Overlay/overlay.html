@@ -38,7 +38,8 @@
   #say { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); max-width: 1400px; padding: 14px 26px;
     border-radius: 12px; background: rgba(0,0,0,.72); font-size: 34px; text-align: center; opacity: 0; transition: opacity .3s; }
   #say.on { opacity: 1; }
-  #say::before { content: "KI: "; color: var(--ok); }
+  #say::before { content: "Showrunnerin: "; color: var(--surreal); }
+  #say.player::before { content: "KI-Spieler: "; color: var(--ok); }
 </style>
 </head>
 <body>
@@ -75,12 +76,13 @@
   // Voice: lines play one after another; the subtitle stays while the audio runs.
   const sayQueue = [];
   let speaking = false;
-  function say(text, audio) { sayQueue.push({ text, audio }); nextSay(); }
+  function say(text, audio, speaker) { sayQueue.push({ text, audio, speaker }); nextSay(); }
   function nextSay() {
     if (speaking || !sayQueue.length) return;
     speaking = true;
     const s = sayQueue.shift();
     $('say').textContent = s.text;
+    $('say').classList.toggle('player', s.speaker === 'player');
     $('say').classList.add('on');
     const done = () => { $('say').classList.remove('on'); setTimeout(() => { speaking = false; nextSay(); }, 400); };
     if (s.audio) {
@@ -108,7 +110,7 @@
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
       if (m.type === 'banner') banner(m.text, m.category);
-      else if (m.type === 'say') say(m.text, m.audio);
+      else if (m.type === 'say') say(m.text, m.audio, m.speaker);
       else if (m.type === 'status') status(m.status);
     };
     ws.onclose = () => { $('mode').textContent = 'Studio getrennt'; $('mode').className = 'mono lost'; setTimeout(connect, wait = Math.min(wait * 2, 5000)); };

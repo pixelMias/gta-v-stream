@@ -34,14 +34,17 @@ public sealed class OverlayHub(ITts tts) : IShowOutput
         await Broadcast(new { type = "banner", text, category });
     }
 
-    public async Task Say(string text)
+    public Task Say(string text) => Say(text, Speaker.Showrunner);
+
+    /// <summary>One spoken line with subtitle. The AI player will use Speaker.Player once its commentary exists.</summary>
+    public async Task Say(string text, Speaker speaker)
     {
-        Console.WriteLine($"[stimme] {text}");
+        Console.WriteLine($"[stimme/{(speaker == Speaker.Player ? "spieler" : "showrunnerin")}] {text}");
         string? url = null;
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-            if (await tts.Speak(text, cts.Token) is { } speech)
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12))   // eleven_v3 needs a few seconds;
+            if (await tts.Speak(text, speaker, cts.Token) is { } speech)
             {
                 var id = Guid.NewGuid().ToString("n");
                 _audio[id] = speech;
@@ -54,7 +57,7 @@ public sealed class OverlayHub(ITts tts) : IShowOutput
         {
             Console.WriteLine($"[stimme] keine Audioausgabe: {e.Message}");
         }
-        await Broadcast(new { type = "say", text, audio = url });
+        await Broadcast(new { type = "say", text, audio = url, speaker = speaker == Speaker.Player ? "player" : "showrunner" });
     }
 
     public Speech? Audio(string id) => _audio.GetValueOrDefault(id);

@@ -50,8 +50,10 @@ OBS: Quelle „Browser“, Adresse `http://127.0.0.1:7780/`, 1920 × 1080, Haken
 hört der Stream die Stimme und der Lautstärkeregler in OBS gilt. Zum Ansehen im normalen Browser `/?debug` anhängen.
 Das Overlay zeigt, wer am Steuer ist, Spannung und Zielkurve, Banner zu jedem Eingriff und Untertitel zur Stimme.
 
-Stimme: ElevenLabs (Flash) in den Premium-Stunden (`GTASTREAM_TTS_PREMIUM_HOURS`, Standard 18-22 Uhr Ortszeit), sonst
-Piper lokal; fällt ElevenLabs aus, springt Piper ein. Höchstens alle 45 s ein Satz.
+Stimme: ElevenLabs in den Premium-Stunden (`GTASTREAM_TTS_PREMIUM_HOURS`, Standard 18-22 Uhr Ortszeit), sonst
+Piper lokal; fällt ElevenLabs aus, springt Piper ein. Höchstens alle 45 s ein Satz. Zwei Figuren mit eigener Stimme:
+Showrunnerin (`ELEVENLABS_VOICE_SHOWRUNNER`) und KI-Spieler (`ELEVENLABS_VOICE_PLAYER`), Modell `ELEVENLABS_MODEL`,
+Stabilität `ELEVENLABS_STABILITY`. Das alte `ELEVENLABS_VOICE_ID` gilt weiter als Stimme der Showrunnerin.
 
 ## Testserver einrichten
 
