@@ -76,6 +76,7 @@ public class VoiceAndEnvTests
     [InlineData("eleven_v3", 0.2, 0.0)]
     [InlineData("eleven_v3", 0.8, 1.0)]
     [InlineData("eleven_flash_v2_5", 0.3, 0.3)]
+    [InlineData("eleven_v4", 0.35, 0.35)]
     public void Stability_snaps_for_v3(string model, double given, double sent)
     {
         var body = ElevenLabsTts.Body("x", model, given);

@@ -36,7 +36,8 @@ public sealed class ElevenLabsTts(HttpClient http, string apiKey, IReadOnlyDicti
         using var res = await http.SendAsync(req, ct);
         if (!res.IsSuccessStatusCode)
         {
-            Console.WriteLine($"[stimme] ElevenLabs HTTP {(int)res.StatusCode}");
+            var detail = await res.Content.ReadAsStringAsync(ct);
+            Console.WriteLine($"[stimme] ElevenLabs HTTP {(int)res.StatusCode} ({model}): {detail[..Math.Min(detail.Length, 300)]}");
             return null;
         }
         return new Speech(await res.Content.ReadAsByteArrayAsync(ct), "audio/mpeg", "elevenlabs");
