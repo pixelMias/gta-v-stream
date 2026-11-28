@@ -43,7 +43,7 @@ public sealed class OverlayHub(ITts tts) : IShowOutput
         string? url = null;
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12))   // eleven_v3 needs a few seconds;
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));   // eleven_v3 needs a few seconds
             if (await tts.Speak(text, speaker, cts.Token) is { } speech)
             {
                 var id = Guid.NewGuid().ToString("n");
