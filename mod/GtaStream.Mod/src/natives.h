@@ -62,6 +62,8 @@ inline BOOL IS_WAYPOINT_ACTIVE() { return shv::invoke<BOOL>(0x1DD1F58F493F1DA5UL
 inline void BEGIN_TEXT_COMMAND_THEFEED_POST(const char* text_) { return shv::invoke<void>(0x202709F4C58A0424ULL, text_); }
 inline void ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(const char* text_) { return shv::invoke<void>(0x6C188BE134E074AAULL, text_); }
 inline int END_TEXT_COMMAND_THEFEED_POST_TICKER(BOOL blink_, BOOL p1_) { return shv::invoke<int>(0x2ED7843F8F801023ULL, blink_, p1_); }
+inline int GET_BLIP_SPRITE(Blip blip_) { return shv::invoke<int>(0x1FC877464A04FC4FULL, blip_); }
+inline int GET_BLIP_ALPHA(Blip blip_) { return shv::invoke<int>(0x970F608F0EE6C885ULL, blip_); }
 inline int GET_STANDARD_BLIP_ENUM_ID() { return shv::invoke<int>(0x4A9923385BDB9DADULL); }
 inline Blip GET_NEXT_BLIP_INFO_ID(int blipSprite_) { return shv::invoke<Blip>(0x14F96AA50D6FBEA7ULL, blipSprite_); }
 inline int GET_BLIP_COLOUR(Blip blip_) { return shv::invoke<int>(0xDF729E8D20CF7327ULL, blip_); }

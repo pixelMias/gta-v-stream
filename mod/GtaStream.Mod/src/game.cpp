@@ -537,40 +537,62 @@ void Game::taskProgress() {
     else applyTask();
 }
 
-/// Once a second: which blip is the mission objective? Route first, then yellow, blue, green; nearest within a rank.
+/// Every 2 s: which blip is the mission objective? Scans the blips of all sprites (missions use many icons, not only
+/// the standard dot). Rank: GPS route, then yellow, blue, green, then the waypoint; nearest within a rank. Blips on the
+/// player or the player's own car do not count. In a mission without a result, the visible blips go to the log.
 void Game::findObjective() {
     Objective best;
     int bestRank = 99;
     float bestDist = 1e9f;
-    Vector3 pos = nat::GET_ENTITY_COORDS(nat::PLAYER_PED_ID(), TRUE);
-    int sprite = nat::GET_STANDARD_BLIP_ENUM_ID();
-    int guard = 0;
-    for (Blip b = nat::GET_FIRST_BLIP_INFO_ID(sprite); nat::DOES_BLIP_EXIST(b) && guard < 200; b = nat::GET_NEXT_BLIP_INFO_ID(sprite), guard++) {
-        int colour = nat::GET_BLIP_COLOUR(b);
-        bool route = nat::DOES_BLIP_HAVE_GPS_ROUTE(b) != 0;
-        // Blip colours: 5/60/66 yellow (go here), 3/38/42 blue (vehicle, person to reach), 2/25 green (ally).
-        int rank = route ? 0 : (colour == 5 || colour == 60 || colour == 66) ? 1 : (colour == 3 || colour == 38 || colour == 42) ? 2
-                 : (colour == 2 || colour == 25) ? 3 : 99;
-        if (rank == 99) continue;
-        Vector3 c = nat::GET_BLIP_COORDS(b);
-        float d = dist2d(c, pos.x, pos.y);
-        if (rank > bestRank || (rank == bestRank && d >= bestDist)) continue;
-        bestRank = rank;
-        bestDist = d;
-        best = Objective{};
-        best.valid = true;
-        best.x = c.x; best.y = c.y; best.z = c.z;
-        best.route = route;
-        best.kind = "marker";
-        int type = nat::GET_BLIP_INFO_ID_TYPE(b);
-        if (type == 1 || type == 2) {   // attached to an entity
-            Entity e = nat::GET_BLIP_INFO_ID_ENTITY_INDEX(b);
+    Ped ped = nat::PLAYER_PED_ID();
+    Vehicle own = currentVehicle(ped);
+    Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
+    bool mission = nat::GET_MISSION_FLAG() != 0;
+    bool dump = mission && nowMs() - lastBlipDump_ > 30000;
+    std::string seen;
+    int seenCount = 0;
+    for (int sprite = 0; sprite < 900; sprite++) {
+        int guard = 0;
+        for (Blip b = nat::GET_FIRST_BLIP_INFO_ID(sprite); nat::DOES_BLIP_EXIST(b) && guard < 50; b = nat::GET_NEXT_BLIP_INFO_ID(sprite), guard++) {
+            if (nat::GET_BLIP_ALPHA(b) == 0) continue;
+            int colour = nat::GET_BLIP_COLOUR(b);
+            bool route = nat::DOES_BLIP_HAVE_GPS_ROUTE(b) != 0;
+            Vector3 c = nat::GET_BLIP_COORDS(b);
+            float d = dist2d(c, pos.x, pos.y);
+            int type = nat::GET_BLIP_INFO_ID_TYPE(b);
+            Entity e = (type == 1 || type == 2) ? nat::GET_BLIP_INFO_ID_ENTITY_INDEX(b) : 0;
+            if (e && (e == ped || e == own)) continue;
+            if (dump && d < 3000.f && seenCount < 25) {
+                seen += " [s" + std::to_string(sprite) + " c" + std::to_string(colour) + (route ? " route" : "") +
+                        " t" + std::to_string(type) + " " + std::to_string(static_cast<int>(d)) + "m]";
+                seenCount++;
+            }
+            // Blip colours: 5/60/66 yellow (go here), 3/38/42/54 blue (vehicle, person to reach), 2/25 green (ally).
+            int rank = route ? 0
+                     : !mission ? 99
+                     : (colour == 5 || colour == 60 || colour == 66) ? 1
+                     : (colour == 3 || colour == 38 || colour == 42 || colour == 54) ? 2
+                     : (colour == 2 || colour == 25) ? 3
+                     : sprite == 8 ? 4 : 99;
+            if (rank == 99) continue;
+            if (rank > bestRank || (rank == bestRank && d >= bestDist)) continue;
+            bestRank = rank;
+            bestDist = d;
+            best = Objective{};
+            best.valid = true;
+            best.x = c.x; best.y = c.y; best.z = c.z;
+            best.route = route;
+            best.kind = "marker";
             if (e && nat::DOES_ENTITY_EXIST(e)) {
                 best.entity = e;
                 if (nat::IS_ENTITY_A_VEHICLE(e)) best.kind = "vehicle";
                 else if (nat::IS_ENTITY_A_PED(e)) best.kind = "person";
             }
         }
+    }
+    if (dump && !best.valid) {
+        lastBlipDump_ = nowMs();
+        logLine("Mission, kein Ziel erkannt. Blips in 3 km:" + (seen.empty() ? std::string(" keine") : seen));
     }
     objective_ = best;
 }
@@ -1097,7 +1119,7 @@ void Game::tick() {
     }
     if (now - lastSecond_ >= 1000) {
         lastSecond_ = now;
-        findObjective();
+        if (++objectiveTick_ % 2 == 0) findObjective();
         taskProgress();
         defaultBehavior();
         cleanupSpawns(false);
