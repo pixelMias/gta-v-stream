@@ -705,8 +705,17 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         uint64_t now = nowMs();
         if (nat::GET_ENTITY_SPEED(veh) >= 3.f) stallSince_ = 0;
         else if (!stallSince_) stallSince_ = now;
+        if (now < reverseUntil_) return true;   // backing out of a dead end, the next task comes afterwards
         stalled = stallSince_ && now - stallSince_ > 3000 && dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), o.x, o.y) > 15.f;
-        if (stalled) stallSince_ = now;
+        if (stalled) {
+            stallSince_ = now;
+            // Wedged into a gap that is too narrow: reverse first (straight, then with a turn), then drive on.
+            nat::TASK_VEHICLE_TEMP_ACTION(ped, veh, (stallCount_++ % 2) ? 13 : 28, 2000);
+            reverseUntil_ = now + 1800;
+            defaultActive_ = false;
+            logLine("Steckt fest: setzt zurück");
+            return true;
+        }
     }
     bool following = inVehicle && o.entity && o.kind != "marker";
     if (defaultActive_ && defaultInVehicle_ == inVehicle && defaultKind_ == o.kind && !moved && !stalled && !following) return true;

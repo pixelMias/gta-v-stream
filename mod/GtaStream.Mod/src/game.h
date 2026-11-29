@@ -118,7 +118,8 @@ private:
     std::string cutsceneKey_;
     uint64_t cutsceneSince_ = 0;
     bool cutsceneSkipRequested_ = false, cutsceneSkipped_ = false;
-    uint64_t missionEndedAt_ = 0, defendUntil_ = 0;
+    uint64_t missionEndedAt_ = 0, defendUntil_ = 0, reverseUntil_ = 0;
+    int stallCount_ = 0;
     int defendAgainst_ = 0;
     void defend();
     uint64_t defaultIssued_ = 0, slowSince_ = 0, stallSince_ = 0;
