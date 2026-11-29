@@ -18,10 +18,14 @@ case "${1:-status}" in
     echo "gestartet (PID $!), Log: $ROOT/studio.log"
     ;;
   stop)
-    if running; then kill "$(cat "$PIDFILE")"; rm -f "$PIDFILE"; echo "gestoppt"; else echo "läuft nicht"; fi
+    if running; then
+      PID=$(cat "$PIDFILE"); kill "$PID"
+      for _ in $(seq 20); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done
+      rm -f "$PIDFILE"; echo "gestoppt"
+    else echo "läuft nicht"; fi
     ;;
   restart)
-    "$0" stop; sleep 2; "$0" start
+    "$0" stop; "$0" start
     ;;
   status)
     if running; then echo "läuft (PID $(cat "$PIDFILE"))"; else echo "läuft nicht"; fi
