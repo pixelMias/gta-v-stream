@@ -83,6 +83,8 @@ public static class PlayerLimits
             if (cmd.Style is not null and not ("careful" or "normal" or "reckless")) cmd = cmd with { Style = null };
             if (cmd.Cmd != "goto") cmd = cmd with { Place = null };
             if (cmd.Seconds is { } s) cmd = cmd with { Seconds = Math.Clamp(s, 2, 60) };
+            // In a story mission the mod follows the objective; a flee or wander would lose Lamar and fail it.
+            if (c.Places.Any(p => p.Id == "objective") && !(cmd.Cmd == "goto" && cmd.Place == "objective")) ok = false;
             if (!ok) cmd = null;
         }
         var energy = d.Energy is "calm" or "hyped" ? d.Energy : "normal";
