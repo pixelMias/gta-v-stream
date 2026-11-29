@@ -5,7 +5,7 @@ namespace GtaStream.Studio.Game;
 /// <summary>
 /// "Mission fehlgeschlagen": the game gives scripts no reliable signal for its fail screen (the mission flag stays on),
 /// so a small helper looks at the GTA window (tools/gtactl.py failscreen: nearly black with red letters). Seen twice
-/// in a row during a mission while the AI plays, it tells Viktor (event mission_failed) and presses "Neustart" 8 s
+/// in a row while the AI plays (or nobody is known to steer), it tells Viktor (event mission_failed) and presses "Neustart" 8 s
 /// later (tools/gtactl.py key Return). GTASTREAM_RETRY_CMD=off turns it off.
 /// </summary>
 public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string helper)
@@ -17,17 +17,17 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
         {
             try { await Task.Delay(TimeSpan.FromSeconds(3), stop); } catch (OperationCanceledException) { return; }
             // The game freezes its scripts on the fail screen, so the last known state counts, however old.
-            var last = mod.LastState;
-            var mission = (bool?)last?["flags"]?["mission"] == true;
-            var aiDrives = (string?)last?["mode"] == "autopilot";
-            if (!mod.IsConnected || !mission || !aiDrives) { hits = 0; continue; }
+            // The mission flag already drops when the figure dies, and after a host restart there is no state at all:
+            // the screen check alone decides, unless the last known mode says a human or the director is in charge.
+            var mode = (string?)mod.LastState?["mode"];
+            if (mode is "copilot" or "pause") { hits = 0; continue; }
             hits = await Run("failscreen") == 0 ? hits + 1 : 0;
             if (hits < 2) continue;
             hits = 0;
             Console.WriteLine("[spiel] Mission fehlgeschlagen erkannt, Neustart in 8 s");
             mod.Raise(new ModEvent("mission_failed", [], DateTimeOffset.UtcNow));
             try { await Task.Delay(TimeSpan.FromSeconds(8), stop); } catch (OperationCanceledException) { return; }
-            if ((string?)mod.LastState?["mode"] == "autopilot") await Run("key Return");
+            if ((string?)mod.LastState?["mode"] is not ("copilot" or "pause")) await Run("key Return");
             try { await Task.Delay(TimeSpan.FromSeconds(20), stop); } catch (OperationCanceledException) { return; }
         }
     }
