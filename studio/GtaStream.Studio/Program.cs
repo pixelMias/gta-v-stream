@@ -47,6 +47,11 @@ ITts? local = Env("PIPER_PATH") is { } piper && Env("PIPER_VOICE") is { } piperV
     ? new PiperTts(piper, piperVoice, Env("PIPER_VOICE_PLAYER")) : null;
 var (from, to) = HybridTts.ParseHours(Env("GTASTREAM_TTS_PREMIUM_HOURS"));
 ITts tts = premium is null && local is null ? new NoTts() : new HybridTts(premium, local, from, to, TimeProvider.System);
+if (Env("GTASTREAM_VOICE") == "off")
+{
+    tts = new NoTts();   // e.g. test nights: subtitles only, no ElevenLabs costs
+    Console.WriteLine("[stimme] GTASTREAM_VOICE=off: stumm, nur Untertitel");
+}
 Console.WriteLine($"[stimme] ElevenLabs {(premium is null ? "aus" : $"{from}–{to} Uhr")}, Piper {(local is null ? "aus" : "an")}");
 
 var overlay = new OverlayHub(tts);
