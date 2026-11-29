@@ -444,7 +444,18 @@ void Game::applyTask() {
     Vehicle veh = currentVehicle(ped);
     const Task& t = task_;
     if (t.cmd == "goto") {
-        if (veh) nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, t.x, t.y, t.z, cruiseSpeed(t.style), drivingStyle(t.style), 20.f);
+        if (veh && t.stuckCount > 0) {
+            // Journal: long-range routes often never got going (0 km/h right after getting in). After being stuck,
+            // drive a short hop of 400 m towards the target on the nearest road, then the long route again.
+            Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
+            float dx = t.x - here.x, dy = t.y - here.y, d = std::max(1.f, std::sqrt(dx * dx + dy * dy));
+            float hx = here.x + dx / d * std::min(400.f, d), hy = here.y + dy / d * std::min(400.f, d);
+            Vector3 node{};
+            float heading = 0;
+            if (nat::GET_CLOSEST_VEHICLE_NODE_WITH_HEADING(hx, hy, here.z, &node, &heading, 1, 3.f, 0.f)) { hx = node.x; hy = node.y; }
+            nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, hx, hy, node.z, cruiseSpeed(t.style), 0, 0, drivingStyle(t.style), 15.f, 0.f);
+        }
+        else if (veh) nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, t.x, t.y, t.z, cruiseSpeed(t.style), drivingStyle(t.style), 20.f);
         else nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, t.x, t.y, t.z, t.mode == "run" ? 2.f : 1.f, -1, 2.f, 0, 40000.f);
     } else if (t.cmd == "enter_vehicle") {
         static int handles[256];
@@ -543,7 +554,11 @@ void Game::taskProgress() {
     bool moving = c == "goto" || (c == "wander" && veh) || (c == "flee" && veh);
     if (!moving) return;
     float speed = nat::GET_ENTITY_SPEED(veh ? veh : ped);
-    if (speed > 1.f) { task_.stillSince = 0; return; }
+    if (speed > 1.f) {
+        task_.stillSince = 0;
+        if (task_.stuckCount > 0 && veh && ++task_.hopSeconds > 30) { task_.stuckCount = 0; task_.hopSeconds = 0; applyTask(); }
+        return;
+    }
     if (!task_.stillSince) { task_.stillSince = now; return; }
     if (now - task_.stillSince < 15000) return;
     task_.stillSince = now;
@@ -584,6 +599,15 @@ void Game::defend() {
     if (!attacker || (attacker == defendAgainst_ && nowMs() < defendUntil_)) return;
     defendAgainst_ = attacker;
     defendUntil_ = nowMs() + 20000;
+    // Journal (night 29.11.): 7 deaths on foot, fist-fighting after jacking a car. Hurt: run instead of fighting.
+    int maxHealth = std::max(1, nat::GET_ENTITY_MAX_HEALTH(ped) - 100);
+    if (nat::GET_ENTITY_HEALTH(ped) - 100 < maxHealth / 2) {
+        nat::TASK_SMART_FLEE_PED(ped, attacker, 150.f, 20000, FALSE, TRUE);
+        defaultActive_ = false;
+        logLine("Angegriffen und verletzt: läuft weg");
+        event("defending");
+        return;
+    }
     nat::TASK_COMBAT_PED(ped, attacker, 0, 16);
     defaultActive_ = false;
     logLine("Wehrt sich gegen Angreifer");

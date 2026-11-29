@@ -20,7 +20,6 @@ inline const Place kPlaces[] = {
     {"krankenhaus", "Pillbox-Krankenhaus", 298.0f, -584.0f, 43.3f},
     {"hafen", "Hafen von Los Santos", 1010.0f, -2900.0f, 5.9f},
     {"casino", "Diamond Casino", 924.0f, 46.0f, 81.1f},
-    {"vinewood_sign", "Vinewood-Schriftzug", 711.4f, 1198.1f, 348.5f},
     {"observatorium", "Galileo-Observatorium", -425.0f, 1123.0f, 325.8f},
     {"michael", "Michaels Villa", -852.4f, 160.0f, 65.6f},
     {"franklin", "Franklins Haus", 7.9f, 548.1f, 175.5f},
@@ -30,7 +29,6 @@ inline const Place kPlaces[] = {
     {"flugplatz_sandy", "Flugplatz Sandy Shores", 1747.0f, 3273.7f, 41.1f},
     {"grapeseed", "Grapeseed", 2440.0f, 4970.0f, 46.0f},
     {"paleto_bay", "Paleto Bay", -276.0f, 6226.0f, 31.0f},
-    {"chiliad", "Mount Chiliad (Gipfel)", 501.8f, 5604.0f, 797.9f},
     {"fort_zancudo", "Fort Zancudo (Militärbasis)", -2047.4f, 3132.1f, 32.8f},
     {"chumash", "Chumash (Küste)", -3190.0f, 1100.0f, 20.0f},
 };

@@ -24,7 +24,7 @@ private:
         float x = 0, y = 0, z = 0;
         float arriveDist = 0;
         uint64_t started = 0, timeoutMs = 0, stillSince = 0;
-        int stuckCount = 0;
+        int stuckCount = 0, hopSeconds = 0;
         bool active = false;
         int startWanted = 0;
     };
