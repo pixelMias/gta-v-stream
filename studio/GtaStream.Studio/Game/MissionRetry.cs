@@ -15,7 +15,8 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
         var hits = 0;
         while (!stop.IsCancellationRequested)
         {
-            try { await Task.Delay(TimeSpan.FromSeconds(3), stop); } catch (OperationCanceledException) { return; }
+            // Every 2 s: a ringing phone only rings for a few seconds, so it must be caught quickly.
+            try { await Task.Delay(TimeSpan.FromSeconds(2), stop); } catch (OperationCanceledException) { return; }
             // The game freezes its scripts on the fail screen, so the last known state counts, however old.
             // The mission flag already drops when the figure dies, and after a host restart there is no state at all:
             // the screen check alone decides, unless the last known mode says a human or the director is in charge.
