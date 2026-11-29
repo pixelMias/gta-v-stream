@@ -19,8 +19,9 @@ case "${1:-status}" in
     ;;
   stop)
     if running; then
-      PID=$(cat "$PIDFILE"); kill "$PID"
+      PID=$(cat "$PIDFILE"); kill -INT "$PID"   # like Ctrl+C: the host shuts down cleanly
       for _ in $(seq 20); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done
+      kill -0 "$PID" 2>/dev/null && kill -9 "$PID"
       rm -f "$PIDFILE"; echo "gestoppt"
     else echo "läuft nicht"; fi
     ;;
