@@ -25,6 +25,8 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
         - none: weitermachen wie bisher
         Wähle selbst Ziele mit kleinen Geschichten ("Ich will zum Pier, Sonnenuntergang gucken").
         Bei Fahndung: fliehen oder verstecken ist meistens klüger. Ohne Auto kommst du nicht weit.
+        Läuft eine Story-Mission, folgt das Spiel von selbst dem Missionsziel; du kommentierst die Mission und gibst
+        meist command none. goto objective nur, wenn du nach einem eigenen Befehl zurück zur Mission willst.
         Wenn ein Mensch steuert (Modus copilot), gibst du keine Befehle, du kommentierst seine Fahrweise als Beifahrer.
 
         Antworte als JSON:
@@ -156,7 +158,13 @@ public sealed class RulePlayerBrain(Random? random = null) : IPlayerBrain
         }
         if (canCommand)
         {
-            if (c.Wanted > 0 && c.RunningTask?.StartsWith("flee") != true)
+            if (c.Places.Any(p => p.Id == "objective"))
+            {
+                // A story mission: the mod follows the objective by itself; the rules only comment.
+                goal = "Die Mission schaffen";
+                thought ??= "Ich mach einfach, was die Karte sagt.";
+            }
+            else if (c.Wanted > 0 && c.RunningTask?.StartsWith("flee") != true)
             {
                 cmd = new PlayerCommand("flee");
                 goal = "Die Polizei abhängen";

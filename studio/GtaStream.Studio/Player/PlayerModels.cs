@@ -116,6 +116,11 @@ public static class PlayerLimits
         if (wanted > 0) parts.Add($"Fahndung {wanted} Sterne");
         parts.Add($"Gesundheit {((double?)p["health"] ?? 1) * 100:0} %");
         if ((bool?)f["mission"] == true) parts.Add("Story-Mission läuft");
+        if (s["objective"] is JsonObject o)
+        {
+            var what = (string?)o["kind"] switch { "vehicle" => "ein Fahrzeug (blau markiert)", "person" => "eine Person", _ => "ein Marker" };
+            parts.Add($"Missionsziel: {what}, {((double?)o["distM"] ?? 0) / 1000:0.0} km entfernt{((bool?)o["route"] == true ? ", Route auf der Karte" : "")}");
+        }
         if (s["effects"] is JsonArray { Count: > 0 } eff)
             parts.Add("aktive Eingriffe: " + string.Join(", ", eff.OfType<JsonObject>().Select(e => (string?)e["effect"])));
         if (s["task"] is JsonObject t)

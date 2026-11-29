@@ -92,6 +92,11 @@ public class GameAdapterTests
         Assert.Contains("laufender Befehl: goto nach pier, noch 1.3 km", line.Replace(',', '.').Replace(". noch", ", noch"));
         Assert.DoesNotContain("1,2,3", line);
 
+        var mission = State();
+        mission["objective"] = new JsonObject { ["kind"] = "vehicle", ["distM"] = 250.0, ["route"] = true };
+        Assert.Contains("Missionsziel: ein Fahrzeug (blau markiert), 0.3 km entfernt, Route auf der Karte",
+            PlayerLimits.StateLine(mission).Replace("0,3", "0.3"));
+
         var inside = State();
         inside["world"]!["indoors"] = true;
         var indoorLine = PlayerLimits.StateLine(inside);
@@ -142,6 +147,8 @@ public class GameAdapterTests
         var reaction = (await brain.Decide(Context(task: "goto pier", trigger: "EINGRIFF von pixelfuchs: Reifen platzt."), default))!;
         Assert.NotNull(reaction.Say);
         Assert.Null((await brain.Decide(Context(mode: "copilot", wanted: 3), default))!.Command);
+        var mission = Context(inVehicle: false) with { Places = [("objective", "Missionsziel"), ("pier", "Del Perro Pier")] };
+        Assert.Null((await brain.Decide(mission, default))!.Command);   // the mod follows the mission by itself
     }
 
     [Fact]

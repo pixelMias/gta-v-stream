@@ -43,7 +43,9 @@ Jede Nachricht ist ein JSON-Objekt:
   "task": { "id": "c-17", "cmd": "goto", "place": "pier", "distM": 1300 } }
 ```
 
-`vehicle` und `task` sind `null`, wenn es nichts gibt. `area`, `street` und Fahrzeugnamen kommen in der Sprache des Spiels.
+Dazu `world.indoors` (in einem Gebäude) und `objective` (`kind` `marker`/`vehicle`/`person`, `distM`, `route`): das
+Missionsziel, wie die Karte es zeigt (Blip mit GPS-Route, sonst gelb, blau, grün; nächstes zuerst).
+`vehicle`, `task` und `objective` sind `null`, wenn es nichts gibt. `area`, `street` und Fahrzeugnamen kommen in der Sprache des Spiels.
 
 ### Ereignisse
 
@@ -62,13 +64,14 @@ der Mod versucht es einmal neu, beim zweiten Mal scheitert der Befehl), `effect_
 ### Befehle des KI-Spielers
 
 Nur im Modus `autopilot`, sonst `ack` mit `human_driving` bzw. `director_pause`. Ein neuer Befehl ersetzt den laufenden
-(`result` mit `replaced`). Ohne Befehl fährt die Figur weiter oder streift herum (bei Fahndung schneller), nie während
-einer Story-Mission.
+(`result` mit `replaced`). Ohne Befehl fährt die Figur weiter oder streift herum (bei Fahndung schneller). In einer
+Story-Mission folgt sie stattdessen dem Missionsziel: in das blau markierte Auto steigen, sonst zum Ziel fahren oder
+laufen; ohne Ziel auf der Karte (Dialog, Zwischensequenz) wartet sie.
 
 | cmd | Felder | Ende |
 |---|---|---|
-| `goto` | `target.place` (Ort-ID aus `hello`, `waypoint` = Wegpunkt auf der Karte) oder `target.pos` `[x,y,z]`; `mode` `drive`/`walk`/`run`; `style` `careful`/`normal`/`reckless`; `timeoutS` (Standard 600) | `done` bei Ankunft (+ `arrived`), sonst `failed` |
-| `enter_vehicle` | – (nächstes Auto im Umkreis von 40 m) | `done`, wenn sie sitzt |
+| `goto` | `target.place` (Ort-ID aus `hello`, `waypoint` = Wegpunkt auf der Karte, `objective` = Missionsziel, folgt ihm, wenn es sich bewegt) oder `target.pos` `[x,y,z]`; `mode` `drive`/`walk`/`run`; `style` `careful`/`normal`/`reckless`; `timeoutS` (Standard 600) | `done` bei Ankunft (+ `arrived`), sonst `failed` |
+| `enter_vehicle` | – (das Auto des Missionsziels, sonst das nächste fahrbereite im Umkreis von 80 m) | `done`, wenn sie sitzt |
 | `exit_vehicle` | – | `done`, wenn sie draußen ist |
 | `wander` | `style`; `timeoutS` (120) | `done` nach Ablauf |
 | `flee` | `timeoutS` (60) | `done` nach Ablauf oder wenn die Fahndung weg ist |

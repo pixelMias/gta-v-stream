@@ -89,6 +89,15 @@ public sealed class PlayerAgent
         await Decide(trigger, state, quiet, ct);
     }
 
+    /// <summary>The mod's places, plus the mission objective while the map shows one.</summary>
+    private IReadOnlyList<(string Id, string Name)> Places(ModHello hello)
+    {
+        if (_mod.State?["objective"] is not System.Text.Json.Nodes.JsonObject) return hello.Places;
+        var places = new List<(string Id, string Name)> { ("objective", "aktuelles Missionsziel auf der Karte") };
+        places.AddRange(hello.Places);
+        return places;
+    }
+
     private void Remember(string line, string name)
     {
         var stamp = _time.GetLocalNow().ToString("HH:mm");
@@ -109,7 +118,7 @@ public sealed class PlayerAgent
         string? running;
         lock (_recent) running = _task?.Label;
         var context = new PlayerContext(Name, state.Mode, PlayerLimits.StateLine(_mod.State), _recent.ToList(), trigger, _goal,
-            running, _highlights.ToList(), hello.Commands, hello.Places, wantSpeech, state.InVehicle, state.WantedLevel, Scene?.Line());
+            running, _highlights.ToList(), hello.Commands, Places(hello), wantSpeech, state.InVehicle, state.WantedLevel, Scene?.Line());
 
         var raw = await _brain.Decide(context, ct);
         Decisions++;

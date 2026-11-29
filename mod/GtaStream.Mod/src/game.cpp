@@ -258,6 +258,15 @@ void Game::sendState() {
     }
     b.set("effects", eff);
 
+    if (objective_.valid) {
+        json::Value o = json::Value::object();
+        o.set("kind", objective_.kind);
+        o.set("route", objective_.route);
+        o.set("distM", std::round(dist2d(pos, objective_.x, objective_.y)));
+        b.set("objective", o);
+    } else {
+        b.set("objective", nullptr);
+    }
     if (task_.active) {
         json::Value t = json::Value::object();
         t.set("id", task_.id);
@@ -367,6 +376,9 @@ std::string Game::startTask(const std::string& id, const json::Value& body) {
             t.x = w.x; t.y = w.y; t.z = w.z;
             float gz = 0;
             if (nat::GET_GROUND_Z_FOR_3D_COORD(w.x, w.y, 1000.f, &gz, FALSE, FALSE)) t.z = gz;
+        } else if (place == "objective") {
+            if (!objective_.valid) return "no_objective";
+            t.x = objective_.x; t.y = objective_.y; t.z = objective_.z;
         } else if (!place.empty()) {
             const Place* p = findPlace(place);
             if (!p) return "unknown_place";
@@ -381,7 +393,8 @@ std::string Game::startTask(const std::string& id, const json::Value& body) {
         t.place = place;
         if (t.mode == "drive" && !veh) return "not_in_vehicle";
         if (t.mode != "drive" && veh) t.mode = "drive";   // walking from inside a car makes no sense: drive
-        t.arriveDist = t.mode == "drive" ? 30.f : 4.f;
+        t.arriveDist = place == "objective" ? (t.mode == "drive" ? 10.f : 2.5f) : t.mode == "drive" ? 30.f : 4.f;
+        if (place == "objective" && t.mode == "walk") t.mode = "run";
         if (!t.timeoutMs) t.timeoutMs = 600000;
     } else if (t.cmd == "enter_vehicle") {
         if (veh) return "already_in_vehicle";
@@ -419,8 +432,13 @@ void Game::applyTask() {
         int n = shv::api().worldGetAllVehicles(handles, 256);
         Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
         Vehicle best = 0;
-        float bestDist = 40.f;
-        for (int i = 0; i < n; i++) {
+        float bestDist = 80.f;
+        if (objective_.valid && objective_.kind == "vehicle" && nat::IS_VEHICLE_DRIVEABLE(objective_.entity, FALSE) &&
+            dist2d(nat::GET_ENTITY_COORDS(objective_.entity, TRUE), pos.x, pos.y) < 150.f)
+            best = objective_.entity;   // the mission wants this car
+        bool missionCar = best != 0;
+        for (int i = 0; i < n && !missionCar; i++) {
+            if (!nat::IS_VEHICLE_DRIVEABLE(handles[i], FALSE)) continue;
             if (nat::IS_ENTITY_DEAD(handles[i], FALSE)) continue;
             Vector3 vp = nat::GET_ENTITY_COORDS(handles[i], TRUE);
             float d = dist2d(vp, pos.x, pos.y);
@@ -479,6 +497,13 @@ void Game::taskProgress() {
     Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
     const std::string& c = task_.cmd;
     if (c == "goto") {
+        if (task_.place == "objective") {
+            if (!objective_.valid) { endTask("done", "objective_changed"); return; }   // reached or the mission moved on
+            if (std::fabs(objective_.x - task_.x) + std::fabs(objective_.y - task_.y) > 10.f) {
+                task_.x = objective_.x; task_.y = objective_.y; task_.z = objective_.z;
+                applyTask();
+            }
+        }
         if (dist2d(pos, task_.x, task_.y) <= task_.arriveDist) { endTask("done"); return; }
         if (task_.mode == "drive" && !veh) { endTask("failed", "vehicle_lost"); return; }
         if (veh && nat::IS_ENTITY_DEAD(veh, FALSE)) { endTask("failed", "vehicle_destroyed"); return; }
@@ -512,17 +537,84 @@ void Game::taskProgress() {
     else applyTask();
 }
 
+/// Once a second: which blip is the mission objective? Route first, then yellow, blue, green; nearest within a rank.
+void Game::findObjective() {
+    Objective best;
+    int bestRank = 99;
+    float bestDist = 1e9f;
+    Vector3 pos = nat::GET_ENTITY_COORDS(nat::PLAYER_PED_ID(), TRUE);
+    int sprite = nat::GET_STANDARD_BLIP_ENUM_ID();
+    int guard = 0;
+    for (Blip b = nat::GET_FIRST_BLIP_INFO_ID(sprite); nat::DOES_BLIP_EXIST(b) && guard < 200; b = nat::GET_NEXT_BLIP_INFO_ID(sprite), guard++) {
+        int colour = nat::GET_BLIP_COLOUR(b);
+        bool route = nat::DOES_BLIP_HAVE_GPS_ROUTE(b) != 0;
+        // Blip colours: 5/60/66 yellow (go here), 3/38/42 blue (vehicle, person to reach), 2/25 green (ally).
+        int rank = route ? 0 : (colour == 5 || colour == 60 || colour == 66) ? 1 : (colour == 3 || colour == 38 || colour == 42) ? 2
+                 : (colour == 2 || colour == 25) ? 3 : 99;
+        if (rank == 99) continue;
+        Vector3 c = nat::GET_BLIP_COORDS(b);
+        float d = dist2d(c, pos.x, pos.y);
+        if (rank > bestRank || (rank == bestRank && d >= bestDist)) continue;
+        bestRank = rank;
+        bestDist = d;
+        best = Objective{};
+        best.valid = true;
+        best.x = c.x; best.y = c.y; best.z = c.z;
+        best.route = route;
+        best.kind = "marker";
+        int type = nat::GET_BLIP_INFO_ID_TYPE(b);
+        if (type == 1 || type == 2) {   // attached to an entity
+            Entity e = nat::GET_BLIP_INFO_ID_ENTITY_INDEX(b);
+            if (e && nat::DOES_ENTITY_EXIST(e)) {
+                best.entity = e;
+                if (nat::IS_ENTITY_A_VEHICLE(e)) best.kind = "vehicle";
+                else if (nat::IS_ENTITY_A_PED(e)) best.kind = "person";
+            }
+        }
+    }
+    objective_ = best;
+}
+
+/// In a story mission: follow the objective like a player would. Returns false if there is none (dialogue, cutscene).
+bool Game::missionDefault(Ped ped, Vehicle veh) {
+    const Objective& o = objective_;
+    if (!o.valid) {
+        if (!missionLogged_) { logLine("Story-Mission ohne Ziel auf der Karte: Figur wartet"); missionLogged_ = true; }
+        return false;
+    }
+    missionLogged_ = false;
+    bool inVehicle = veh != 0;
+    bool moved = std::fabs(o.x - defaultX_) + std::fabs(o.y - defaultY_) > (o.kind == "marker" ? 15.f : 6.f);
+    if (defaultActive_ && defaultInVehicle_ == inVehicle && defaultKind_ == o.kind && !moved) return true;
+    if (o.kind == "vehicle" && !inVehicle && nat::IS_VEHICLE_DRIVEABLE(o.entity, FALSE)) {
+        nat::TASK_ENTER_VEHICLE(ped, o.entity, 20000, -1, 2.f, 1, nullptr);
+    } else if (inVehicle) {
+        if (nat::GET_PED_IN_VEHICLE_SEAT(veh, -1, FALSE) != ped) return true;   // passenger: the mission drives
+        nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, o.x, o.y, o.z, cruiseSpeed("normal"), drivingStyle("normal"), 8.f);
+    } else {
+        nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, o.x, o.y, o.z, 2.f, -1, o.kind == "person" ? 2.5f : 1.f, 0, 40000.f);
+    }
+    if (!defaultActive_ || defaultKind_ != o.kind) logLine("Missionsziel: " + o.kind + (o.route ? " mit Route" : ""));
+    defaultActive_ = true;
+    defaultInVehicle_ = inVehicle;
+    defaultKind_ = o.kind;
+    defaultX_ = o.x;
+    defaultY_ = o.y;
+    return true;
+}
+
 /// Without a command the figure never stands still: it drives on or strolls around (concept, section 4a).
 void Game::defaultBehavior() {
     if (mode_ != "autopilot" || task_.active || nowMs() < holdDefaultUntil_) return;
     if (!unsafeReason().empty()) { defaultActive_ = false; return; }
-    if (nat::GET_MISSION_FLAG()) {   // missions script the player themselves; do not fight them
-        if (!missionLogged_) { logLine("Story-Mission läuft: keine Standard-Fahrt, nur Befehle des KI-Spielers"); missionLogged_ = true; }
-        return;
-    }
-    missionLogged_ = false;
     Ped ped = nat::PLAYER_PED_ID();
     Vehicle veh = currentVehicle(ped);
+    if (nat::GET_MISSION_FLAG()) {   // story mission: follow its objective instead of cruising around
+        if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
+        missionDefault(ped, veh);
+        return;
+    }
+    if (defaultKind_ != "") { defaultKind_ = ""; defaultActive_ = false; }   // mission over: back to cruising
     int wanted = nat::GET_PLAYER_WANTED_LEVEL(nat::PLAYER_ID());
     bool inVehicle = veh != 0;
     bool fleeing = wanted > 0;
@@ -977,6 +1069,8 @@ void Game::reset() {
     spawns_.clear();
     empVehicles_.clear();
     prev_ = Snapshot{};
+    objective_ = Objective{};
+    defaultKind_.clear();
     defaultActive_ = false;
     clockSaved_ = false;
     generation_ = -1;   // say hello again, the studio host learns the game restarted
@@ -1003,6 +1097,7 @@ void Game::tick() {
     }
     if (now - lastSecond_ >= 1000) {
         lastSecond_ = now;
+        findObjective();
         taskProgress();
         defaultBehavior();
         cleanupSpawns(false);

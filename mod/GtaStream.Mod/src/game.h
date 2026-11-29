@@ -3,6 +3,8 @@
 // the script fiber; the Server only moves bytes.
 #pragma once
 #include <string>
+
+#include "shv.h"
 #include <vector>
 
 #include "json.h"
@@ -38,6 +40,14 @@ private:
         uint64_t expires = 0;
         std::string effect;
     };
+    /// The mission's current objective as the map shows it: GPS route, yellow marker, blue vehicle or person.
+    struct Objective {
+        bool valid = false;
+        float x = 0, y = 0, z = 0;
+        std::string kind;   // marker, vehicle, person
+        int entity = 0;
+        bool route = false;
+    };
     struct Snapshot {
         bool valid = false, dead = false, arrested = false, inVehicle = false, cutscene = false, mission = false, lowHealth = false;
         int wanted = 0;
@@ -63,6 +73,8 @@ private:
     void endTask(const std::string& status, const std::string& reason = "");
     void taskProgress();
     void defaultBehavior();
+    void findObjective();
+    bool missionDefault(Ped ped, Vehicle veh);
     void applyTask();
 
     // effects
@@ -93,6 +105,9 @@ private:
     std::vector<Spawn> spawns_;
     std::vector<int> empVehicles_;
     Snapshot prev_;
+    Objective objective_;
+    float defaultX_ = 0, defaultY_ = 0;
+    std::string defaultKind_;
     uint64_t lastState_ = 0, lastSecond_ = 0, lastEmp_ = 0, lastAttacked_ = 0;
     uint64_t inputSince_ = 0, lastInput_ = 0, holdDefaultUntil_ = 0;
     bool defaultActive_ = false, defaultInVehicle_ = false, missionLogged_ = false;

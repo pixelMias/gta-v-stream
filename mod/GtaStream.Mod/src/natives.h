@@ -37,6 +37,8 @@ inline BOOL DOES_ENTITY_EXIST(Entity entity_) { return shv::invoke<BOOL>(0x7239B
 inline void SET_ENTITY_AS_MISSION_ENTITY(Entity entity_, BOOL bScriptHostObject_, BOOL bGrabFromOtherScript_) { return shv::invoke<void>(0xAD738C3085FE7E11ULL, entity_, bScriptHostObject_, bGrabFromOtherScript_); }
 inline void FREEZE_ENTITY_POSITION(Entity entity_, BOOL toggle_) { return shv::invoke<void>(0x428CA6DBD1094446ULL, entity_, toggle_); }
 inline void ATTACH_ENTITY_TO_ENTITY(Entity entity1_, Entity entity2_, int boneIndex_, float xPos_, float yPos_, float zPos_, float xRot_, float yRot_, float zRot_, BOOL p9_, BOOL useSoftPinning_, BOOL collision_, BOOL isPed_, int vertexIndex_, BOOL fixedRot_, int p15_) { return shv::invoke<void>(0x6B9BBD38AB0796DFULL, entity1_, entity2_, boneIndex_, xPos_, yPos_, zPos_, xRot_, yRot_, zRot_, p9_, useSoftPinning_, collision_, isPed_, vertexIndex_, fixedRot_, p15_); }
+inline BOOL IS_ENTITY_A_VEHICLE(Entity entity_) { return shv::invoke<BOOL>(0x6AC7003FA6E5575EULL, entity_); }
+inline BOOL IS_ENTITY_A_PED(Entity entity_) { return shv::invoke<BOOL>(0x524AC5ECEA15343EULL, entity_); }
 inline BOOL HAS_ENTITY_BEEN_DAMAGED_BY_ANY_PED(Entity entity_) { return shv::invoke<BOOL>(0x605F5A140F202491ULL, entity_); }
 inline void CLEAR_ENTITY_LAST_DAMAGE_ENTITY(Entity entity_) { return shv::invoke<void>(0xA72CD9CA74A5ECBAULL, entity_); }
 inline float GET_ENTITY_HEIGHT_ABOVE_GROUND(Entity entity_) { return shv::invoke<float>(0x1DD55701034110E5ULL, entity_); }
@@ -60,6 +62,13 @@ inline BOOL IS_WAYPOINT_ACTIVE() { return shv::invoke<BOOL>(0x1DD1F58F493F1DA5UL
 inline void BEGIN_TEXT_COMMAND_THEFEED_POST(const char* text_) { return shv::invoke<void>(0x202709F4C58A0424ULL, text_); }
 inline void ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(const char* text_) { return shv::invoke<void>(0x6C188BE134E074AAULL, text_); }
 inline int END_TEXT_COMMAND_THEFEED_POST_TICKER(BOOL blink_, BOOL p1_) { return shv::invoke<int>(0x2ED7843F8F801023ULL, blink_, p1_); }
+inline int GET_STANDARD_BLIP_ENUM_ID() { return shv::invoke<int>(0x4A9923385BDB9DADULL); }
+inline Blip GET_NEXT_BLIP_INFO_ID(int blipSprite_) { return shv::invoke<Blip>(0x14F96AA50D6FBEA7ULL, blipSprite_); }
+inline int GET_BLIP_COLOUR(Blip blip_) { return shv::invoke<int>(0xDF729E8D20CF7327ULL, blip_); }
+inline int GET_BLIP_INFO_ID_TYPE(Blip blip_) { return shv::invoke<int>(0xBE9B0959FFD0779BULL, blip_); }
+inline Entity GET_BLIP_INFO_ID_ENTITY_INDEX(Blip blip_) { return shv::invoke<Entity>(0x4BA4E2553AFEDC2CULL, blip_); }
+inline BOOL DOES_BLIP_HAVE_GPS_ROUTE(Blip blip_) { return shv::invoke<BOOL>(0xDD2238F57B977751ULL, blip_); }
+inline Vector3 GET_BLIP_COORDS(Blip blip_) { return shv::invoke<Vector3>(0x586AFE3FF72D996EULL, blip_); }
 // INTERIOR
 inline int GET_INTERIOR_FROM_ENTITY(Entity entity_) { return shv::invoke<int>(0x2107BA504071A6BBULL, entity_); }
 // MISC
@@ -156,6 +165,7 @@ inline void SET_VEHICLE_PETROL_TANK_HEALTH(Vehicle vehicle_, float health_) { re
 inline Vehicle GET_CLOSEST_VEHICLE(float x_, float y_, float z_, float radius_, Hash modelHash_, int flags_) { return shv::invoke<Vehicle>(0xF73EB622C4F1689BULL, x_, y_, z_, radius_, modelHash_, flags_); }
 inline Vehicle CREATE_VEHICLE(Hash modelHash_, float x_, float y_, float z_, float heading_, BOOL isNetwork_, BOOL bScriptHostVeh_, BOOL p7_) { return shv::invoke<Vehicle>(0xAF35D0D2583051B0ULL, modelHash_, x_, y_, z_, heading_, isNetwork_, bScriptHostVeh_, p7_); }
 inline Ped GET_PED_IN_VEHICLE_SEAT(Vehicle vehicle_, int seatIndex_, BOOL p2_) { return shv::invoke<Ped>(0xBB40DD2270B65366ULL, vehicle_, seatIndex_, p2_); }
+inline BOOL IS_VEHICLE_DRIVEABLE(Vehicle vehicle_, BOOL isOnFireCheck_) { return shv::invoke<BOOL>(0x4C241E39B23DF959ULL, vehicle_, isOnFireCheck_); }
 // WEAPON
 inline void GIVE_WEAPON_TO_PED(Ped ped_, Hash weaponHash_, int ammoCount_, BOOL isHidden_, BOOL bForceInHand_) { return shv::invoke<void>(0xBF0FD6E56C964FCBULL, ped_, weaponHash_, ammoCount_, isHidden_, bForceInHand_); }
 // ZONE
