@@ -560,7 +560,8 @@ void Game::findObjective() {
             Vector3 c = nat::GET_BLIP_COORDS(b);
             float d = dist2d(c, pos.x, pos.y);
             int type = nat::GET_BLIP_INFO_ID_TYPE(b);
-            Entity e = (type == 1 || type == 2) ? nat::GET_BLIP_INFO_ID_ENTITY_INDEX(b) : 0;
+            Entity e = (type == 1 || type == 2 || type == 3) ? nat::GET_BLIP_INFO_ID_ENTITY_INDEX(b) : 0;
+            if (e && !nat::DOES_ENTITY_EXIST(e)) e = 0;
             if (e && (e == ped || e == own)) continue;
             if (dump && d < 3000.f && seenCount < 25) {
                 seen += " [s" + std::to_string(sprite) + " c" + std::to_string(colour) + (route ? " route" : "") +
@@ -573,6 +574,9 @@ void Game::findObjective() {
                      : (colour == 5 || colour == 60 || colour == 66) ? 1
                      : (colour == 3 || colour == 38 || colour == 42 || colour == 54) ? 2
                      : (colour == 2 || colour == 25) ? 3
+                     // A blip on a person or vehicle in a mission is someone to reach or follow (e.g. Lamar, colour 49),
+                     // unless it is red: enemies are not an objective.
+                     : (e && colour != 1 && colour != 6 && colour != 59 && colour != 75 && colour != 76) ? 3
                      : sprite == 8 ? 4 : 99;
             if (rank == 99) continue;
             if (rank > bestRank || (rank == bestRank && d >= bestDist)) continue;
