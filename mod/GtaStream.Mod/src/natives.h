@@ -148,6 +148,7 @@ inline void CLEAR_PED_TASKS(Ped ped_) { return shv::invoke<void>(0xE1EF3C1216AFF
 inline void TASK_COMBAT_PED(Ped ped_, Ped targetPed_, int combatFlags_, int threatResponseFlags_) { return shv::invoke<void>(0xF166E48407BAC484ULL, ped_, targetPed_, combatFlags_, threatResponseFlags_); }
 inline void TASK_VEHICLE_CHASE(Ped driver_, Entity targetEnt_) { return shv::invoke<void>(0x3C08A8E30363B353ULL, driver_, targetEnt_); }
 inline void TASK_PLAY_ANIM(Ped ped_, const char* animDictionary_, const char* animationName_, float blendInSpeed_, float blendOutSpeed_, int duration_, int flag_, float playbackRate_, BOOL lockX_, BOOL lockY_, BOOL lockZ_) { return shv::invoke<void>(0xEA47FE3719165B94ULL, ped_, animDictionary_, animationName_, blendInSpeed_, blendOutSpeed_, duration_, flag_, playbackRate_, lockX_, lockY_, lockZ_); }
+inline void TASK_VEHICLE_FOLLOW(Ped driver_, Vehicle vehicle_, Entity targetEntity_, float speed_, int drivingStyle_, int minDistance_) { return shv::invoke<void>(0xFC545A9F0626E3B6ULL, driver_, vehicle_, targetEntity_, speed_, drivingStyle_, minDistance_); }
 // VEHICLE
 inline const char* GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(Hash modelHash_) { return shv::invoke<const char*>(0xB215AAC32D25D019ULL, modelHash_); }
 inline float GET_VEHICLE_ENGINE_HEALTH(Vehicle vehicle_) { return shv::invoke<float>(0xC45D23BAF168AAB8ULL, vehicle_); }

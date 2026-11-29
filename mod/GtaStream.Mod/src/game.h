@@ -108,7 +108,8 @@ private:
     Objective objective_;
     float defaultX_ = 0, defaultY_ = 0;
     std::string defaultKind_;
-    uint64_t lastBlipDump_ = 0;
+    uint64_t lastBlipDump_ = 0, objectiveSeen_ = 0;
+    int defaultEntity_ = 0;
     int objectiveTick_ = 0;
     uint64_t lastState_ = 0, lastSecond_ = 0, lastEmp_ = 0, lastAttacked_ = 0;
     uint64_t inputSince_ = 0, lastInput_ = 0, holdDefaultUntil_ = 0;

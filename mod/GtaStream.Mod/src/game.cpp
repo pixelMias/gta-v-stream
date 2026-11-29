@@ -594,6 +594,16 @@ void Game::findObjective() {
             }
         }
     }
+    // Blips flicker or vanish for a moment (distance, mission stage). A person or vehicle we were following stays the
+    // objective for up to 20 s while it still exists, so the figure does not stop and lose them.
+    uint64_t now = nowMs();
+    if (best.valid) objectiveSeen_ = now;
+    else if (mission && objective_.valid && objective_.entity && nat::DOES_ENTITY_EXIST(objective_.entity) &&
+             !nat::IS_ENTITY_DEAD(objective_.entity, FALSE) && now - objectiveSeen_ < 20000) {
+        best = objective_;
+        Vector3 c = nat::GET_ENTITY_COORDS(best.entity, TRUE);
+        best.x = c.x; best.y = c.y; best.z = c.z;
+    }
     if (dump && !best.valid) {
         lastBlipDump_ = nowMs();
         logLine("Mission, kein Ziel erkannt. Blips in 3 km:" + (seen.empty() ? std::string(" keine") : seen));
@@ -616,6 +626,18 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         nat::TASK_ENTER_VEHICLE(ped, o.entity, 20000, -1, 2.f, 1, nullptr);
     } else if (inVehicle) {
         if (nat::GET_PED_IN_VEHICLE_SEAT(veh, -1, FALSE) != ped) return true;   // passenger: the mission drives
+        // Someone to follow (Lamar racing ahead): the engine's follow task keeps up, issued once per target.
+        Entity target = o.kind == "vehicle" ? o.entity
+                      : o.kind == "person" && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE) ? nat::GET_VEHICLE_PED_IS_IN(o.entity, FALSE) : 0;
+        if (target && target != veh) {
+            if (defaultActive_ && defaultEntity_ == target && defaultInVehicle_) return true;
+            nat::TASK_VEHICLE_FOLLOW(ped, veh, target, 40.f, drivingStyle("reckless"), 10);
+            defaultEntity_ = target;
+            if (!defaultActive_ || defaultKind_ != o.kind) logLine("Missionsziel: folge Fahrzeug");
+            defaultActive_ = true; defaultInVehicle_ = true; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
+            return true;
+        }
+        defaultEntity_ = 0;
         nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, o.x, o.y, o.z, cruiseSpeed("normal"), drivingStyle("normal"), 8.f);
     } else {
         nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, o.x, o.y, o.z, 2.f, -1, o.kind == "person" ? 2.5f : 1.f, 0, 40000.f);
