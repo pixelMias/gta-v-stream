@@ -144,6 +144,7 @@ public static class PlayerLimits
         "wanted_changed" => (int?)d["to"] > (int?)d["from"] ? $"Fahndung steigt auf {(int?)d["to"]}." : (int?)d["to"] == 0 ? "Die Polizei hat dich verloren." : $"Fahndung sinkt auf {(int?)d["to"]}.",
         "low_health" => "Du bist schwer verletzt.",
         "attacked" => "Jemand greift dich an.",
+        "defending" => "Du schlägst zurück.",
         "arrived" => $"Ziel erreicht{((string?)d["place"] is { } p ? $": {p}" : "")}.",
         "task_failed" => $"Befehl {(string?)d["cmd"]} gescheitert ({(string?)d["reason"]}).",
         "stuck" => "Du steckst fest.",

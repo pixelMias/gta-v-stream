@@ -70,6 +70,36 @@ def shot(path):
     print(path)
 
 
+def window_geometry():
+    for line in subprocess.run(["wmctrl", "-lG"], capture_output=True, text=True).stdout.splitlines():
+        if line.rstrip().endswith(WINDOW):
+            parts = line.split()
+            return tuple(int(v) for v in parts[2:6])   # x, y, w, h
+    return None
+
+
+def failscreen():
+    """True if GTA shows "Mission fehlgeschlagen": almost all black, with a band of red letters in the middle."""
+    geo = window_geometry()
+    if not geo:
+        return False
+    x, y, w, h = geo
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "x11grab", "-video_size", f"{w}x{h}", "-i", f":0+{x},{y}",
+                          "-frames:v", "1", "-vf", "scale=160:100", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         capture_output=True).stdout
+    if len(raw) < 160 * 100 * 3:
+        return False
+    dark = red = 0
+    for i in range(0, len(raw), 3):
+        r, g, b = raw[i], raw[i + 1], raw[i + 2]
+        if r < 25 and g < 25 and b < 25:
+            dark += 1
+        elif r > 120 and g < 60 and b < 60:
+            red += 1
+    total = 160 * 100
+    return dark > 0.80 * total and red > 0.005 * total
+
+
 def running():
     return subprocess.run(["pgrep", "-f", "GTA5.exe"], capture_output=True).returncode == 0
 
@@ -139,6 +169,10 @@ if __name__ == "__main__":
         click(float(sys.argv[2]), float(sys.argv[3]))
     elif cmd == "restart":
         restart()
+    elif cmd == "failscreen":
+        hit = failscreen()
+        print("Mission fehlgeschlagen" if hit else "kein Fehlschlag")
+        sys.exit(0 if hit else 1)
     elif cmd == "dismiss":
         dismiss_error_dialog(5)
     elif cmd == "running":

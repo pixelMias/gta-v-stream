@@ -110,6 +110,9 @@ public sealed class ModConnection(Uri url, TimeProvider? time = null)
         }
     }
 
+    /// <summary>Hands an event to the listeners as if the mod had sent it (fail screen seen from outside the game).</summary>
+    public void Raise(ModEvent e) => Event?.Invoke(e);
+
     /// <summary>One message from the mod. Public for tests.</summary>
     public void Handle(JsonObject msg)
     {

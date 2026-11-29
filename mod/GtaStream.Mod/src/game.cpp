@@ -547,6 +547,31 @@ void Game::taskProgress() {
     else applyTask();
 }
 
+/// Hit back when someone attacks the figure (a car owner pulling it out, a gang member): only while the AI plays,
+/// for up to 20 s or until the attacker is down; then the mission objective or the cruising takes over again.
+void Game::defend() {
+    if (mode_ != "autopilot" || (task_.active && task_.cmd == "fight")) return;
+    Ped ped = nat::PLAYER_PED_ID();
+    if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
+    static int peds[256];
+    int n = shv::api().worldGetAllPeds(peds, 256);
+    Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
+    Ped attacker = 0;
+    float best = 25.f;
+    for (int i = 0; i < n; i++) {
+        if (peds[i] == ped || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE) || !nat::IS_PED_IN_COMBAT(peds[i], ped)) continue;
+        float d = dist2d(nat::GET_ENTITY_COORDS(peds[i], TRUE), pos.x, pos.y);
+        if (d < best) { best = d; attacker = peds[i]; }
+    }
+    if (!attacker || (attacker == defendAgainst_ && nowMs() < defendUntil_)) return;
+    defendAgainst_ = attacker;
+    defendUntil_ = nowMs() + 20000;
+    nat::TASK_COMBAT_PED(ped, attacker, 0, 16);
+    defaultActive_ = false;
+    logLine("Wehrt sich gegen Angreifer");
+    event("defending");
+}
+
 /// Every 2 s: which blip is the mission objective? Scans the blips of all sprites (missions use many icons, not only
 /// the standard dot). Rank: GPS route, then yellow, blue, green, then the waypoint; nearest within a rank. Blips on the
 /// player or the player's own car do not count. In a mission without a result, the visible blips go to the log.
@@ -752,6 +777,9 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
 /// Without a command the figure never stands still: it drives on or strolls around (concept, section 4a).
 void Game::defaultBehavior() {
     if (mode_ != "autopilot" || task_.active || nowMs() < holdDefaultUntil_) return;
+    if (defendAgainst_ && nowMs() < defendUntil_ && nat::DOES_ENTITY_EXIST(defendAgainst_) &&
+        !nat::IS_PED_DEAD_OR_DYING(defendAgainst_, TRUE)) return;   // still fighting back
+    if (defendAgainst_) { defendAgainst_ = 0; defaultActive_ = false; }
     if (!unsafeReason().empty()) { defaultActive_ = false; return; }
     Ped ped = nat::PLAYER_PED_ID();
     Vehicle veh = currentVehicle(ped);
@@ -1205,6 +1233,7 @@ void Game::detectEvents() {
     if (!s.dead && nat::HAS_ENTITY_BEEN_DAMAGED_BY_ANY_PED(ped)) {
         nat::CLEAR_ENTITY_LAST_DAMAGE_ENTITY(ped);
         if (now - lastAttacked_ > 10000) { lastAttacked_ = now; event("attacked"); }
+        defend();
     }
     // A jump: the car is airborne for more than 1.5 s, reported when it lands.
     if (veh && nat::GET_ENTITY_HEIGHT_ABOVE_GROUND(veh) > 3.f) airTicks_++;
