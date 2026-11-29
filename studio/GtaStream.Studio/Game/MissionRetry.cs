@@ -16,16 +16,18 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
         while (!stop.IsCancellationRequested)
         {
             try { await Task.Delay(TimeSpan.FromSeconds(3), stop); } catch (OperationCanceledException) { return; }
-            var s = game.State;
-            var mission = (bool?)mod.State?["flags"]?["mission"] == true;
-            if (!s.Connected || !mission || s.Mode is not ("autopilot" or "quiet")) { hits = 0; continue; }
+            // The game freezes its scripts on the fail screen, so the last known state counts, however old.
+            var last = mod.LastState;
+            var mission = (bool?)last?["flags"]?["mission"] == true;
+            var aiDrives = (string?)last?["mode"] == "autopilot";
+            if (!mod.IsConnected || !mission || !aiDrives) { hits = 0; continue; }
             hits = await Run("failscreen") == 0 ? hits + 1 : 0;
             if (hits < 2) continue;
             hits = 0;
             Console.WriteLine("[spiel] Mission fehlgeschlagen erkannt, Neustart in 8 s");
             mod.Raise(new ModEvent("mission_failed", [], DateTimeOffset.UtcNow));
             try { await Task.Delay(TimeSpan.FromSeconds(8), stop); } catch (OperationCanceledException) { return; }
-            if (game.State.Mode is "autopilot" or "quiet") await Run("key Return");
+            if ((string?)mod.LastState?["mode"] == "autopilot") await Run("key Return");
             try { await Task.Delay(TimeSpan.FromSeconds(20), stop); } catch (OperationCanceledException) { return; }
         }
     }

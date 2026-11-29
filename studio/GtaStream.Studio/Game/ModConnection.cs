@@ -40,6 +40,9 @@ public sealed class ModConnection(Uri url, TimeProvider? time = null)
     public bool IsConnected => _socket is { State: WebSocketState.Open } && Hello is not null;
 
     /// <summary>Latest state body, null if none or older than 3 s (game frozen, loading or gone).</summary>
+    /// <summary>Latest state body however old (the game stops sending while it shows its fail screen).</summary>
+    public JsonObject? LastState => _state;
+
     public JsonObject? State => _time.GetUtcNow() - _stateAt < TimeSpan.FromSeconds(3) ? _state : null;
 
     /// <summary>Raised on the receive loop: keep handlers short.</summary>
