@@ -1,0 +1,36 @@
+# Builds the game mod (GtaStream.asi) with MSVC and runs its unit tests. The .asi is kept as a workflow artifact;
+# mod/install.sh downloads the newest one from main into the GTA V folder.
+name: mod
+
+on:
+  push:
+    paths: ['mod/**', '.github/workflows/mod.yml']
+  pull_request:
+    paths: ['mod/**', '.github/workflows/mod.yml']
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: JSON and WebSocket tests (g++)
+        working-directory: mod/GtaStream.Mod
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -I src tests/test_main.cpp -o modtests && ./modtests
+          g++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only src/game.cpp
+
+  build:
+    needs: unit-tests
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: build GtaStream.asi
+        run: |
+          cmake -S mod/GtaStream.Mod -B build -A x64
+          cmake --build build --config Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GtaStream-asi
+          path: build/Release/GtaStream.asi
+          retention-days: 90

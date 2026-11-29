@@ -1,0 +1,1003 @@
+#include "game.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstdlib>
+
+#include "log.h"
+#include "natives.h"
+#include "places.h"
+#include "platform.h"
+
+namespace {
+
+constexpr const char* kAdapterVersion = "0.1.0";
+constexpr size_t kMaxTimedEffects = 3;   // concept: at most 3 effects at once, the mod enforces it itself
+constexpr size_t kMaxSpawned = 20;       // concept: at most 20 entities created by effects
+
+/// Jenkins one-at-a-time, the hash GTA uses for names (same as GET_HASH_KEY, lower case).
+Hash joaat(const char* s) {
+    uint32_t h = 0;
+    for (; *s; s++) {
+        h += static_cast<uint8_t>(std::tolower(static_cast<unsigned char>(*s)));
+        h += h << 10;
+        h ^= h >> 6;
+    }
+    h += h << 3;
+    h ^= h >> 11;
+    h += h << 15;
+    return h;
+}
+
+struct EffectInfo {
+    const char* id;
+    bool needsVehicle;
+    bool timed;
+    uint64_t defaultMs;
+};
+
+// Game-neutral ids from the EBS catalog (backend/GtaStream.Ebs/Economy/Catalog.cs).
+const EffectInfo kEffects[] = {
+    {"weather_storm", false, true, 180000}, {"time_midnight", false, true, 180000}, {"screen_trip", false, true, 30000},
+    {"confetti", false, false, 0},          {"vehicle_pink", true, false, 0},       {"name_banner", false, false, 0},
+    {"wanted_up", false, false, 0},         {"tyre_burst", true, false, 0},         {"engine_damage", true, false, 0},
+    {"drunk", false, true, 45000},          {"emp", false, true, 20000},            {"bounty_hunters", false, false, 0},
+    {"rocket_boost", true, false, 0},       {"riot", false, true, 45000},           {"ragdoll", false, false, 0},
+    {"blackout", false, true, 60000},       {"moon_gravity", false, true, 60000},   {"slow_motion", false, true, 30000},
+    {"tpose_anomaly", false, false, 0},     {"heal", false, false, 0},              {"vehicle_fix", true, false, 0},
+    {"wanted_clear", false, false, 0},
+};
+
+const EffectInfo* findEffect(const std::string& id) {
+    for (auto& e : kEffects) if (id == e.id) return &e;
+    return nullptr;
+}
+
+const char* kCommands[] = {"goto", "enter_vehicle", "exit_vehicle", "wander", "flee", "fight", "idle", "stop"};
+
+const Place* findPlace(const std::string& id) {
+    for (auto& p : kPlaces) if (id == p.id) return &p;
+    return nullptr;
+}
+
+const char* kWeathers[] = {"EXTRASUNNY", "CLEAR", "CLOUDS", "SMOG", "FOGGY", "OVERCAST", "RAIN", "THUNDER",
+                           "CLEARING", "NEUTRAL", "SNOW", "BLIZZARD", "SNOWLIGHT", "XMAS", "HALLOWEEN"};
+
+std::string weatherName(Hash h) {
+    for (auto w : kWeathers) if (joaat(w) == h) { std::string s = w; for (auto& c : s) c = static_cast<char>(std::tolower(c)); return s; }
+    return "";
+}
+
+std::string character(unsigned model) {
+    if (model == joaat("player_zero")) return "michael";
+    if (model == joaat("player_one")) return "franklin";
+    if (model == joaat("player_two")) return "trevor";
+    return "other";
+}
+
+/// Localized display text for a game label, or the label itself.
+std::string label(const char* key) {
+    if (!key || !*key) return "";
+    const char* text = nat::GET_FILENAME_FOR_AUDIO_CONVERSATION(key);
+    return text && *text && std::string(text) != "NULL" ? text : key;
+}
+
+// Driving styles of the engine's drive tasks (flag combinations used widely by script mods).
+int drivingStyle(const std::string& style) {
+    if (style == "careful") return 786475;      // stops for lights, avoids traffic, slower
+    if (style == "reckless") return 1074528293; // rushed: overtakes, ignores lights
+    return 786603;                              // normal
+}
+float cruiseSpeed(const std::string& style) {
+    if (style == "careful") return 15.f;   // m/s, about 55 km/h
+    if (style == "reckless") return 35.f;  // about 125 km/h
+    return 22.f;                           // about 80 km/h
+}
+
+float dist2d(const Vector3& a, float x, float y) { return std::sqrt((a.x - x) * (a.x - x) + (a.y - y) * (a.y - y)); }
+
+bool loadModel(Hash model, uint64_t timeoutMs = 2000) {
+    if (!nat::IS_MODEL_VALID(model)) return false;
+    nat::REQUEST_MODEL(model);
+    uint64_t until = nowMs() + timeoutMs;
+    while (!nat::HAS_MODEL_LOADED(model)) {
+        if (nowMs() > until) return false;
+        shv::wait(0);
+    }
+    return true;
+}
+
+bool loadAnimDict(const char* dict) {
+    nat::REQUEST_ANIM_DICT(dict);
+    uint64_t until = nowMs() + 2000;
+    while (!nat::HAS_ANIM_DICT_LOADED(dict)) { if (nowMs() > until) return false; shv::wait(0); }
+    return true;
+}
+
+bool loadPtfx(const char* asset) {
+    nat::REQUEST_NAMED_PTFX_ASSET(asset);
+    uint64_t until = nowMs() + 1500;
+    while (!nat::HAS_NAMED_PTFX_ASSET_LOADED(asset)) { if (nowMs() > until) return false; shv::wait(0); }
+    return true;
+}
+
+Vehicle currentVehicle(Ped ped) { return nat::IS_PED_IN_ANY_VEHICLE(ped, FALSE) ? nat::GET_VEHICLE_PED_IS_IN(ped, FALSE) : 0; }
+
+}  // namespace
+
+// ---------------------------------------------------------------------------------------------------------------
+// protocol
+
+void Game::send(const std::string& type, json::Value body, const std::string& ref) {
+    if (!server_.connected()) return;
+    json::Value m = json::Value::object();
+    m.set("v", 1);
+    m.set("type", type);
+    m.set("id", "m-" + std::to_string(++seq_));
+    m.set("ts", static_cast<double>(epochMs()));
+    if (!ref.empty()) m.set("ref", ref);
+    m.set("body", std::move(body));
+    server_.send(m.dump());
+}
+
+void Game::sendHello() {
+    json::Value b = json::Value::object();
+    b.set("game", "gtav");
+    b.set("adapter", kAdapterVersion);
+    b.set("gameVersion", shv::api().getGameVersion ? shv::api().getGameVersion() : -1);
+    json::Value cmds = json::Value::array();
+    for (auto c : kCommands) cmds.push(c);
+    b.set("commands", cmds);
+    json::Value effects = json::Value::array();
+    json::Value needs = json::Value::object();
+    for (auto& e : kEffects) {
+        effects.push(e.id);
+        if (e.needsVehicle) { json::Value r = json::Value::array(); r.push("in_vehicle"); needs.set(e.id, r); }
+    }
+    b.set("effects", effects);
+    b.set("requires", needs);
+    json::Value places = json::Value::array();
+    for (auto& p : kPlaces) {
+        json::Value o = json::Value::object();
+        o.set("id", p.id);
+        o.set("name", p.name);
+        places.push(o);
+    }
+    b.set("places", places);
+    json::Value modes = json::Value::array();
+    modes.push("autopilot"); modes.push("copilot"); modes.push("pause");
+    b.set("modes", modes);
+    send("hello", b);
+}
+
+void Game::ack(const std::string& ref, bool accepted, const std::string& reason) {
+    json::Value b = json::Value::object();
+    b.set("accepted", accepted);
+    if (!reason.empty()) b.set("reason", reason);
+    send("ack", b, ref);
+}
+
+void Game::result(const std::string& ref, const std::string& status, const std::string& reason) {
+    json::Value b = json::Value::object();
+    b.set("status", status);
+    if (!reason.empty()) b.set("reason", reason);
+    send("result", b, ref);
+}
+
+void Game::event(const std::string& name, json::Value data) {
+    json::Value b = json::Value::object();
+    b.set("name", name);
+    b.set("data", std::move(data));
+    send("event", b);
+    logLine("Ereignis " + name);
+}
+
+void Game::sendState() {
+    Ped ped = nat::PLAYER_PED_ID();
+    Player player = nat::PLAYER_ID();
+    Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
+    Vehicle veh = currentVehicle(ped);
+    int maxHealth = std::max(1, nat::GET_ENTITY_MAX_HEALTH(ped) - 100);   // peds die at 100
+    float health = std::clamp((nat::GET_ENTITY_HEALTH(ped) - 100) / static_cast<float>(maxHealth), 0.f, 1.f);
+
+    json::Value p = json::Value::object();
+    json::Value posArr = json::Value::array();
+    posArr.push(std::round(pos.x * 10) / 10); posArr.push(std::round(pos.y * 10) / 10); posArr.push(std::round(pos.z * 10) / 10);
+    p.set("pos", posArr);
+    p.set("heading", std::round(nat::GET_ENTITY_HEADING(ped)));
+    p.set("speedKmh", std::round(nat::GET_ENTITY_SPEED(veh ? veh : ped) * 3.6f));
+    p.set("health", std::round(health * 100) / 100);
+    p.set("armor", std::round(nat::GET_PED_ARMOUR(ped)) / 100.0);
+    p.set("wanted", nat::GET_PLAYER_WANTED_LEVEL(player));
+    p.set("inVehicle", veh != 0);
+    p.set("dead", nat::IS_PLAYER_DEAD(player) != 0);
+    p.set("character", character(nat::GET_ENTITY_MODEL(ped)));
+
+    json::Value b = json::Value::object();
+    b.set("player", p);
+    if (veh) {
+        json::Value v = json::Value::object();
+        v.set("model", label(nat::GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(nat::GET_ENTITY_MODEL(veh))));
+        float engine = nat::GET_VEHICLE_ENGINE_HEALTH(veh), body = nat::GET_VEHICLE_BODY_HEALTH(veh);
+        v.set("damage", std::round(std::clamp(1.f - (std::max(engine, 0.f) + std::max(body, 0.f)) / 2000.f, 0.f, 1.f) * 100) / 100);
+        b.set("vehicle", v);
+    } else {
+        b.set("vehicle", nullptr);
+    }
+
+    json::Value w = json::Value::object();
+    w.set("area", label(nat::GET_NAME_OF_ZONE(pos.x, pos.y, pos.z)));
+    Hash street = 0, crossing = 0;
+    nat::GET_STREET_NAME_AT_COORD(pos.x, pos.y, pos.z, &street, &crossing);
+    const char* streetName = street ? nat::GET_STREET_NAME_FROM_HASH_KEY(street) : "";
+    w.set("street", streetName ? streetName : "");
+    char clock[8];
+    std::snprintf(clock, sizeof clock, "%02d:%02d", nat::GET_CLOCK_HOURS(), nat::GET_CLOCK_MINUTES());
+    w.set("time", clock);
+    w.set("weather", weatherName(nat::GET_PREV_WEATHER_TYPE_HASH_NAME()));
+    b.set("world", w);
+
+    json::Value f = json::Value::object();
+    f.set("cutscene", nat::IS_CUTSCENE_PLAYING() != 0 || nat::IS_CUTSCENE_ACTIVE() != 0);
+    f.set("loading", nat::GET_IS_LOADING_SCREEN_ACTIVE() != 0 || nat::IS_PLAYER_SWITCH_IN_PROGRESS() != 0 || nat::IS_SCREEN_FADED_OUT() != 0);
+    f.set("mission", nat::GET_MISSION_FLAG() != 0);
+    f.set("paused", nat::IS_PAUSE_MENU_ACTIVE() != 0);
+    b.set("flags", f);
+    b.set("mode", mode_);
+
+    json::Value eff = json::Value::array();
+    uint64_t now = nowMs();
+    for (auto& e : effects_) {
+        json::Value o = json::Value::object();
+        o.set("id", e.id);
+        o.set("effect", e.effect);
+        o.set("endsInMs", static_cast<double>(e.endsAt > now ? e.endsAt - now : 0));
+        eff.push(o);
+    }
+    b.set("effects", eff);
+
+    if (task_.active) {
+        json::Value t = json::Value::object();
+        t.set("id", task_.id);
+        t.set("cmd", task_.cmd);
+        if (!task_.place.empty()) t.set("place", task_.place);
+        if (task_.cmd == "goto") t.set("distM", std::round(dist2d(pos, task_.x, task_.y)));
+        b.set("task", t);
+    } else {
+        b.set("task", nullptr);
+    }
+    send("state", b);
+}
+
+void Game::handle(const std::string& text) {
+    json::Value m;
+    if (!json::Value::parse(text, m) || !m.isObject()) { logLine("unlesbare Nachricht verworfen"); return; }
+    std::string type = m["type"].asString();
+    if (type == "ping") { send("pong", json::Value::object(), m["id"].asString()); return; }
+    if (type == "command") { command(m["id"].asString(), m["body"]); return; }
+    if (type == "hello") return;   // the studio host may introduce itself; nothing to do
+    logLine("unbekannter Nachrichtentyp " + type);
+}
+
+std::string Game::unsafeReason() const {
+    Player player = nat::PLAYER_ID();
+    if (nat::IS_CUTSCENE_PLAYING() || nat::IS_CUTSCENE_ACTIVE()) return "cutscene";
+    if (nat::IS_PAUSE_MENU_ACTIVE()) return "paused";
+    if (nat::GET_IS_LOADING_SCREEN_ACTIVE() || nat::IS_PLAYER_SWITCH_IN_PROGRESS() || nat::IS_SCREEN_FADED_OUT()) return "loading";
+    if (nat::IS_PLAYER_DEAD(player) || !nat::IS_PLAYER_PLAYING(player)) return "player_dead";
+    if (nat::IS_PLAYER_BEING_ARRESTED(player, TRUE)) return "player_busted";
+    return "";
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// commands
+
+void Game::command(const std::string& id, const json::Value& body) {
+    std::string cmd = body["cmd"].asString();
+    if (id.empty() || cmd.empty()) { ack(id, false, "bad_command"); return; }
+
+    if (cmd == "effect.start") {
+        std::string effect = body["effect"].asString();
+        int strength = std::clamp(body["strength"].asInt(1), 1, 10);
+        uint64_t duration = static_cast<uint64_t>(std::max(0.0, body["durationMs"].asNumber(0)));
+        std::string reason = startEffect(id, effect, strength, duration, body["viewer"].asString());
+        if (!reason.empty()) { ack(id, false, reason); logLine("Effekt " + effect + " abgelehnt: " + reason); return; }
+        ack(id, true);
+        result(id, "done");
+        return;
+    }
+    if (cmd == "effect.stop") {
+        std::string effect = body["effect"].asString();
+        ack(id, true);
+        for (size_t i = effects_.size(); i-- > 0;) if (effects_[i].effect == effect) stopEffect(i, "stopped");
+        result(id, "done");
+        return;
+    }
+    if (cmd == "effect.stop_all") {
+        ack(id, true);
+        stopAllEffects("panic");
+        result(id, "done");
+        return;
+    }
+    if (cmd == "mode.set") {
+        std::string mode = body["mode"].asString();
+        if (mode != "autopilot" && mode != "copilot" && mode != "pause") { ack(id, false, "bad_mode"); return; }
+        ack(id, true);
+        setMode(mode, "studio");
+        result(id, "done");
+        return;
+    }
+
+    // AI player commands: only while the AI drives.
+    bool known = false;
+    for (auto c : kCommands) if (cmd == c) known = true;
+    if (!known) { ack(id, false, "unknown_command"); return; }
+    if (mode_ == "copilot") { ack(id, false, "human_driving"); return; }
+    if (mode_ == "pause") { ack(id, false, "director_pause"); return; }
+    std::string unsafe = unsafeReason();
+    if (!unsafe.empty()) { ack(id, false, unsafe); return; }
+    std::string reason = startTask(id, body);
+    if (!reason.empty()) { ack(id, false, reason); return; }
+    ack(id, true);
+    if (cmd == "stop") endTask("done");
+}
+
+std::string Game::startTask(const std::string& id, const json::Value& body) {
+    Ped ped = nat::PLAYER_PED_ID();
+    Vehicle veh = currentVehicle(ped);
+    Task t;
+    t.id = id;
+    t.cmd = body["cmd"].asString();
+    t.mode = body["mode"].asString(veh ? "drive" : "walk");
+    t.style = body["style"].asString("normal");
+    t.started = nowMs();
+    t.timeoutMs = static_cast<uint64_t>(std::clamp(body["timeoutS"].asNumber(0), 0.0, 900.0) * 1000);
+    t.startWanted = nat::GET_PLAYER_WANTED_LEVEL(nat::PLAYER_ID());
+
+    if (t.cmd == "goto") {
+        const json::Value& target = body["target"];
+        std::string place = target["place"].asString(body["place"].asString());
+        if (place == "waypoint") {
+            if (!nat::IS_WAYPOINT_ACTIVE()) return "no_waypoint";
+            Vector3 w = nat::GET_BLIP_INFO_ID_COORD(nat::GET_FIRST_BLIP_INFO_ID(8));
+            t.x = w.x; t.y = w.y; t.z = w.z;
+            float gz = 0;
+            if (nat::GET_GROUND_Z_FOR_3D_COORD(w.x, w.y, 1000.f, &gz, FALSE, FALSE)) t.z = gz;
+        } else if (!place.empty()) {
+            const Place* p = findPlace(place);
+            if (!p) return "unknown_place";
+            t.x = p->x; t.y = p->y; t.z = p->z;
+        } else if (target["pos"].isArray() && target["pos"].size() >= 2) {
+            t.x = static_cast<float>(target["pos"].at(0).asNumber());
+            t.y = static_cast<float>(target["pos"].at(1).asNumber());
+            t.z = static_cast<float>(target["pos"].at(2).asNumber(0));
+        } else {
+            return "no_target";
+        }
+        t.place = place;
+        if (t.mode == "drive" && !veh) return "not_in_vehicle";
+        if (t.mode != "drive" && veh) t.mode = "drive";   // walking from inside a car makes no sense: drive
+        t.arriveDist = t.mode == "drive" ? 30.f : 4.f;
+        if (!t.timeoutMs) t.timeoutMs = 600000;
+    } else if (t.cmd == "enter_vehicle") {
+        if (veh) return "already_in_vehicle";
+        if (!t.timeoutMs) t.timeoutMs = 20000;
+    } else if (t.cmd == "exit_vehicle") {
+        if (!veh) return "not_in_vehicle";
+        if (!t.timeoutMs) t.timeoutMs = 10000;
+    } else if (t.cmd == "wander" || t.cmd == "flee") {
+        if (!t.timeoutMs) t.timeoutMs = t.cmd == "flee" ? 60000 : 120000;
+    } else if (t.cmd == "fight") {
+        if (!t.timeoutMs) t.timeoutMs = 30000;
+    } else if (t.cmd == "idle") {
+        t.timeoutMs = static_cast<uint64_t>(std::clamp(body["seconds"].asNumber(10), 2.0, 60.0) * 1000);
+    }
+
+    if (task_.active) endTask("replaced");
+    task_ = t;
+    task_.active = true;
+    defaultActive_ = false;
+    applyTask();
+    logLine("Befehl " + t.cmd + (t.place.empty() ? "" : " " + t.place));
+    return "";
+}
+
+/// Issues the engine task for the current command (again after being stuck).
+void Game::applyTask() {
+    Ped ped = nat::PLAYER_PED_ID();
+    Vehicle veh = currentVehicle(ped);
+    const Task& t = task_;
+    if (t.cmd == "goto") {
+        if (veh) nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, t.x, t.y, t.z, cruiseSpeed(t.style), drivingStyle(t.style), 20.f);
+        else nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, t.x, t.y, t.z, t.mode == "run" ? 2.f : 1.f, -1, 2.f, 0, 40000.f);
+    } else if (t.cmd == "enter_vehicle") {
+        static int handles[256];
+        int n = shv::api().worldGetAllVehicles(handles, 256);
+        Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
+        Vehicle best = 0;
+        float bestDist = 40.f;
+        for (int i = 0; i < n; i++) {
+            if (nat::IS_ENTITY_DEAD(handles[i], FALSE)) continue;
+            Vector3 vp = nat::GET_ENTITY_COORDS(handles[i], TRUE);
+            float d = dist2d(vp, pos.x, pos.y);
+            if (d < bestDist && std::fabs(vp.z - pos.z) < 5.f) { best = handles[i]; bestDist = d; }
+        }
+        if (!best) { endTask("failed", "no_vehicle_near"); return; }
+        nat::TASK_ENTER_VEHICLE(ped, best, 15000, -1, 2.f, 1, nullptr);
+    } else if (t.cmd == "exit_vehicle") {
+        nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
+    } else if (t.cmd == "wander") {
+        if (veh) nat::TASK_VEHICLE_DRIVE_WANDER(ped, veh, cruiseSpeed(t.style), drivingStyle(t.style));
+        else nat::TASK_WANDER_STANDARD(ped, 10.f, 10);
+    } else if (t.cmd == "flee") {
+        Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
+        if (veh) nat::TASK_VEHICLE_DRIVE_WANDER(ped, veh, 40.f, drivingStyle("reckless"));
+        else nat::TASK_SMART_FLEE_COORD(ped, pos.x, pos.y, pos.z, 300.f, -1, FALSE, FALSE);
+    } else if (t.cmd == "fight") {
+        nat::TASK_COMBAT_HATED_TARGETS_AROUND_PED(ped, 60.f, 0);
+    } else if (t.cmd == "idle") {
+        nat::CLEAR_PED_TASKS(ped);
+        if (!veh) nat::TASK_START_SCENARIO_IN_PLACE(ped, "WORLD_HUMAN_SMOKING", 0, TRUE);
+    } else if (t.cmd == "stop") {
+        nat::CLEAR_PED_TASKS(ped);
+        holdDefaultUntil_ = nowMs() + 10000;
+    }
+}
+
+void Game::endTask(const std::string& status, const std::string& reason) {
+    if (!task_.active) return;
+    task_.active = false;
+    result(task_.id, status, reason);
+    if (status == "done" && task_.cmd == "goto") {
+        json::Value d = json::Value::object();
+        d.set("ref", task_.id);
+        if (!task_.place.empty()) d.set("place", task_.place);
+        event("arrived", d);
+    } else if (status == "failed") {
+        json::Value d = json::Value::object();
+        d.set("ref", task_.id);
+        d.set("cmd", task_.cmd);
+        d.set("reason", reason);
+        event("task_failed", d);
+    }
+    if (task_.cmd == "idle") nat::CLEAR_PED_TASKS(nat::PLAYER_PED_ID());
+}
+
+/// Once a second: is the running command done, failed or stuck?
+void Game::taskProgress() {
+    if (!task_.active) return;
+    Ped ped = nat::PLAYER_PED_ID();
+    Player player = nat::PLAYER_ID();
+    Vehicle veh = currentVehicle(ped);
+    uint64_t now = nowMs();
+    if (nat::IS_PLAYER_DEAD(player)) { endTask("failed", "died"); return; }
+    if (nat::IS_PLAYER_BEING_ARRESTED(player, TRUE)) { endTask("failed", "busted"); return; }
+    Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
+    const std::string& c = task_.cmd;
+    if (c == "goto") {
+        if (dist2d(pos, task_.x, task_.y) <= task_.arriveDist) { endTask("done"); return; }
+        if (task_.mode == "drive" && !veh) { endTask("failed", "vehicle_lost"); return; }
+        if (veh && nat::IS_ENTITY_DEAD(veh, FALSE)) { endTask("failed", "vehicle_destroyed"); return; }
+    } else if (c == "enter_vehicle") {
+        if (veh) { endTask("done"); return; }
+    } else if (c == "exit_vehicle") {
+        if (!veh) { endTask("done"); return; }
+    } else if (c == "flee") {
+        if (task_.startWanted > 0 && nat::GET_PLAYER_WANTED_LEVEL(player) == 0) { endTask("done", "escaped"); return; }
+    }
+    if (task_.timeoutMs && now - task_.started >= task_.timeoutMs) {
+        // Wandering, fleeing, fighting and idling simply run out; a trip that did not arrive has failed.
+        if (c == "goto" || c == "enter_vehicle" || c == "exit_vehicle") endTask("failed", "timeout");
+        else endTask("done");
+        return;
+    }
+    // Stuck: a moving command without movement for 15 s. Retry once, then give up so the AI decides anew.
+    bool moving = c == "goto" || (c == "wander" && veh) || (c == "flee" && veh);
+    if (!moving) return;
+    float speed = nat::GET_ENTITY_SPEED(veh ? veh : ped);
+    if (speed > 1.f) { task_.stillSince = 0; return; }
+    if (!task_.stillSince) { task_.stillSince = now; return; }
+    if (now - task_.stillSince < 15000) return;
+    task_.stillSince = now;
+    task_.stuckCount++;
+    json::Value d = json::Value::object();
+    d.set("ref", task_.id);
+    d.set("cmd", c);
+    event("stuck", d);
+    if (task_.stuckCount >= 2) endTask("failed", "stuck");
+    else applyTask();
+}
+
+/// Without a command the figure never stands still: it drives on or strolls around (concept, section 4a).
+void Game::defaultBehavior() {
+    if (mode_ != "autopilot" || task_.active || nowMs() < holdDefaultUntil_) return;
+    if (!unsafeReason().empty()) { defaultActive_ = false; return; }
+    if (nat::GET_MISSION_FLAG()) return;   // missions script the player themselves; do not fight them
+    Ped ped = nat::PLAYER_PED_ID();
+    Vehicle veh = currentVehicle(ped);
+    int wanted = nat::GET_PLAYER_WANTED_LEVEL(nat::PLAYER_ID());
+    bool inVehicle = veh != 0;
+    bool fleeing = wanted > 0;
+    if (defaultActive_ && defaultInVehicle_ == inVehicle && (defaultWanted_ > 0) == fleeing) return;
+    if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
+    if (inVehicle) {
+        if (nat::GET_PED_IN_VEHICLE_SEAT(veh, -1, FALSE) != ped) return;   // passenger: nothing to steer
+        nat::TASK_VEHICLE_DRIVE_WANDER(ped, veh, fleeing ? 35.f : 20.f, drivingStyle(fleeing ? "reckless" : "normal"));
+    } else {
+        nat::TASK_WANDER_STANDARD(ped, 10.f, 10);
+    }
+    defaultActive_ = true;
+    defaultInVehicle_ = inVehicle;
+    defaultWanted_ = wanted;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// effects
+
+bool Game::isActive(const std::string& effect) const {
+    for (auto& e : effects_) if (e.effect == effect) return true;
+    return false;
+}
+
+std::string Game::startEffect(const std::string& id, const std::string& name, int strength, uint64_t durationMs,
+                              const std::string& viewer) {
+    const EffectInfo* info = findEffect(name);
+    if (!info) return "unsupported";
+    std::string unsafe = unsafeReason();
+    if (!unsafe.empty()) return unsafe;
+    Ped ped = nat::PLAYER_PED_ID();
+    Player player = nat::PLAYER_ID();
+    Vehicle veh = currentVehicle(ped);
+    if (info->needsVehicle && !veh) return "not_in_vehicle";
+    uint64_t now = nowMs();
+
+    if (info->timed) {
+        uint64_t duration = durationMs ? durationMs : info->defaultMs;
+        duration = std::min<uint64_t>(duration, 300000);
+        for (auto& e : effects_) {
+            if (e.effect == name) {   // the same effect again: run longer and stronger, no new slot
+                e.endsAt = std::max(e.endsAt, now + duration);
+                e.strength += strength;
+                return "";
+            }
+        }
+        if (effects_.size() >= kMaxTimedEffects) return "too_many_effects";
+        bool clockEffect = name == "time_midnight" || name == "blackout";
+        if (clockEffect && !isActive("time_midnight") && !isActive("blackout")) {
+            savedH_ = nat::GET_CLOCK_HOURS(); savedM_ = nat::GET_CLOCK_MINUTES(); savedS_ = nat::GET_CLOCK_SECONDS();
+            clockSaved_ = true;
+        }
+        if (name == "weather_storm") {
+            nat::SET_OVERRIDE_WEATHER("THUNDER");
+        } else if (name == "time_midnight") {
+            nat::SET_CLOCK_TIME(0, 0, 0);
+            nat::PAUSE_CLOCK(TRUE);
+        } else if (name == "blackout") {
+            nat::SET_CLOCK_TIME(1, 0, 0);
+            nat::PAUSE_CLOCK(TRUE);
+            nat::SET_ARTIFICIAL_LIGHTS_STATE(TRUE);
+        } else if (name == "screen_trip") {
+            nat::ANIMPOSTFX_PLAY("DrugsMichaelAliensFight", 0, TRUE);
+        } else if (name == "drunk") {
+            const char* clip = "move_m@drunk@verydrunk";
+            nat::REQUEST_CLIP_SET(clip);
+            uint64_t until = nowMs() + 1500;
+            while (!nat::HAS_CLIP_SET_LOADED(clip) && nowMs() < until) shv::wait(0);
+            nat::SET_PED_MOVEMENT_CLIPSET(ped, clip, 1.f);
+            nat::SET_PED_IS_DRUNK(ped, TRUE);
+            nat::SHAKE_GAMEPLAY_CAM("DRUNK_SHAKE", std::min(3.f, 1.f + 0.5f * (strength - 1)));
+            nat::ANIMPOSTFX_PLAY("DrugsDrivingIn", 0, TRUE);
+        } else if (name == "emp") {
+            nat::ANIMPOSTFX_PLAY("Dont_tazeme_bro", 0, FALSE);
+            empVehicles_.clear();
+            lastEmp_ = 0;   // effectFrame switches the engines off right away
+        } else if (name == "riot") {
+            nat::SET_RIOT_MODE_ENABLED(TRUE);
+        } else if (name == "moon_gravity") {
+            nat::SET_GRAVITY_LEVEL(1);
+        } else if (name == "slow_motion") {
+            nat::SET_TIME_SCALE(0.4f);
+        }
+        Effect e;
+        e.id = id;
+        e.effect = name;
+        e.viewer = viewer;
+        e.endsAt = now + duration;
+        e.strength = strength;
+        effects_.push_back(e);
+    } else {
+        if (name == "confetti") {
+            Vector3 p = nat::GET_ENTITY_COORDS(ped, TRUE);
+            const char* asset = "scr_xs_celebration";
+            const char* fx = "scr_xs_confetti_burst";
+            if (!loadPtfx(asset)) { asset = "scr_rcbarry2"; fx = "scr_clown_appears"; if (!loadPtfx(asset)) return "effect_unavailable"; }
+            for (int i = 0; i < std::min(strength, 3) + 1; i++) {
+                nat::USE_PARTICLE_FX_ASSET(asset);
+                nat::START_PARTICLE_FX_NON_LOOPED_AT_COORD(fx, p.x + (i % 2 ? 1.5f : -1.5f), p.y, p.z + 1.f, 0, 0, 0, 1.5f, FALSE, FALSE, FALSE);
+            }
+        } else if (name == "vehicle_pink") {
+            nat::SET_VEHICLE_CUSTOM_PRIMARY_COLOUR(veh, 255, 20, 147);
+            nat::SET_VEHICLE_CUSTOM_SECONDARY_COLOUR(veh, 255, 105, 180);
+        } else if (name == "name_banner") {
+            // Stream effect: the studio host shows the banner in the overlay; nothing happens in the game.
+        } else if (name == "wanted_up") {
+            int level = std::min(5, nat::GET_PLAYER_WANTED_LEVEL(player) + std::min(strength, 2));
+            nat::SET_PLAYER_WANTED_LEVEL(player, level, FALSE);
+            nat::SET_PLAYER_WANTED_LEVEL_NOW(player, FALSE);
+        } else if (name == "tyre_burst") {
+            static const int tyres[] = {0, 1, 4, 5};   // front left, front right, rear left, rear right
+            nat::SET_VEHICLE_TYRES_CAN_BURST(veh, TRUE);
+            int first = std::rand() % 4;
+            for (int i = 0; i < std::min(strength, 4); i++) nat::SET_VEHICLE_TYRE_BURST(veh, tyres[(first + i) % 4], FALSE, 1000.f);
+        } else if (name == "engine_damage") {
+            nat::SET_VEHICLE_ENGINE_HEALTH(veh, strength >= 3 ? 0.f : strength == 2 ? 100.f : 200.f);   // < 300 smokes, 0 burns
+        } else if (name == "rocket_boost") {
+            float speed = nat::GET_ENTITY_SPEED(veh);
+            nat::SET_VEHICLE_FORWARD_SPEED(veh, std::min(speed + 25.f + 10.f * (strength - 1), 70.f));
+            nat::ANIMPOSTFX_PLAY("RaceTurbo", 0, FALSE);
+        } else if (name == "ragdoll") {
+            if (veh) nat::TASK_LEAVE_VEHICLE(ped, veh, 4160);   // jump out, wherever the car is going
+            else nat::SET_PED_TO_RAGDOLL(ped, 3000, 3000, 0, FALSE, FALSE, FALSE);
+            defaultActive_ = false;
+        } else if (name == "bounty_hunters") {
+            if (spawns_.size() + 3 > kMaxSpawned) return "too_many_objects";
+            spawnBountyHunters(std::min(strength, 2));
+        } else if (name == "tpose_anomaly") {
+            if (spawns_.size() + 2 > kMaxSpawned) return "too_many_objects";
+            spawnAnomaly();
+        } else if (name == "heal") {
+            nat::SET_ENTITY_HEALTH(ped, nat::GET_ENTITY_MAX_HEALTH(ped), 0, 0);
+            nat::SET_PED_ARMOUR(ped, 100);
+        } else if (name == "vehicle_fix") {
+            nat::SET_VEHICLE_FIXED(veh);
+            nat::SET_VEHICLE_DEFORMATION_FIXED(veh);
+            nat::SET_VEHICLE_ENGINE_HEALTH(veh, 1000.f);
+            nat::SET_VEHICLE_BODY_HEALTH(veh, 1000.f);
+            nat::SET_VEHICLE_PETROL_TANK_HEALTH(veh, 1000.f);
+            nat::SET_VEHICLE_DIRT_LEVEL(veh, 0.f);
+            nat::SET_VEHICLE_ENGINE_ON(veh, TRUE, TRUE, FALSE);
+        } else if (name == "wanted_clear") {
+            nat::CLEAR_PLAYER_WANTED_LEVEL(player);
+        }
+    }
+    json::Value d = json::Value::object();
+    d.set("ref", id);
+    d.set("effect", name);
+    d.set("viewer", viewer);
+    d.set("strength", strength);
+    event("effect_started", d);
+    logLine("Effekt " + name + " für " + viewer);
+    return "";
+}
+
+/// Every frame: keep timed effects in place and revert the ones that ran out (also without a studio host).
+void Game::effectFrame() {
+    uint64_t now = nowMs();
+    for (size_t i = effects_.size(); i-- > 0;)
+        if (now >= effects_[i].endsAt) stopEffect(i, "ended");
+
+    if (isActive("slow_motion")) nat::SET_TIME_SCALE(0.4f);
+    if (isActive("time_midnight") && !isActive("blackout")) nat::SET_CLOCK_TIME(0, 0, 0);
+    if (isActive("emp") && now - lastEmp_ >= 500) {
+        lastEmp_ = now;
+        static int handles[256];
+        int n = shv::api().worldGetAllVehicles(handles, 256);
+        Vector3 pos = nat::GET_ENTITY_COORDS(nat::PLAYER_PED_ID(), TRUE);
+        for (int i = 0; i < n; i++) {
+            Vector3 vp = nat::GET_ENTITY_COORDS(handles[i], FALSE);
+            if (dist2d(vp, pos.x, pos.y) > 80.f) continue;
+            nat::SET_VEHICLE_ENGINE_ON(handles[i], FALSE, TRUE, TRUE);
+            if (empVehicles_.size() < 128 && std::find(empVehicles_.begin(), empVehicles_.end(), handles[i]) == empVehicles_.end())
+                empVehicles_.push_back(handles[i]);
+        }
+    }
+}
+
+void Game::revert(const std::string& name) {
+    Ped ped = nat::PLAYER_PED_ID();
+    if (name == "weather_storm") {
+        nat::CLEAR_OVERRIDE_WEATHER();
+    } else if (name == "time_midnight" || name == "blackout") {
+        if (name == "blackout") nat::SET_ARTIFICIAL_LIGHTS_STATE(FALSE);
+        if (!isActive("time_midnight") && !isActive("blackout")) {
+            if (clockSaved_) nat::SET_CLOCK_TIME(savedH_, savedM_, savedS_);
+            clockSaved_ = false;
+            nat::PAUSE_CLOCK(FALSE);
+        }
+    } else if (name == "screen_trip") {
+        nat::ANIMPOSTFX_STOP("DrugsMichaelAliensFight");
+    } else if (name == "drunk") {
+        nat::RESET_PED_MOVEMENT_CLIPSET(ped, 1.f);
+        nat::SET_PED_IS_DRUNK(ped, FALSE);
+        nat::STOP_GAMEPLAY_CAM_SHAKING(TRUE);
+        nat::ANIMPOSTFX_STOP("DrugsDrivingIn");
+    } else if (name == "emp") {
+        for (int v : empVehicles_)
+            if (nat::DOES_ENTITY_EXIST(v)) nat::SET_VEHICLE_ENGINE_ON(v, TRUE, FALSE, FALSE);
+        empVehicles_.clear();
+    } else if (name == "riot") {
+        nat::SET_RIOT_MODE_ENABLED(FALSE);
+    } else if (name == "moon_gravity") {
+        nat::SET_GRAVITY_LEVEL(0);
+    } else if (name == "slow_motion") {
+        nat::SET_TIME_SCALE(1.f);
+    }
+}
+
+void Game::stopEffect(size_t index, const std::string& why) {
+    Effect e = effects_[index];
+    effects_.erase(effects_.begin() + static_cast<long>(index));
+    revert(e.effect);
+    json::Value d = json::Value::object();
+    d.set("ref", e.id);
+    d.set("effect", e.effect);
+    d.set("why", why);
+    event("effect_ended", d);
+}
+
+void Game::stopAllEffects(const std::string& why) {
+    while (!effects_.empty()) stopEffect(effects_.size() - 1, why);
+    cleanupSpawns(true);
+}
+
+void Game::spawnBountyHunters(int cars) {
+    Ped player = nat::PLAYER_PED_ID();
+    Hash carModel = joaat("granger"), pedModel = joaat("g_m_y_lost_01");
+    if (!loadModel(carModel) || !loadModel(pedModel)) { logLine("Kopfgeldjäger: Modelle nicht geladen"); return; }
+    Hash hates = joaat("HATES_PLAYER");
+    for (int c = 0; c < cars; c++) {
+        Vector3 behind = nat::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(player, c * 8.f, -70.f - c * 15.f, 0.f);
+        Vector3 node{};
+        float heading = 0;
+        if (!nat::GET_CLOSEST_VEHICLE_NODE_WITH_HEADING(behind.x, behind.y, behind.z, &node, &heading, 1, 3.f, 0.f)) node = behind;
+        Vehicle v = nat::CREATE_VEHICLE(carModel, node.x, node.y, node.z + 0.5f, heading, FALSE, FALSE, FALSE);
+        if (!v) continue;
+        Spawn sv;
+        sv.handle = v; sv.vehicle = true; sv.expires = nowMs() + 150000; sv.effect = "bounty_hunters";
+        spawns_.push_back(sv);
+        for (int seat = -1; seat <= 0; seat++) {
+            Ped p = nat::CREATE_PED_INSIDE_VEHICLE(v, 4, pedModel, seat, FALSE, FALSE);
+            if (!p) continue;
+            nat::SET_PED_RELATIONSHIP_GROUP_HASH(p, hates);
+            nat::GIVE_WEAPON_TO_PED(p, joaat(seat < 0 ? "WEAPON_PISTOL" : "WEAPON_MICROSMG"), 250, FALSE, TRUE);
+            nat::SET_PED_COMBAT_ATTRIBUTES(p, 46, TRUE);   // always fight
+            nat::SET_PED_COMBAT_ATTRIBUTES(p, 3, FALSE);   // do not leave the vehicle
+            nat::SET_PED_ACCURACY(p, 15);
+            nat::SET_PED_KEEP_TASK(p, TRUE);
+            if (seat < 0) {
+                nat::SET_DRIVER_ABILITY(p, 1.f);
+                nat::SET_DRIVER_AGGRESSIVENESS(p, 1.f);
+                nat::TASK_VEHICLE_CHASE(p, player);
+            } else {
+                nat::TASK_COMBAT_PED(p, player, 0, 16);
+            }
+            Spawn sp;
+            sp.handle = p; sp.expires = sv.expires; sp.effect = "bounty_hunters";
+            sp.blip = nat::ADD_BLIP_FOR_ENTITY(p);
+            nat::SET_BLIP_COLOUR(sp.blip, 1);
+            spawns_.push_back(sp);
+        }
+    }
+    nat::SET_MODEL_AS_NO_LONGER_NEEDED(carModel);
+    nat::SET_MODEL_AS_NO_LONGER_NEEDED(pedModel);
+}
+
+void Game::spawnAnomaly() {
+    Ped player = nat::PLAYER_PED_ID();
+    bool inVehicle = currentVehicle(player) != 0;
+    Vector3 at = nat::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(player, 0.f, inVehicle ? 35.f : 6.f, 0.f);
+    float gz = at.z;
+    nat::GET_GROUND_Z_FOR_3D_COORD(at.x, at.y, at.z + 10.f, &gz, FALSE, FALSE);
+    Hash pedModel = joaat("a_m_y_hippy_01"), toiletModel = joaat("prop_ld_toilet_01");
+    if (!loadModel(pedModel) || !loadModel(toiletModel)) { logLine("Anomalie: Modelle nicht geladen"); return; }
+    Ped p = nat::CREATE_PED(4, pedModel, at.x, at.y, gz, nat::GET_ENTITY_HEADING(player) + 180.f, FALSE, FALSE);
+    if (!p) return;
+    nat::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS(p, TRUE);
+    nat::FREEZE_ENTITY_POSITION(p, TRUE);
+    // Arms straight out to the sides, frozen: the yoga pose from the story comes closest to a T-pose.
+    if (loadAnimDict("missfam5_yoga")) nat::TASK_PLAY_ANIM(p, "missfam5_yoga", "a2_pose", 8.f, -8.f, -1, 1, 0.f, FALSE, FALSE, FALSE);
+    Object toilet = nat::CREATE_OBJECT(toiletModel, at.x, at.y, gz + 2.f, FALSE, FALSE, FALSE);
+    if (toilet)
+        nat::ATTACH_ENTITY_TO_ENTITY(toilet, p, nat::GET_PED_BONE_INDEX(p, 31086), 0.25f, 0.f, 0.f, 0.f, 90.f, 0.f,
+                                     FALSE, FALSE, FALSE, FALSE, 2, TRUE, 0);
+    uint64_t expires = nowMs() + 90000;
+    Spawn sp;
+    sp.handle = p; sp.expires = expires; sp.effect = "tpose_anomaly";
+    spawns_.push_back(sp);
+    if (toilet) {
+        Spawn so;
+        so.handle = toilet; so.expires = expires; so.effect = "tpose_anomaly";
+        spawns_.push_back(so);
+    }
+    nat::SET_MODEL_AS_NO_LONGER_NEEDED(pedModel);
+    nat::SET_MODEL_AS_NO_LONGER_NEEDED(toiletModel);
+}
+
+/// Spawned entities go back to the game after their time, or right away (all = true, on panic).
+void Game::cleanupSpawns(bool all) {
+    uint64_t now = nowMs();
+    Vector3 pos = nat::GET_ENTITY_COORDS(nat::PLAYER_PED_ID(), TRUE);
+    for (size_t i = spawns_.size(); i-- > 0;) {
+        Spawn& s = spawns_[i];
+        bool exists = nat::DOES_ENTITY_EXIST(s.handle);
+        bool far = exists && dist2d(nat::GET_ENTITY_COORDS(s.handle, FALSE), pos.x, pos.y) > 400.f;
+        bool dead = exists && !s.vehicle && nat::IS_ENTITY_DEAD(s.handle, FALSE);
+        if (!all && exists && now < s.expires && !far && !dead) continue;
+        if (s.blip && nat::DOES_BLIP_EXIST(s.blip)) nat::REMOVE_BLIP(&s.blip);
+        if (exists) {
+            int h = s.handle;
+            if (s.effect == "tpose_anomaly") {
+                nat::SET_ENTITY_AS_MISSION_ENTITY(h, TRUE, TRUE);
+                nat::DELETE_ENTITY(&h);   // anomalies vanish, they are not part of the world
+            } else if (s.vehicle) {
+                nat::SET_VEHICLE_AS_NO_LONGER_NEEDED(&h);
+            } else {
+                nat::SET_PED_AS_NO_LONGER_NEEDED(&h);
+            }
+        }
+        spawns_.erase(spawns_.begin() + static_cast<long>(i));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// driver and mode
+
+void Game::notify(const std::string& text) {
+    nat::BEGIN_TEXT_COMMAND_THEFEED_POST("STRING");
+    nat::ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(text.c_str());
+    nat::END_TEXT_COMMAND_THEFEED_POST_TICKER(FALSE, FALSE);
+}
+
+void Game::setMode(const std::string& mode, const std::string& reason) {
+    if (mode == mode_) return;
+    std::string from = mode_;
+    mode_ = mode;
+    Ped ped = nat::PLAYER_PED_ID();
+    if (task_.active) endTask("cancelled", mode == "copilot" ? "human_driving" : "director_pause");
+    defaultActive_ = false;
+    inputSince_ = 0;
+    lastInput_ = nowMs();
+    if (mode != "autopilot") nat::CLEAR_PED_TASKS(ped);   // the human (or nobody) drives now; stays in the car
+    notify(mode == "autopilot" ? "GtaStream: KI am Steuer" : mode == "copilot" ? "GtaStream: Mensch am Steuer" : "GtaStream: Regie-Pause");
+    json::Value d = json::Value::object();
+    d.set("from", from);
+    d.set("mode", mode);
+    d.set("reason", reason);
+    event("mode_changed", d);
+    logLine("Modus " + mode + " (" + reason + ")");
+}
+
+/// Concept: steering or throttle for more than 1 s means a human took over; 90 s without input hands back.
+void Game::detectTakeover() {
+    if (mode_ == "pause") return;
+    Ped ped = nat::PLAYER_PED_ID();
+    bool inVehicle = currentVehicle(ped) != 0;
+    // Controls: 30/31 walk, 21 sprint, 22 jump, 24 attack; 59 steer, 71 throttle, 72 brake.
+    static const int foot[] = {30, 31, 21, 22, 24};
+    static const int car[] = {59, 71, 72};
+    bool input = false;
+    if (inVehicle) { for (int c : car) if (std::fabs(nat::GET_DISABLED_CONTROL_NORMAL(0, c)) > 0.3f) input = true; }
+    else { for (int c : foot) if (std::fabs(nat::GET_DISABLED_CONTROL_NORMAL(0, c)) > 0.3f) input = true; }
+    uint64_t now = nowMs();
+    if (input) lastInput_ = now;
+    if (mode_ == "autopilot") {
+        if (!input) { inputSince_ = 0; return; }
+        if (!inputSince_) inputSince_ = now;
+        if (now - inputSince_ > 1000) setMode("copilot", "input");
+    } else if (mode_ == "copilot" && now - lastInput_ > 90000) {
+        setMode("autopilot", "idle");
+    }
+}
+
+void Game::hotkeys() {
+    bool driver = keyDown(kKeyToggleDriver), pause = keyDown(kKeyTogglePause);
+    if (driver && !keyDriver_) setMode(mode_ == "autopilot" ? "copilot" : "autopilot", "hotkey");
+    if (pause && !keyPause_) setMode(mode_ == "pause" ? "autopilot" : "pause", "hotkey");
+    keyDriver_ = driver;
+    keyPause_ = pause;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// events and the frame
+
+void Game::detectEvents() {
+    Ped ped = nat::PLAYER_PED_ID();
+    Player player = nat::PLAYER_ID();
+    Vehicle veh = currentVehicle(ped);
+    Snapshot s;
+    s.valid = true;
+    s.dead = nat::IS_PLAYER_DEAD(player) != 0;
+    s.arrested = nat::IS_PLAYER_BEING_ARRESTED(player, TRUE) != 0;
+    s.inVehicle = veh != 0;
+    s.cutscene = nat::IS_CUTSCENE_PLAYING() != 0 || nat::IS_CUTSCENE_ACTIVE() != 0;
+    s.mission = nat::GET_MISSION_FLAG() != 0;
+    s.wanted = nat::GET_PLAYER_WANTED_LEVEL(player);
+    s.model = nat::GET_ENTITY_MODEL(ped);
+    int maxHealth = std::max(1, nat::GET_ENTITY_MAX_HEALTH(ped) - 100);
+    s.lowHealth = !s.dead && (nat::GET_ENTITY_HEALTH(ped) - 100) < 0.3f * maxHealth;
+    if (veh) s.vehicleName = label(nat::GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(nat::GET_ENTITY_MODEL(veh)));
+
+    if (prev_.valid) {
+        if (s.dead && !prev_.dead) {
+            event("died");
+            defaultActive_ = false;
+        }
+        if (s.arrested && !prev_.arrested) event("busted");
+        if (s.wanted != prev_.wanted) {
+            json::Value d = json::Value::object();
+            d.set("from", prev_.wanted);
+            d.set("to", s.wanted);
+            event("wanted_changed", d);
+        }
+        if (s.lowHealth && !prev_.lowHealth) event("low_health");
+        if (s.inVehicle != prev_.inVehicle) {
+            json::Value d = json::Value::object();
+            d.set("model", s.inVehicle ? s.vehicleName : prev_.vehicleName);
+            event(s.inVehicle ? "vehicle_entered" : "vehicle_exited", d);
+            defaultActive_ = false;
+        }
+        if (s.cutscene != prev_.cutscene) event(s.cutscene ? "cutscene_started" : "cutscene_ended");
+        if (s.mission != prev_.mission) event(s.mission ? "mission_started" : "mission_ended");
+        if (s.model != prev_.model) {
+            json::Value d = json::Value::object();
+            d.set("character", character(s.model));
+            event("character_switched", d);
+            defaultActive_ = false;
+        }
+    }
+    uint64_t now = nowMs();
+    if (!s.dead && nat::HAS_ENTITY_BEEN_DAMAGED_BY_ANY_PED(ped)) {
+        nat::CLEAR_ENTITY_LAST_DAMAGE_ENTITY(ped);
+        if (now - lastAttacked_ > 10000) { lastAttacked_ = now; event("attacked"); }
+    }
+    // A jump: the car is airborne for more than 1.5 s, reported when it lands.
+    if (veh && nat::GET_ENTITY_HEIGHT_ABOVE_GROUND(veh) > 3.f) airTicks_++;
+    else {
+        if (airTicks_ >= 3) {
+            json::Value d = json::Value::object();
+            d.set("seconds", airTicks_ * 0.5);
+            event("big_air", d);
+        }
+        airTicks_ = 0;
+    }
+    prev_ = s;
+}
+
+void Game::reset() {
+    task_ = Task{};
+    effects_.clear();
+    spawns_.clear();
+    empVehicles_.clear();
+    prev_ = Snapshot{};
+    defaultActive_ = false;
+    clockSaved_ = false;
+    generation_ = -1;   // say hello again, the studio host learns the game restarted
+    logLine("Skript gestartet");
+}
+
+void Game::tick() {
+    uint64_t now = nowMs();
+    if (server_.connected() && server_.generation() != generation_) {
+        generation_ = server_.generation();
+        sendHello();
+    }
+    std::string msg;
+    for (int i = 0; i < 20 && server_.poll(msg); i++) handle(msg);
+
+    hotkeys();
+    detectTakeover();
+    effectFrame();
+
+    if (now - lastState_ >= 500) {
+        lastState_ = now;
+        detectEvents();
+        sendState();
+    }
+    if (now - lastSecond_ >= 1000) {
+        lastSecond_ = now;
+        taskProgress();
+        defaultBehavior();
+        cleanupSpawns(false);
+    }
+}

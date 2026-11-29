@@ -1,0 +1,104 @@
+// The game side of the studio protocol (docs/mod-protokoll.md): reads the state, reports events, runs the AI
+// player's high-level commands as engine tasks and starts or reverts the viewers' effects. Everything here runs on
+// the script fiber; the Server only moves bytes.
+#pragma once
+#include <string>
+#include <vector>
+
+#include "json.h"
+#include "server.h"
+
+class Game {
+public:
+    explicit Game(Server& server) : server_(server) {}
+    /// Called when Script Hook V (re)starts the script, e.g. after loading a save: forget all game handles.
+    void reset();
+    /// One frame.
+    void tick();
+
+private:
+    struct Task {
+        std::string id, cmd, mode, style, place;
+        float x = 0, y = 0, z = 0;
+        float arriveDist = 0;
+        uint64_t started = 0, timeoutMs = 0, stillSince = 0;
+        int stuckCount = 0;
+        bool active = false;
+        int startWanted = 0;
+    };
+    struct Effect {
+        std::string id, effect, viewer;
+        uint64_t endsAt = 0;
+        int strength = 1;
+    };
+    struct Spawn {
+        int handle = 0;
+        int blip = 0;
+        bool vehicle = false;
+        uint64_t expires = 0;
+        std::string effect;
+    };
+    struct Snapshot {
+        bool valid = false, dead = false, arrested = false, inVehicle = false, cutscene = false, mission = false, lowHealth = false;
+        int wanted = 0;
+        unsigned model = 0;
+        std::string vehicleName;
+    };
+
+    // protocol
+    void send(const std::string& type, json::Value body, const std::string& ref = "");
+    void sendHello();
+    void sendState();
+    void event(const std::string& name, json::Value data = json::Value::object());
+    void handle(const std::string& text);
+    void ack(const std::string& ref, bool accepted, const std::string& reason = "");
+    void result(const std::string& ref, const std::string& status, const std::string& reason = "");
+
+    // safety
+    std::string unsafeReason() const;
+
+    // AI player commands
+    void command(const std::string& id, const json::Value& body);
+    std::string startTask(const std::string& id, const json::Value& body);
+    void endTask(const std::string& status, const std::string& reason = "");
+    void taskProgress();
+    void defaultBehavior();
+    void applyTask();
+
+    // effects
+    std::string startEffect(const std::string& id, const std::string& name, int strength, uint64_t durationMs, const std::string& viewer);
+    void effectFrame();
+    void stopEffect(size_t index, const std::string& why);
+    void stopAllEffects(const std::string& why);
+    bool isActive(const std::string& effect) const;
+    void revert(const std::string& effect);
+    void spawnBountyHunters(int cars);
+    void spawnAnomaly();
+    void cleanupSpawns(bool all);
+
+    // driver and mode
+    void detectTakeover();
+    void hotkeys();
+    void setMode(const std::string& mode, const std::string& reason);
+    void notify(const std::string& text);
+
+    void detectEvents();
+
+    Server& server_;
+    int seq_ = 0;
+    int generation_ = -1;
+    std::string mode_ = "autopilot";
+    Task task_;
+    std::vector<Effect> effects_;
+    std::vector<Spawn> spawns_;
+    std::vector<int> empVehicles_;
+    Snapshot prev_;
+    uint64_t lastState_ = 0, lastSecond_ = 0, lastEmp_ = 0, lastAttacked_ = 0;
+    uint64_t inputSince_ = 0, lastInput_ = 0, holdDefaultUntil_ = 0;
+    bool defaultActive_ = false, defaultInVehicle_ = false;
+    int defaultWanted_ = 0;
+    int airTicks_ = 0;
+    bool keyDriver_ = false, keyPause_ = false;
+    bool clockSaved_ = false;
+    int savedH_ = 12, savedM_ = 0, savedS_ = 0;
+};
