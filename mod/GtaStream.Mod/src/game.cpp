@@ -634,7 +634,30 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     }
     bool following = inVehicle && o.entity && o.kind != "marker";
     if (defaultActive_ && defaultInVehicle_ == inVehicle && defaultKind_ == o.kind && !moved && !stalled && !following) return true;
-    if (o.kind == "vehicle" && !inVehicle && nat::IS_VEHICLE_DRIVEABLE(o.entity, FALSE)) {
+    // Following someone who sits in a car while we are on foot: take the nearest other free car (Lamar waits in his
+    // car for Franklin to get into the second one).
+    Vehicle theirs = (o.kind == "person" && !inVehicle && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE)) ? nat::GET_VEHICLE_PED_IS_IN(o.entity, FALSE) : 0;
+    Vehicle spare = 0;
+    if (theirs) {
+        static int handles[256];
+        int n = shv::api().worldGetAllVehicles(handles, 256);
+        Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
+        float bestDist = 40.f;
+        for (int i = 0; i < n; i++) {
+            if (handles[i] == theirs || !nat::IS_VEHICLE_DRIVEABLE(handles[i], FALSE)) continue;
+            if (nat::GET_PED_IN_VEHICLE_SEAT(handles[i], -1, FALSE) != 0) continue;   // someone drives it
+            float d = dist2d(nat::GET_ENTITY_COORDS(handles[i], TRUE), pos.x, pos.y);
+            if (d < bestDist) { bestDist = d; spare = handles[i]; }
+        }
+    }
+    if (spare) {
+        if (defaultActive_ && defaultEntity_ == spare && !inVehicle) return true;
+        nat::TASK_ENTER_VEHICLE(ped, spare, 20000, -1, 2.f, 1, nullptr);
+        defaultEntity_ = spare;
+        logLine("Missionsziel: sitzt im Auto, steige ins zweite Auto");
+        defaultActive_ = true; defaultInVehicle_ = false; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
+        return true;
+    } else if (o.kind == "vehicle" && !inVehicle && nat::IS_VEHICLE_DRIVEABLE(o.entity, FALSE)) {
         nat::TASK_ENTER_VEHICLE(ped, o.entity, 20000, -1, 2.f, 1, nullptr);
     } else if (inVehicle) {
         if (nat::GET_PED_IN_VEHICLE_SEAT(veh, -1, FALSE) != ped) return true;   // passenger: the mission drives
