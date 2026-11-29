@@ -13,6 +13,7 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
     public async Task RunForever(CancellationToken stop)
     {
         var hits = 0;
+        var pausedFor = 0;
         while (!stop.IsCancellationRequested)
         {
             // Every 2 s: a ringing phone only rings for a few seconds, so it must be caught quickly.
@@ -22,6 +23,15 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
             // the screen check alone decides, unless the last known mode says a human or the director is in charge.
             var mode = (string?)mod.LastState?["mode"];
             if (mode is "copilot" or "pause") { hits = 0; continue; }
+            // Pause menu open for 20 s while the AI plays (focus loss, a stray key): close it, nobody is there.
+            if ((bool?)mod.LastState?["flags"]?["paused"] == true) pausedFor += 2; else pausedFor = 0;
+            if (pausedFor >= 20)
+            {
+                Console.WriteLine("[spiel] Pausenmenü offen: schließen");
+                await Run("key Escape");
+                pausedFor = 0;
+                continue;
+            }
             // Incoming call while the AI plays: answer it (Enter is the green button). Story calls start missions.
             if ((bool?)mod.State?["flags"]?["phoneRinging"] == true)
             {

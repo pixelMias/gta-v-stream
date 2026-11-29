@@ -102,6 +102,37 @@ def screen_colours():
     return dark / total, red / total, yellow / total
 
 
+def subtitle_crop(path):
+    """Saves the subtitle strip (bottom centre of the GTA window) as JPEG if it shows text that changed since the
+    last call. Exit code 0 = new subtitle in path, 1 = nothing new. Text = many near-white pixels in the strip."""
+    geo = window_geometry()
+    if not geo:
+        return False
+    x, y, w, h = geo
+    cx, cy, cw, ch = x + int(w * 0.12), y + int(h * 0.82), int(w * 0.76), int(h * 0.13)
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "x11grab", "-video_size", f"{cw}x{ch}", "-i", f":0+{cx},{cy}",
+                          "-frames:v", "1", "-vf", "scale=190:32", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+                         capture_output=True).stdout
+    if len(raw) < 190 * 32:
+        return False
+    white = [1 if v > 225 else 0 for v in raw]
+    if sum(white) < 40:   # no text in the strip
+        return False
+    sig = "".join(str(v) for v in white)
+    state = "/tmp/gtactl-subtitle.sig"
+    try:
+        old = open(state).read()
+    except OSError:
+        old = ""
+    same = sum(a != b for a, b in zip(sig, old)) < 60 if len(old) == len(sig) else False
+    if same:
+        return False
+    open(state, "w").write(sig)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size", f"{cw}x{ch}", "-i", f":0+{cx},{cy}",
+                    "-frames:v", "1", path], check=False)
+    return True
+
+
 def savescreen():
     """True for the yellow "achtung" question whether to overwrite the autosave slot (black with yellow title)."""
     dark, _, yellow = screen_colours()
@@ -235,6 +266,8 @@ if __name__ == "__main__":
         sys.exit(0 if hit else 1)
     elif cmd == "story":
         story()
+    elif cmd == "subtitle":
+        sys.exit(0 if subtitle_crop(sys.argv[2] if len(sys.argv) > 2 else "/tmp/gta-subtitle.jpg") else 1)
     elif cmd == "savescreen":
         hit = savescreen()
         print("Speicherfrage" if hit else "keine Speicherfrage")

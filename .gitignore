@@ -16,3 +16,4 @@ studio.log
 .studio-host.pid
 incidents.jsonl
 .incidents-reviewed
+dialogues.jsonl
