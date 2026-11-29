@@ -67,7 +67,7 @@ mod/install.sh                                   # neuestes GtaStream.asi aus Gi
 dotnet run --project studio/GtaStream.Studio     # verbindet sich von selbst, sobald GTA läuft
 ```
 
-Der KI-Spieler (Standardname Karl) fährt, wählt Ziele und kommentiert jeden Eingriff mit seiner Stimme. Greift
+Der KI-Spieler (Standardname Viktor) fährt, wählt Ziele und kommentiert jeden Eingriff mit seiner Stimme. Greift
 man selbst zu Lenkrad oder Gas, übernimmt der Mensch (Overlay: „Mensch am Steuer“), nach 90 s ohne Eingabe wieder die
 KI. F9 wechselt von Hand, F10 ist die Regie-Pause. Log des Mods: `GtaStream.log` im Spielordner. Details:
 [docs/mod-protokoll.md](docs/mod-protokoll.md).

@@ -34,6 +34,7 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
         - command: cmd und die passenden Felder, sonst leere Strings und seconds 0
         Regeln: Deutsch, keine Beleidigungen, keine Links, keine Emojis, keine Markennamen von Rockstar.
         Erfinde nichts, was nicht in der Lage oder den Ereignissen steht. Wiederhole dich nicht.
+        Du siehst das Bild nicht, nur die Lage als Text. Wetter nur erwähnen, wenn du draußen bist, und nicht ständig.
         """;
 
     private static Dictionary<string, JsonElement> Schema(IEnumerable<string> commands, IEnumerable<string> places)

@@ -107,7 +107,10 @@ public static class PlayerLimits
             "rain" => "Regen", "thunder" => "Gewitter", "clear" or "extrasunny" => "klar", "clouds" or "overcast" => "bewölkt",
             "foggy" or "smog" => "Nebel", "snow" or "blizzard" or "snowlight" or "xmas" => "Schnee", _ => null,
         };
-        parts.Add(weather is null ? $"{(string?)w["time"]} Uhr" : $"{(string?)w["time"]} Uhr, {weather}");
+        // Inside a building the weather is outside: only the time, so the AI does not talk about snow in a bank vault.
+        var indoors = (bool?)w["indoors"] == true;
+        parts.Add(indoors ? $"drinnen in einem Gebäude, {(string?)w["time"]} Uhr"
+            : weather is null ? $"{(string?)w["time"]} Uhr" : $"draußen, {(string?)w["time"]} Uhr, {weather}");
         var wanted = (int?)p["wanted"] ?? 0;
         if (wanted > 0) parts.Add($"Fahndung {wanted} Sterne");
         parts.Add($"Gesundheit {((double?)p["health"] ?? 1) * 100:0} %");

@@ -236,6 +236,7 @@ void Game::sendState() {
     std::snprintf(clock, sizeof clock, "%02d:%02d", nat::GET_CLOCK_HOURS(), nat::GET_CLOCK_MINUTES());
     w.set("time", clock);
     w.set("weather", weatherName(nat::GET_PREV_WEATHER_TYPE_HASH_NAME()));
+    w.set("indoors", nat::GET_INTERIOR_FROM_ENTITY(ped) != 0);   // inside a building: the weather outside does not count
     b.set("world", w);
 
     json::Value f = json::Value::object();

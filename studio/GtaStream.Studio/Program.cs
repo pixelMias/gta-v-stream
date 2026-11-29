@@ -61,7 +61,7 @@ else
 {
     mod = new ModConnection(new Uri(Env("GTASTREAM_MOD_URL") ?? "ws://127.0.0.1:7777/agent"));
     game = new GtaAdapter(mod, GtaAdapter.QuietHours(Env("GTASTREAM_QUIET_HOURS"), TimeProvider.System));
-    var playerName = Env("GTASTREAM_PLAYER_NAME") ?? "Karl";
+    var playerName = Env("GTASTREAM_PLAYER_NAME") ?? "Viktor";
     IPlayerBrain brain = new RulePlayerBrain();
     if (Env("ANTHROPIC_API_KEY") is not null)
     {

@@ -87,15 +87,21 @@ public class GameAdapterTests
         Assert.Contains("Franklin", line);
         Assert.Contains("im Auto (Buffalo, 35 % Schaden), 87 km/h", line);
         Assert.Contains("Palomino Ave, Vespucci", line);
-        Assert.Contains("22:41 Uhr, Regen", line);
+        Assert.Contains("draußen, 22:41 Uhr, Regen", line);
         Assert.Contains("Fahndung 2 Sterne", line);
         Assert.Contains("laufender Befehl: goto nach pier, noch 1.3 km", line.Replace(',', '.').Replace(". noch", ", noch"));
         Assert.DoesNotContain("1,2,3", line);
+
+        var inside = State();
+        inside["world"]!["indoors"] = true;
+        var indoorLine = PlayerLimits.StateLine(inside);
+        Assert.Contains("drinnen in einem Gebäude, 22:41 Uhr", indoorLine);
+        Assert.DoesNotContain("Regen", indoorLine);
     }
 
     private static PlayerContext Context(string mode = "autopilot", bool inVehicle = true, int wanted = 0, string? task = null,
         string trigger = "Zeit für eine neue Entscheidung.") =>
-        new("Karl", mode, "im Auto", [], trigger, null, task, [], ["goto", "wander", "flee", "enter_vehicle", "stop"],
+        new("Viktor", mode, "im Auto", [], trigger, null, task, [], ["goto", "wander", "flee", "enter_vehicle", "stop"],
             [("pier", "Del Perro Pier"), ("flughafen", "Flughafen Los Santos")], WantSpeech: true, inVehicle, wanted);
 
     [Fact]

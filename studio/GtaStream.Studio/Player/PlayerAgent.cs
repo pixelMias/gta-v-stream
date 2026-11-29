@@ -10,7 +10,7 @@ namespace GtaStream.Studio.Player;
 /// </summary>
 public sealed class PlayerAgent
 {
-    public string Name { get; init; } = "Karl";
+    public string Name { get; init; } = "Viktor";
     public TimeSpan Interval { get; init; } = TimeSpan.FromSeconds(30);
     public TimeSpan QuietInterval { get; init; } = TimeSpan.FromSeconds(90);
     public TimeSpan MinGap { get; init; } = TimeSpan.FromSeconds(8);

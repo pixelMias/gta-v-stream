@@ -60,6 +60,8 @@ inline BOOL IS_WAYPOINT_ACTIVE() { return shv::invoke<BOOL>(0x1DD1F58F493F1DA5UL
 inline void BEGIN_TEXT_COMMAND_THEFEED_POST(const char* text_) { return shv::invoke<void>(0x202709F4C58A0424ULL, text_); }
 inline void ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(const char* text_) { return shv::invoke<void>(0x6C188BE134E074AAULL, text_); }
 inline int END_TEXT_COMMAND_THEFEED_POST_TICKER(BOOL blink_, BOOL p1_) { return shv::invoke<int>(0x2ED7843F8F801023ULL, blink_, p1_); }
+// INTERIOR
+inline int GET_INTERIOR_FROM_ENTITY(Entity entity_) { return shv::invoke<int>(0x2107BA504071A6BBULL, entity_); }
 // MISC
 inline Hash GET_PREV_WEATHER_TYPE_HASH_NAME() { return shv::invoke<Hash>(0x564B884A05EC45A3ULL); }
 inline BOOL GET_MISSION_FLAG() { return shv::invoke<BOOL>(0xA33CDCCDA663159EULL); }

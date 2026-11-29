@@ -6,7 +6,7 @@ db = json.load(open(sys.argv[1]))
 index = {f["name"]: (ns, h, f) for ns, fs in db.items() for h, f in fs.items()}
 names = [n for line in (pathlib.Path(__file__).parent / "natives.txt").read_text().splitlines()
          if not line.startswith("#") for n in line.split()]
-TYPES = {"Ped": "Ped", "Player": "Player", "Vehicle": "Vehicle", "Entity": "Entity", "Object": "Object", "Blip": "Blip",
+TYPES = {"Ped": "Ped", "Player": "Player", "Vehicle": "Vehicle", "Entity": "Entity", "Object": "Object", "Blip": "Blip", "Interior": "int",
          "Any": "int", "Hash": "Hash", "BOOL": "BOOL", "int": "int", "float": "float", "void": "void",
          "const char*": "const char*", "char*": "const char*", "Vector3": "Vector3"}
 
