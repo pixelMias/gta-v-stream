@@ -596,6 +596,35 @@ void Game::findObjective() {
             }
         }
     }
+    // Second pass: people and cars around us that carry a blip. Some mission blips (Lamar) do not show up when
+    // iterating by sprite, but GET_BLIP_FROM_ENTITY finds them.
+    if (mission) {
+        static int peds[256], cars[256];
+        int np = shv::api().worldGetAllPeds(peds, 256), nv = shv::api().worldGetAllVehicles(cars, 256);
+        for (int k = 0; k < np + nv; k++) {
+            Entity e = k < np ? peds[k] : cars[k - np];
+            if (e == ped || e == own) continue;
+            Blip b = nat::GET_BLIP_FROM_ENTITY(e);
+            if (!b || !nat::DOES_BLIP_EXIST(b)) continue;
+            int colour = nat::GET_BLIP_COLOUR(b);
+            if (colour == 1 || colour == 6 || colour == 59 || colour == 75 || colour == 76) continue;   // enemies
+            bool route = nat::DOES_BLIP_HAVE_GPS_ROUTE(b) != 0;
+            int rank = route ? 0 : 2;
+            Vector3 c = nat::GET_ENTITY_COORDS(e, TRUE);
+            float d = dist2d(c, pos.x, pos.y);
+            if (dump && seenCount < 25) { seen += " [ent c" + std::to_string(colour) + " " + std::to_string(static_cast<int>(d)) + "m]"; seenCount++; }
+            if (d > 1500.f || rank > bestRank || (rank == bestRank && d >= bestDist)) continue;
+            bestRank = rank;
+            bestDist = d;
+            best = Objective{};
+            best.valid = true;
+            best.x = c.x; best.y = c.y; best.z = c.z;
+            best.route = route;
+            best.entity = e;
+            best.kind = k < np ? "person" : "vehicle";
+        }
+    }
+
     // Blips flicker or vanish for a moment (distance, mission stage). A person or vehicle we were following stays the
     // objective for up to 20 s while it still exists, so the figure does not stop and lose them.
     uint64_t now = nowMs();
