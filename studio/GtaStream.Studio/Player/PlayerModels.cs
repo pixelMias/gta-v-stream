@@ -85,6 +85,8 @@ public static class PlayerLimits
             if (cmd.Seconds is { } s) cmd = cmd with { Seconds = Math.Clamp(s, 2, 60) };
             // In a story mission the mod follows the objective; a flee or wander would lose Lamar and fail it.
             if (c.Places.Any(p => p.Id == "objective") && !(cmd.Cmd == "goto" && cmd.Place == "objective")) ok = false;
+            // Night 29./30.11.: "fight" every minute with nobody around. Only when someone actually attacked.
+            if (cmd.Cmd == "fight" && !c.RecentEvents.Any(e => e.Contains("greift dich an"))) ok = false;
             if (!ok) cmd = null;
         }
         var energy = d.Energy is "calm" or "hyped" ? d.Energy : "normal";

@@ -14,6 +14,7 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
     {
         var hits = 0;
         var pausedFor = 0;
+        var phoneTries = 0;
         while (!stop.IsCancellationRequested)
         {
             // Every 2 s: a ringing phone only rings for a few seconds, so it must be caught quickly.
@@ -33,10 +34,15 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
                 continue;
             }
             // Incoming call while the AI plays: answer it (Enter is the green button). Story calls start missions.
-            if ((bool?)mod.State?["flags"]?["phoneRinging"] == true)
+            // Night 29./30.11.: Enter alone did not take the call, 584 presses. Try Enter and Up in turn, at most 4
+            // times per ringing, then leave the phone alone until it is gone.
+            var ringing = (bool?)mod.State?["flags"]?["phoneRinging"] == true;
+            if (!ringing) phoneTries = 0;
+            if (ringing && phoneTries < 4)
             {
-                Console.WriteLine("[spiel] Anruf: abnehmen");
-                await Run("key Return");
+                var key = phoneTries++ % 2 == 0 ? "Return" : "Up";
+                Console.WriteLine($"[spiel] Anruf: abnehmen ({key})");
+                await Run($"key {key}");
                 try { await Task.Delay(TimeSpan.FromSeconds(5), stop); } catch (OperationCanceledException) { return; }
                 continue;
             }
