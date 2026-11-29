@@ -55,6 +55,7 @@ ModConnection? mod = null;
 PlayerAgent? player = null;
 SceneWatcher? scene = null;
 MissionRetry? retry = null;
+IncidentLog? incidents = null;
 if ((Env("GTASTREAM_GAME") ?? "gtav") == "fake")
 {
     game = new FakeAdapter();
@@ -96,6 +97,8 @@ else
         Name = playerName,
         Interval = TimeSpan.FromSeconds(int.TryParse(Env("GTASTREAM_PLAYER_EVERY"), out var every) ? Math.Clamp(every, 10, 300) : 30),
     };
+    incidents = new IncidentLog(mod, game, Env("GTASTREAM_INCIDENTS") ?? "incidents.jsonl", TimeProvider.System) { Player = player };
+    incidents.Attach();
 }
 var director = new Showrunner(game, narrator, overlay, TimeProvider.System);
 var ebs = new EbsConnection(url, token, game, director);
@@ -136,6 +139,7 @@ var statusLoop = Task.Run(async () =>
 var modLoop = mod?.RunForever(stop.Token) ?? Task.CompletedTask;
 var sceneLoop = scene?.RunForever(stop.Token) ?? Task.CompletedTask;
 var retryLoop = retry?.RunForever(stop.Token) ?? Task.CompletedTask;
+var incidentLoop = incidents?.RunForever(stop.Token) ?? Task.CompletedTask;
 var playerLoop = player?.RunForever(stop.Token) ?? Task.CompletedTask;
 await ebs.RunForever(stop.Token);
 await statusLoop;
@@ -143,5 +147,6 @@ await modLoop;
 await playerLoop;
 await sceneLoop;
 await retryLoop;
+await incidentLoop;
 await app.StopAsync();
 return 0;

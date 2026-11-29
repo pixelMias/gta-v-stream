@@ -14,3 +14,4 @@ dist/
 # Logs
 studio.log
 .studio-host.pid
+incidents.jsonl

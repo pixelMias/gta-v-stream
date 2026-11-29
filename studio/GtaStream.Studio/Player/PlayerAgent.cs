@@ -35,6 +35,9 @@ public sealed class PlayerAgent
     private int _newSinceSpeech;
 
     public int Decisions { get; private set; }
+    /// <summary>For the learning journal: the last events Viktor knew and his last decision.</summary>
+    public IReadOnlyList<string> RecentEvents { get { lock (_recent) return _recent.ToList(); } }
+    public string? LastDecision { get; private set; }
     public string? Goal => _goal;
 
     public PlayerAgent(ModConnection mod, IGameAdapter game, IPlayerBrain brain, IPlayerOutput output, TimeProvider time)
@@ -129,6 +132,7 @@ public sealed class PlayerAgent
         if (raw is null) return;
         var d = PlayerLimits.Sanitize(raw, context);
         if (d.Goal is not null) _goal = d.Goal;
+        LastDecision = $"{trigger} → {d.Command?.ToString() ?? "weiter"}{(d.Say is null ? "" : $" | sagt: {d.Say}")}";
         Console.WriteLine($"[spieler/{d.Source}] {trigger} → {d.Command?.ToString() ?? "weiter"}{(d.Thought is null ? "" : $" | {d.Thought}")}");
 
         if (d.Command is { } cmd)
