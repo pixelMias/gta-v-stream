@@ -13,3 +13,4 @@ dist/
 
 # Logs
 studio.log
+.studio-host.pid
