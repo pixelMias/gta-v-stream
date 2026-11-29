@@ -754,7 +754,10 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         if (nat::GET_ENTITY_SPEED(veh) >= 3.f) stallSince_ = 0;
         else if (!stallSince_) stallSince_ = now;
         if (now < reverseUntil_) return true;   // backing out of a dead end, the next task comes afterwards
-        stalled = stallSince_ && now - stallSince_ > 3000 && dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), o.x, o.y) > 15.f;
+        // Also right at a marker: a garage door only opens when the car rolls up to it again, so standing in front
+        // of it means back off a little and drive up once more (Matthias, Franklin und Lamar).
+        stalled = stallSince_ && now - stallSince_ > 3000 &&
+                  (o.kind == "marker" || dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), o.x, o.y) > 15.f);
         if (stalled) {
             stallSince_ = now;
             // Wedged into a gap that is too narrow: reverse first (straight, then with a turn), then drive on.
