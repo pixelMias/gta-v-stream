@@ -1,0 +1,111 @@
+# Mod-Protokoll (Studio-Host ↔ GtaStream.asi), Version 1
+
+Der Mod `GtaStream.asi` läuft im GTA-Prozess (Script Hook V, ASI-Loader `dinput8.dll`) und ist der einzige
+spielspezifische Teil. Er öffnet einen WebSocket **nur auf diesem Rechner**:
+
+```
+ws://127.0.0.1:7777/agent
+```
+
+Der Studio-Host verbindet sich als Client und versucht es von selbst weiter, wenn das Spiel noch nicht läuft oder
+abstürzt. Ein neuer Client ersetzt den alten. Natives laufen nur im Skript-Thread des Mods, das Netz in einem eigenen
+Thread.
+
+## Umschlag
+
+Jede Nachricht ist ein JSON-Objekt:
+
+```json
+{ "v": 1, "type": "state", "id": "m-412", "ts": 1795367000123, "ref": "c-17", "body": { } }
+```
+
+`ref` nur bei `ack` und `result` (die `id` des Befehls). Zeiten in ms seit 1970.
+
+## Mod → Studio-Host
+
+| type | Wann | body |
+|---|---|---|
+| `hello` | nach jedem Verbinden und nach jedem Skript-Neustart (Spielstand geladen) | `game`, `adapter`, `gameVersion`, `commands`, `effects`, `requires` (z. B. `{"tyre_burst":["in_vehicle"]}`), `places` (`[{id,name}]`), `modes` |
+| `state` | 2-mal pro Sekunde | siehe unten |
+| `event` | sofort | `name`, `data` |
+| `ack` | sofort auf `command` | `accepted`, `reason?` |
+| `result` | wenn der Befehl endet | `status` (`done`, `failed`, `cancelled`, `replaced`), `reason?` |
+| `pong` | auf `ping` | – |
+
+```json
+{ "player": { "pos": [-1034.2, -2733.1, 13.8], "heading": 112, "speedKmh": 87, "health": 0.64, "armor": 0.2,
+              "wanted": 2, "inVehicle": true, "dead": false, "character": "franklin" },
+  "vehicle": { "model": "Buffalo", "damage": 0.35 },
+  "world": { "area": "Flughafen", "street": "New Empire Way", "time": "22:41", "weather": "rain" },
+  "flags": { "cutscene": false, "loading": false, "mission": true, "paused": false },
+  "mode": "autopilot",
+  "effects": [ { "id": "c-21", "effect": "moon_gravity", "endsInMs": 23000 } ],
+  "task": { "id": "c-17", "cmd": "goto", "place": "pier", "distM": 1300 } }
+```
+
+`vehicle` und `task` sind `null`, wenn es nichts gibt. `area`, `street` und Fahrzeugnamen kommen in der Sprache des Spiels.
+
+### Ereignisse
+
+`died`, `busted`, `wanted_changed` (`from`, `to`), `low_health` (unter 30 %), `attacked` (höchstens alle 10 s),
+`vehicle_entered` / `vehicle_exited` (`model`), `cutscene_started` / `cutscene_ended`, `mission_started` /
+`mission_ended`, `character_switched` (`character`), `big_air` (`seconds`, Auto länger als 1,5 s in der Luft),
+`arrived` (`ref`, `place`), `task_failed` (`ref`, `cmd`, `reason`), `stuck` (15 s ohne Bewegung trotz Fahrbefehl;
+der Mod versucht es einmal neu, beim zweiten Mal scheitert der Befehl), `effect_started` (`ref`, `effect`, `viewer`,
+`strength`), `effect_ended` (`ref`, `effect`, `why`), `mode_changed` (`from`, `mode`, `reason`: `input`, `idle`,
+`hotkey`, `studio`).
+
+## Studio-Host → Mod
+
+`command` mit `body.cmd`, sonst `ping`.
+
+### Befehle des KI-Spielers
+
+Nur im Modus `autopilot`, sonst `ack` mit `human_driving` bzw. `director_pause`. Ein neuer Befehl ersetzt den laufenden
+(`result` mit `replaced`). Ohne Befehl fährt die Figur weiter oder streift herum (bei Fahndung schneller), nie während
+einer Story-Mission.
+
+| cmd | Felder | Ende |
+|---|---|---|
+| `goto` | `target.place` (Ort-ID aus `hello`, `waypoint` = Wegpunkt auf der Karte) oder `target.pos` `[x,y,z]`; `mode` `drive`/`walk`/`run`; `style` `careful`/`normal`/`reckless`; `timeoutS` (Standard 600) | `done` bei Ankunft (+ `arrived`), sonst `failed` |
+| `enter_vehicle` | – (nächstes Auto im Umkreis von 40 m) | `done`, wenn sie sitzt |
+| `exit_vehicle` | – | `done`, wenn sie draußen ist |
+| `wander` | `style`; `timeoutS` (120) | `done` nach Ablauf |
+| `flee` | `timeoutS` (60) | `done` nach Ablauf oder wenn die Fahndung weg ist |
+| `fight` | `timeoutS` (30) | `done` nach Ablauf |
+| `idle` | `seconds` (2–60) | `done` nach Ablauf |
+| `stop` | – | sofort `done`, 10 s keine Standard-Fahrt |
+
+### Effekte und Steuerung
+
+| cmd | Felder | Antwort |
+|---|---|---|
+| `effect.start` | `effect` (Katalog-ID), `strength` (1–10), `durationMs` (0 = Standard des Effekts), `viewer` | `ack`, dann gleich `result` `done`, sobald der Effekt läuft |
+| `effect.stop` | `effect` | Effekt sofort zurücksetzen |
+| `effect.stop_all` | – | Notabschaltung: alle Effekte zurück, erzeugte Gegner und Objekte weg |
+| `mode.set` | `mode` `autopilot`/`copilot`/`pause` | – |
+
+Ablehnungsgründe bei `effect.start`: `unsupported`, `not_in_vehicle`, `cutscene`, `paused`, `loading`,
+`player_dead`, `player_busted`, `too_many_effects` (höchstens 3 zeitgleich), `too_many_objects` (höchstens 20 erzeugte),
+`effect_unavailable`. Derselbe Effekt nochmal verlängert den laufenden und erhöht die Stärke. Der Mod setzt zeitliche
+Effekte selbst zurück, auch ohne Studio-Host.
+
+## Übernahme
+
+Lenken, Gas oder Bremse (zu Fuß: Laufen, Springen, Schießen) länger als 1 s schaltet auf `copilot`: der Mod bricht die
+Aufgabe der Figur ab, der Mensch fährt. 90 s ohne Eingabe gibt das Steuer an die KI zurück. **F9** schaltet zwischen KI
+und Mensch, **F10** schaltet die Regie-Pause an und aus. Jeder Wechsel erscheint als Meldung oben links im Spiel.
+
+## Bauen und installieren
+
+Die Windows-DLL baut GitHub Actions (`.github/workflows/mod.yml`, MSVC); lokal laufen nur die Tests für JSON und
+WebSocket:
+
+```
+g++ -std=c++20 -I mod/GtaStream.Mod/src mod/GtaStream.Mod/tests/test_main.cpp -o /tmp/modtests && /tmp/modtests
+mod/install.sh            # neuestes .asi von main in den GTA-Ordner
+mod/install.sh --remove   # wieder entfernen
+```
+
+Die Natives stehen in `mod/GtaStream.Mod/tools/natives.txt`; `src/natives.h` wird daraus mit der Native-Datenbank von
+alloc8or erzeugt (`tools/gen_natives.py`).

@@ -9,9 +9,11 @@ Asymmetrisches Twitch-Extension-Spiel zu GTA V. Zuschauer sammeln in der Extensi
 | `backend/GtaStream.Ebs` | Extension Backend Service (C# ASP.NET Core 8) mit PostgreSQL |
 | `backend/GtaStream.Ebs.Tests` | xUnit-Tests |
 | `extension` | Extension-Frontend (TypeScript, Preact, Vite) |
-| `studio/GtaStream.Studio` | Studio-Host auf dem Stream-PC: Verbindung zum EBS, Regie (Showrunner), OBS-Overlay und Stimme; Spielseite noch Fake |
-| `studio/GtaStream.Studio.Tests` | xUnit-Tests der Regie |
+| `studio/GtaStream.Studio` | Studio-Host auf dem Stream-PC: Verbindung zum EBS, Regie (Showrunner), KI-Spieler, OBS-Overlay und Stimmen, Spieladapter für GTA V |
+| `mod/GtaStream.Mod` | Spiel-Mod `GtaStream.asi` (C++, Script Hook V): Zustand, Ereignisse, Fahrbefehle, Effekte, WebSocket auf 127.0.0.1:7777 |
+| `studio/GtaStream.Studio.Tests` | xUnit-Tests der Regie, des Spieladapters (mit nachgebautem Mod) und des KI-Spielers |
 | `docs/studio-protokoll.md` | Protokoll zwischen EBS und Studio-Host, Regeln der Regie |
+| `docs/mod-protokoll.md` | Protokoll zwischen Studio-Host und Mod, Befehle, Effekte, Übernahme |
 | `deploy/cloud/gtastream-bootstrap.sh` | Einmalige Einrichtung des Testservers (siehe unten) |
 
 ## Was die Extension kann (Stand 27.11.2026)
@@ -54,6 +56,21 @@ Stimme: ElevenLabs in den Premium-Stunden (`GTASTREAM_TTS_PREMIUM_HOURS`, Standa
 Piper lokal; fällt ElevenLabs aus, springt Piper ein. Höchstens alle 45 s ein Satz. Zwei Figuren mit eigener Stimme:
 Showrunnerin (`ELEVENLABS_VOICE_SHOWRUNNER`) und KI-Spieler (`ELEVENLABS_VOICE_PLAYER`), Modell `ELEVENLABS_MODEL`,
 Stabilität `ELEVENLABS_STABILITY`. Das alte `ELEVENLABS_VOICE_ID` gilt weiter als Stimme der Showrunnerin.
+
+## Spiel (GTA V mit GtaStream.asi)
+
+Voraussetzung: Script Hook V im Spielordner (`ScriptHookV.dll`, `dinput8.dll`) und die Steam-Startoption
+`WINEDLLOVERRIDES="dinput8=n,b" %command%`. Dann:
+
+```
+mod/install.sh                                   # neuestes GtaStream.asi aus GitHub Actions in den Spielordner
+dotnet run --project studio/GtaStream.Studio     # verbindet sich von selbst, sobald GTA läuft
+```
+
+Der KI-Spieler (Standardname Karl) fährt, wählt Ziele und kommentiert jeden Eingriff mit seiner Stimme. Greift
+man selbst zu Lenkrad oder Gas, übernimmt der Mensch (Overlay: „Mensch am Steuer“), nach 90 s ohne Eingabe wieder die
+KI. F9 wechselt von Hand, F10 ist die Regie-Pause. Log des Mods: `GtaStream.log` im Spielordner. Details:
+[docs/mod-protokoll.md](docs/mod-protokoll.md).
 
 ## Testserver einrichten
 

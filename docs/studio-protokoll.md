@@ -52,8 +52,21 @@ warten müsste. Mit `GTASTREAM_STUDIO_SIM=off` ist der Shop ohne Host geschlosse
 ## Studio-Host
 
 `studio/GtaStream.Studio` verbindet sich mit Wiederverbinden, meldet `hello` und `state` und gibt jeden Eingriff an die
-Regie (`Director/Director.cs`, Klasse `Showrunner`). Die Spielseite steckt hinter `IGameAdapter`, heute ein
-`FakeAdapter`; der echte Adapter spricht später per lokalem WebSocket mit dem ScriptHookVDotNet-Mod.
+Regie (`Director/Director.cs`, Klasse `Showrunner`). Die Spielseite steckt hinter `IGameAdapter`: `GtaAdapter`
+spricht per lokalem WebSocket mit dem Mod `GtaStream.asi` ([Mod-Protokoll](mod-protokoll.md)), `FakeAdapter` steht mit
+`GTASTREAM_GAME=fake` ohne Spiel bereit. Was das Spiel kann, meldet der Host per `hello`, auch erneut, sobald das
+Spiel startet oder verschwindet.
+
+## KI-Spieler
+
+`Player/PlayerAgent.cs` entscheidet alle 30 s (Ruhemodus 90 s) oder sofort bei einem wichtigen Ereignis aus dem Spiel,
+vor allem bei jedem Eingriff (`effect_started`): Ziel und Gedanke fürs Overlay, ein Satz für seine Stimme (höchstens
+alle 20 s, Ruhemodus 60 s, `ELEVENLABS_VOICE_PLAYER`), optional ein Befehl (`goto` zu einem Ort aus der Liste des Mods,
+`wander`, `flee` …). Mit `ANTHROPIC_API_KEY` entscheidet Claude (`GTASTREAM_PLAYER_MODEL`, JSON mit festem Schema,
+nur Befehle und Orte aus dem `hello` des Mods), sonst und bei Fehlern einfache Regeln. Steuert ein Mensch (`copilot`),
+kommentiert er nur. Zwischen den Entscheidungen hält der Mod die Figur in Bewegung.
+
+Overlay-Nachricht dazu: `player` mit `name`, `goal`, `thought` (Panel unten links).
 
 ```
 GTASTREAM_EBS=wss://2-29-164-176.sslip.io/api/v1/studio GTASTREAM_STUDIO_TOKEN=<admin-token> dotnet run --project studio/GtaStream.Studio
@@ -93,6 +106,7 @@ OBS-Browserquelle und den WebSocket `/ws`. Nachrichten (JSON, `type`):
 |---|---|---|
 | `status` | `mode`, `ebsConnected`, `tension`, `target`, `phase`, `queue` | jede Sekunde: Wer steuert, Spannung gegen Zielkurve |
 | `banner` | `text`, `category` | ein Eingriff läuft, Banner 5 s, höchstens 3 gleichzeitig |
+| `player` | `name`, `goal`, `thought` | Ziel und Gedanke des KI-Spielers, Panel unten links |
 | `say` | `text`, `audio` (oder null), `speaker` (`showrunner` oder `player`) | Untertitel mit Name der Figur; `audio` ist `/audio/<id>` (MP3 von ElevenLabs oder WAV von Piper, die letzten 20 bleiben abrufbar) |
 
 Die Seite spielt Audio nacheinander ab und verbindet sich nach einem Abbruch neu.

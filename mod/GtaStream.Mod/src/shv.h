@@ -65,9 +65,11 @@ inline bool bind(HMODULE m, F& fn, const char* mangled) {
     return fn != nullptr;
 }
 
-/// Looks up the exports of ScriptHookV.dll (names as dumped from version 3889.0).
+/// Looks up the exports of ScriptHookV.dll (names as dumped from version 3889.0). LoadLibrary, not GetModuleHandle:
+/// the ASI loader may load this mod before any other script has pulled ScriptHookV.dll in.
 inline bool load() {
     HMODULE m = GetModuleHandleA("ScriptHookV.dll");
+    if (!m) m = LoadLibraryA("ScriptHookV.dll");
     if (!m) return false;
     auto& a = api();
     a.ok = bind(m, a.scriptRegister, "?scriptRegister@@YAXPEAUHINSTANCE__@@P6AXXZ@Z")

@@ -1,0 +1,133 @@
+using System.Collections.Concurrent;
+using GtaStream.Studio.Game;
+
+namespace GtaStream.Studio.Player;
+
+/// <summary>
+/// The AI player's decision loop (concept, section 4a). Decides every 30 s (quiet: 90 s) or right away on an urgent
+/// event such as a viewer intervention, at most one decision at a time and at least 8 s apart. The mod keeps the
+/// figure moving between decisions; this loop only picks goals, comments and speaks.
+/// </summary>
+public sealed class PlayerAgent
+{
+    public string Name { get; init; } = "Karl";
+    public TimeSpan Interval { get; init; } = TimeSpan.FromSeconds(30);
+    public TimeSpan QuietInterval { get; init; } = TimeSpan.FromSeconds(90);
+    public TimeSpan MinGap { get; init; } = TimeSpan.FromSeconds(8);
+    public TimeSpan SpeechGap { get; init; } = TimeSpan.FromSeconds(20);
+    public TimeSpan QuietSpeechGap { get; init; } = TimeSpan.FromSeconds(60);
+
+    private readonly ModConnection _mod;
+    private readonly IGameAdapter _game;
+    private readonly IPlayerBrain _brain;
+    private readonly IPlayerOutput _output;
+    private readonly TimeProvider _time;
+    private readonly ConcurrentQueue<ModEvent> _events = new();
+    private readonly List<string> _recent = [];
+    private readonly List<string> _highlights = [];
+    private DateTimeOffset _lastDecision = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastSpeech = DateTimeOffset.MinValue;
+    private string? _goal;
+    private (string Id, string Label)? _task;
+    private string? _urgent;
+
+    public int Decisions { get; private set; }
+    public string? Goal => _goal;
+
+    public PlayerAgent(ModConnection mod, IGameAdapter game, IPlayerBrain brain, IPlayerOutput output, TimeProvider time)
+    {
+        _mod = mod;
+        _game = game;
+        _brain = brain;
+        _output = output;
+        _time = time;
+        mod.Event += e => _events.Enqueue(e);
+        mod.Result += (id, status, reason) =>
+        {
+            lock (_recent)
+                if (_task is { } t && t.Id == id) _task = null;
+        };
+    }
+
+    public async Task RunForever(CancellationToken stop)
+    {
+        while (!stop.IsCancellationRequested)
+        {
+            try { await Step(stop); }
+            catch (Exception e) when (e is not OperationCanceledException) { Console.WriteLine($"[spieler] Fehler: {e.Message}"); }
+            try { await Task.Delay(TimeSpan.FromMilliseconds(500), _time, stop); } catch (OperationCanceledException) { return; }
+        }
+    }
+
+    /// <summary>One look: take the new events, decide if it is time. Public for tests.</summary>
+    public async Task Step(CancellationToken ct)
+    {
+        var now = _time.GetUtcNow();
+        while (_events.TryDequeue(out var e))
+        {
+            var line = PlayerLimits.Describe(e.Name, e.Data);
+            if (line is null) continue;
+            Remember(line, e.Name);
+            if (PlayerLimits.Urgent(e.Name) && (_urgent is null || e.Name == "effect_started")) _urgent = line;
+        }
+
+        var state = _game.State;
+        if (!_mod.IsConnected || !state.Connected || state.Mode == "pause" || state.Cutscene || state.Loading) return;
+        if (now - _lastDecision < MinGap) return;
+        var quiet = state.Mode == "quiet";
+        var due = now - _lastDecision >= (quiet ? QuietInterval : Interval);
+        if (_urgent is null && !due) return;
+
+        var trigger = _urgent ?? "Zeit für eine neue Entscheidung.";
+        _urgent = null;
+        _lastDecision = now;
+        await Decide(trigger, state, quiet, ct);
+    }
+
+    private void Remember(string line, string name)
+    {
+        var stamp = _time.GetLocalNow().ToString("HH:mm");
+        _recent.Add(line);
+        if (_recent.Count > 6) _recent.RemoveAt(0);
+        if (name is "died" or "busted" or "effect_started" or "arrived" or "big_air" or "mode_changed")
+        {
+            _highlights.Add($"{stamp} {line}");
+            if (_highlights.Count > 12) _highlights.RemoveAt(0);
+        }
+    }
+
+    private async Task Decide(string trigger, GameState state, bool quiet, CancellationToken ct)
+    {
+        var hello = _mod.Hello!;
+        var now = _time.GetUtcNow();
+        var wantSpeech = now - _lastSpeech >= (quiet ? QuietSpeechGap : SpeechGap);
+        string? running;
+        lock (_recent) running = _task?.Label;
+        var context = new PlayerContext(Name, state.Mode, PlayerLimits.StateLine(_mod.State), _recent.ToList(), trigger, _goal,
+            running, _highlights.ToList(), hello.Commands, hello.Places, wantSpeech, state.InVehicle, state.WantedLevel);
+
+        var raw = await _brain.Decide(context, ct);
+        Decisions++;
+        if (raw is null) return;
+        var d = PlayerLimits.Sanitize(raw, context);
+        if (d.Goal is not null) _goal = d.Goal;
+        Console.WriteLine($"[spieler/{d.Source}] {trigger} → {d.Command?.ToString() ?? "weiter"}{(d.Thought is null ? "" : $" | {d.Thought}")}");
+
+        if (d.Command is { } cmd)
+        {
+            var (id, outcome) = await _mod.Start(cmd.Cmd, cmd.ToArgs(), ct);
+            if (outcome.Accepted) { lock (_recent) _task = (id, cmd.ToString()); }
+            else
+            {
+                Console.WriteLine($"[spieler] Befehl {cmd} abgelehnt: {outcome.Reason}");
+                Remember($"Befehl {cmd.Cmd} ging nicht ({outcome.Reason}).", "rejected");
+            }
+        }
+        await _output.Thought(_goal, d.Thought);
+        if (d.Say is { } say)
+        {
+            _lastSpeech = _time.GetUtcNow();
+            await _output.Speak(say);
+        }
+    }
+}
