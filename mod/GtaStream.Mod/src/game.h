@@ -95,7 +95,7 @@ private:
     Snapshot prev_;
     uint64_t lastState_ = 0, lastSecond_ = 0, lastEmp_ = 0, lastAttacked_ = 0;
     uint64_t inputSince_ = 0, lastInput_ = 0, holdDefaultUntil_ = 0;
-    bool defaultActive_ = false, defaultInVehicle_ = false;
+    bool defaultActive_ = false, defaultInVehicle_ = false, missionLogged_ = false;
     int defaultWanted_ = 0;
     int airTicks_ = 0;
     bool keyDriver_ = false, keyPause_ = false;

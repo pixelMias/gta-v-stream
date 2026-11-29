@@ -333,12 +333,14 @@ void Game::command(const std::string& id, const json::Value& body) {
     bool known = false;
     for (auto c : kCommands) if (cmd == c) known = true;
     if (!known) { ack(id, false, "unknown_command"); return; }
-    if (mode_ == "copilot") { ack(id, false, "human_driving"); return; }
-    if (mode_ == "pause") { ack(id, false, "director_pause"); return; }
+    // Every refusal goes to the log, so "the AI does nothing" can be told apart from "nothing arrives".
+    auto refuse = [&](const std::string& why) { ack(id, false, why); logLine("Befehl " + cmd + " abgelehnt: " + why); };
+    if (mode_ == "copilot") { refuse("human_driving"); return; }
+    if (mode_ == "pause") { refuse("director_pause"); return; }
     std::string unsafe = unsafeReason();
-    if (!unsafe.empty()) { ack(id, false, unsafe); return; }
+    if (!unsafe.empty()) { refuse(unsafe); return; }
     std::string reason = startTask(id, body);
-    if (!reason.empty()) { ack(id, false, reason); return; }
+    if (!reason.empty()) { refuse(reason); return; }
     ack(id, true);
     if (cmd == "stop") endTask("done");
 }
@@ -513,7 +515,11 @@ void Game::taskProgress() {
 void Game::defaultBehavior() {
     if (mode_ != "autopilot" || task_.active || nowMs() < holdDefaultUntil_) return;
     if (!unsafeReason().empty()) { defaultActive_ = false; return; }
-    if (nat::GET_MISSION_FLAG()) return;   // missions script the player themselves; do not fight them
+    if (nat::GET_MISSION_FLAG()) {   // missions script the player themselves; do not fight them
+        if (!missionLogged_) { logLine("Story-Mission läuft: keine Standard-Fahrt, nur Befehle des KI-Spielers"); missionLogged_ = true; }
+        return;
+    }
+    missionLogged_ = false;
     Ped ped = nat::PLAYER_PED_ID();
     Vehicle veh = currentVehicle(ped);
     int wanted = nat::GET_PLAYER_WANTED_LEVEL(nat::PLAYER_ID());
