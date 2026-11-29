@@ -5,6 +5,7 @@
 namespace nat {
 // AUDIO
 inline void SET_PED_IS_DRUNK(Ped ped_, BOOL toggle_) { return shv::invoke<void>(0x95D2D383D5396B8AULL, ped_, toggle_); }
+inline BOOL IS_MOBILE_PHONE_CALL_ONGOING() { return shv::invoke<BOOL>(0x7497D2CE2C30D24CULL); }
 // CAMERA
 inline BOOL IS_SCREEN_FADED_OUT() { return shv::invoke<BOOL>(0xB16FCE9DDC7BA182ULL); }
 inline void SHAKE_GAMEPLAY_CAM(const char* shakeName_, float intensity_) { return shv::invoke<void>(0xFD55E49555E017CFULL, shakeName_, intensity_); }
@@ -52,6 +53,8 @@ inline void ANIMPOSTFX_STOP(const char* effectName_) { return shv::invoke<void>(
 inline void USE_PARTICLE_FX_ASSET(const char* name_) { return shv::invoke<void>(0x6C38AF3693A69A91ULL, name_); }
 inline BOOL START_PARTICLE_FX_NON_LOOPED_AT_COORD(const char* effectName_, float xPos_, float yPos_, float zPos_, float xRot_, float yRot_, float zRot_, float scale_, BOOL xAxis_, BOOL yAxis_, BOOL zAxis_) { return shv::invoke<BOOL>(0x25129531F77B9ED3ULL, effectName_, xPos_, yPos_, zPos_, xRot_, yRot_, zRot_, scale_, xAxis_, yAxis_, zAxis_); }
 inline void SET_ARTIFICIAL_LIGHTS_STATE(BOOL state_) { return shv::invoke<void>(0x1268615ACE24D504ULL, state_); }
+// GTA
+inline BOOL CAN_PHONE_BE_SEEN_ON_SCREEN() { return shv::invoke<BOOL>(0xC4E2813898C97A4BULL); }
 // HUD
 inline const char* GET_FILENAME_FOR_AUDIO_CONVERSATION(const char* labelName_) { return shv::invoke<const char*>(0x7B5280EBA9840C72ULL, labelName_); }
 inline const char* GET_STREET_NAME_FROM_HASH_KEY(Hash hash_) { return shv::invoke<const char*>(0xD0EF8A959B8A4CB9ULL, hash_); }

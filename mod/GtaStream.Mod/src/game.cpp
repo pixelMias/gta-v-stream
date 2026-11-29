@@ -247,6 +247,8 @@ void Game::sendState() {
     f.set("mission", nat::GET_MISSION_FLAG() != 0);
     f.set("paused", nat::IS_PAUSE_MENU_ACTIVE() != 0);
     f.set("missionFailed", prev_.failed);
+    // Phone on screen without a call running: someone is calling (the AI never opens the phone itself).
+    f.set("phoneRinging", nat::CAN_PHONE_BE_SEEN_ON_SCREEN() != 0 && nat::IS_MOBILE_PHONE_CALL_ONGOING() == 0);
     b.set("flags", f);
     b.set("mode", mode_);
 

@@ -21,6 +21,14 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
             // the screen check alone decides, unless the last known mode says a human or the director is in charge.
             var mode = (string?)mod.LastState?["mode"];
             if (mode is "copilot" or "pause") { hits = 0; continue; }
+            // Incoming call while the AI plays: answer it (Enter is the green button). Story calls start missions.
+            if ((bool?)mod.State?["flags"]?["phoneRinging"] == true)
+            {
+                Console.WriteLine("[spiel] Anruf: abnehmen");
+                await Run("key Return");
+                try { await Task.Delay(TimeSpan.FromSeconds(5), stop); } catch (OperationCanceledException) { return; }
+                continue;
+            }
             // The question whether to overwrite the autosave slot: Matthias said yes is always right.
             if (await Run("savescreen") == 0)
             {
