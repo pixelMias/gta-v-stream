@@ -553,6 +553,8 @@ void Game::defend() {
     if (mode_ != "autopilot" || (task_.active && task_.cmd == "fight")) return;
     Ped ped = nat::PLAYER_PED_ID();
     if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
+    // In a car the answer is driving away, not climbing out to fight (journal: 12 deaths that way).
+    if (nat::IS_PED_IN_ANY_VEHICLE(ped, FALSE)) return;
     static int peds[256];
     int n = shv::api().worldGetAllPeds(peds, 256);
     Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
@@ -560,6 +562,8 @@ void Game::defend() {
     float best = 25.f;
     for (int i = 0; i < n; i++) {
         if (peds[i] == ped || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE) || !nat::IS_PED_IN_COMBAT(peds[i], ped)) continue;
+        int type = nat::GET_PED_TYPE(peds[i]);
+        if (type == 6 || type == 27 || type == 29) continue;   // cop, SWAT, army: fighting them only ends in death
         float d = dist2d(nat::GET_ENTITY_COORDS(peds[i], TRUE), pos.x, pos.y);
         if (d < best) { best = d; attacker = peds[i]; }
     }
@@ -598,6 +602,7 @@ void Game::findObjective() {
             Entity e = (type == 1 || type == 2 || type == 3) ? nat::GET_BLIP_INFO_ID_ENTITY_INDEX(b) : 0;
             if (e && !nat::DOES_ENTITY_EXIST(e)) e = 0;
             if (e && (e == ped || e == own)) continue;
+            if (e && own && nat::IS_ENTITY_A_PED(e) && nat::IS_PED_IN_ANY_VEHICLE(e, FALSE) && nat::GET_VEHICLE_PED_IS_IN(e, FALSE) == own) continue;
             if (dump && d < 3000.f && seenCount < 25) {
                 seen += " [s" + std::to_string(sprite) + " c" + std::to_string(colour) + (route ? " route" : "") +
                         " t" + std::to_string(type) + " " + std::to_string(static_cast<int>(d)) + "m]";
@@ -637,6 +642,7 @@ void Game::findObjective() {
         for (int k = 0; k < np + nv; k++) {
             Entity e = k < np ? peds[k] : cars[k - np];
             if (e == ped || e == own) continue;
+            if (k < np && own && nat::IS_PED_IN_ANY_VEHICLE(e, FALSE) && nat::GET_VEHICLE_PED_IS_IN(e, FALSE) == own) continue;   // passenger
             Blip b = nat::GET_BLIP_FROM_ENTITY(e);
             if (!b || !nat::DOES_BLIP_EXIST(b)) continue;
             int colour = nat::GET_BLIP_COLOUR(b);
@@ -794,6 +800,18 @@ void Game::defaultBehavior() {
     Vehicle veh = currentVehicle(ped);
     if (nat::GET_MISSION_FLAG()) {   // story mission: follow its objective instead of cruising around
         if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
+        // Wanted in a car: losing the police comes first (the mission usually asks for exactly that).
+        if (veh && nat::GET_PLAYER_WANTED_LEVEL(nat::PLAYER_ID()) > 0 && nat::GET_PED_IN_VEHICLE_SEAT(veh, -1, FALSE) == ped) {
+            if (defaultKind_ != "flee" || !defaultActive_) {
+                nat::SET_DRIVER_ABILITY(ped, 1.f);
+                nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+                nat::TASK_VEHICLE_DRIVE_WANDER(ped, veh, 40.f, drivingStyle("reckless"));
+                defaultActive_ = true; defaultInVehicle_ = true; defaultKind_ = "flee";
+                logLine("Mission mit Fahndung: hängt erst die Polizei ab");
+            }
+            return;
+        }
+        if (defaultKind_ == "flee") defaultActive_ = false;
         missionDefault(ped, veh);
         return;
     }

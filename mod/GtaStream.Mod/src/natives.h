@@ -115,6 +115,7 @@ inline void SET_PED_ACCURACY(Ped ped_, int accuracy_) { return shv::invoke<void>
 inline BOOL IS_PED_ON_FOOT(Ped ped_) { return shv::invoke<BOOL>(0x01FEE67DB37F59B2ULL, ped_); }
 inline void SET_DRIVER_ABILITY(Ped driver_, float ability_) { return shv::invoke<void>(0xB195FFA8042FC5C3ULL, driver_, ability_); }
 inline void SET_DRIVER_AGGRESSIVENESS(Ped driver_, float aggressiveness_) { return shv::invoke<void>(0xA731F608CA104E3CULL, driver_, aggressiveness_); }
+inline int GET_PED_TYPE(Ped ped_) { return shv::invoke<int>(0xFF059E1E4C01E63CULL, ped_); }
 inline BOOL IS_PED_IN_COMBAT(Ped ped_, Ped target_) { return shv::invoke<BOOL>(0x4859F1FC66A6278EULL, ped_, target_); }
 // PLAYER
 inline Ped PLAYER_PED_ID() { return shv::invoke<Ped>(0xD80958FC74E988A6ULL); }
