@@ -242,7 +242,7 @@ void Game::sendState() {
     b.set("world", w);
 
     json::Value f = json::Value::object();
-    f.set("cutscene", nat::IS_CUTSCENE_PLAYING() != 0 || nat::IS_CUTSCENE_ACTIVE() != 0);
+    f.set("cutscene", nat::IS_CUTSCENE_PLAYING() != 0);
     f.set("loading", nat::GET_IS_LOADING_SCREEN_ACTIVE() != 0 || nat::IS_PLAYER_SWITCH_IN_PROGRESS() != 0 || nat::IS_SCREEN_FADED_OUT() != 0);
     f.set("mission", nat::GET_MISSION_FLAG() != 0);
     f.set("paused", nat::IS_PAUSE_MENU_ACTIVE() != 0);
@@ -295,7 +295,9 @@ void Game::handle(const std::string& text) {
 
 std::string Game::unsafeReason() const {
     Player player = nat::PLAYER_ID();
-    if (nat::IS_CUTSCENE_PLAYING() || nat::IS_CUTSCENE_ACTIVE()) return "cutscene";
+    // Only a playing cutscene counts: missions preload the next one long before (e.g. "drive into the garage"),
+    // and IS_CUTSCENE_ACTIVE is already true then, which froze the figure in front of the garage.
+    if (nat::IS_CUTSCENE_PLAYING()) return "cutscene";
     if (nat::IS_PAUSE_MENU_ACTIVE()) return "paused";
     if (nat::GET_IS_LOADING_SCREEN_ACTIVE() || nat::IS_PLAYER_SWITCH_IN_PROGRESS() || nat::IS_SCREEN_FADED_OUT()) return "loading";
     if (nat::IS_PLAYER_DEAD(player) || !nat::IS_PLAYER_PLAYING(player)) return "player_dead";
@@ -1266,7 +1268,7 @@ void Game::detectEvents() {
     s.dead = nat::IS_PLAYER_DEAD(player) != 0;
     s.arrested = nat::IS_PLAYER_BEING_ARRESTED(player, TRUE) != 0;
     s.inVehicle = veh != 0;
-    s.cutscene = nat::IS_CUTSCENE_PLAYING() != 0 || nat::IS_CUTSCENE_ACTIVE() != 0;
+    s.cutscene = nat::IS_CUTSCENE_PLAYING() != 0;
     s.mission = nat::GET_MISSION_FLAG() != 0;
     s.wanted = nat::GET_PLAYER_WANTED_LEVEL(player);
     // "Mission failed": the mission flag drops and the screen goes black for the fail message (a passed mission
