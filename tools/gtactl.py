@@ -74,17 +74,57 @@ def running():
     return subprocess.run(["pgrep", "-f", "GTA5.exe"], capture_output=True).returncode == 0
 
 
+def launch_chain_alive():
+    """Anything of the last start still around (Steam reaper, Proton, wineserver of the GTA prefix)?"""
+    return subprocess.run(["pgrep", "-f", "AppId=271590|PlayGTAV.exe|GTA5.exe"], capture_output=True).returncode == 0
+
+
+def dismiss_error_dialog(timeout=90):
+    """Rockstar's launcher sometimes says 'Das Spiel konnte nicht gestartet werden' right after a start; OK helps."""
+    end = time.time() + timeout
+    while time.time() < end:
+        windows = subprocess.run(["wmctrl", "-l"], capture_output=True, text=True).stdout
+        if any(line.rstrip().endswith(" Fehler") or line.rstrip().endswith(" Error") for line in windows.splitlines()):
+            for title in ("Fehler", "Error"):
+                subprocess.run(["wmctrl", "-a", title], check=False)
+            time.sleep(0.5)
+            xlib, xtst, d = x11()
+            code = xlib.XKeysymToKeycode(d, xlib.XStringToKeysym(b"Return"))
+            xtst.XTestFakeKeyEvent(d, code, 1, 0); xlib.XFlush(d); time.sleep(0.08)
+            xtst.XTestFakeKeyEvent(d, code, 0, 0); xlib.XFlush(d)
+            print("Fehlerdialog mit OK geschlossen")
+            return True
+        if running():
+            return False
+        time.sleep(2)
+    return False
+
+
 def restart():
-    if running() or subprocess.run(["pgrep", "-f", "PlayGTAV.exe"], capture_output=True).returncode == 0:
+    if running() or launch_chain_alive():
         subprocess.run(["pkill", "-f", "GTA5.exe"])
-        for _ in range(60):
-            if not running():
+        # Wait until the whole launch chain is gone; starting again too early gives the "reinstall" error.
+        for _ in range(90):
+            if not launch_chain_alive():
                 break
             time.sleep(1)
-        time.sleep(5)   # Proton räumt auf
-    subprocess.Popen(["steam", "-applaunch", APP_ID], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
-    print("Start über Steam angestoßen")
+        else:
+            subprocess.run(["pkill", "-f", "PlayGTAV.exe"])
+            time.sleep(5)
+        time.sleep(3)
+    for attempt in range(3):
+        subprocess.Popen(["steam", "-applaunch", APP_ID], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        print("Start über Steam angestoßen")
+        if not dismiss_error_dialog():
+            return
+        # OK ends this start attempt: wait until it is gone, then try again.
+        for _ in range(60):
+            if not launch_chain_alive():
+                break
+            time.sleep(1)
+        time.sleep(5)
+    print("GTA ließ sich dreimal nicht starten")
 
 
 if __name__ == "__main__":
@@ -99,6 +139,8 @@ if __name__ == "__main__":
         click(float(sys.argv[2]), float(sys.argv[3]))
     elif cmd == "restart":
         restart()
+    elif cmd == "dismiss":
+        dismiss_error_dialog(5)
     elif cmd == "running":
         print("läuft" if running() else "läuft nicht")
     else:
