@@ -9,7 +9,7 @@ Keine Installation nötig: Tasten über libXtst (ctypes), Screenshot über ffmpe
   gtactl.py restart                 GTA beenden und über Steam neu starten
   gtactl.py running                 läuft GTA?
 """
-import ctypes, subprocess, sys, time
+import ctypes, os, subprocess, sys, time
 
 WINDOW = "Grand Theft Auto V"
 APP_ID = "271590"
@@ -130,6 +130,35 @@ def dismiss_error_dialog(timeout=90):
     return False
 
 
+MODLOG = os.path.expanduser("~/.local/share/Steam/steamapps/common/Grand Theft Auto V/GtaStream.log")
+
+
+def story(timeout=300):
+    """Gets from the launcher menu into story mode: clicks STORY-MODUS until the mod reports its script started."""
+    start = time.time()
+    while time.time() - start < timeout:
+        try:
+            if os.path.getmtime(MODLOG) > start and "Skript gestartet" in open(MODLOG, encoding="utf-8", errors="replace").read():
+                print("Story-Modus läuft")
+                return True
+        except OSError:
+            pass
+        geo = window_geometry()
+        if geo and time.time() - start > 60:
+            x, y, w, h = geo
+            xlib, _, d = x11()
+            xlib.XDefaultScreen.argtypes = [ctypes.c_void_p]
+            xlib.XDisplayWidth.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            sx = 960 / xlib.XDisplayWidth(d, xlib.XDefaultScreen(d))   # click() takes screenshot coordinates
+            click((x + 0.913 * w) * sx, (y + 0.91 * h) * sx)   # bottom right: STORY-MODUS
+            print("STORY-MODUS geklickt")
+            time.sleep(20)
+            continue
+        time.sleep(5)
+    print("Story-Modus nicht erreicht")
+    return False
+
+
 def restart():
     if running() or launch_chain_alive():
         subprocess.run(["pkill", "-f", "GTA5.exe"])
@@ -147,6 +176,7 @@ def restart():
                          start_new_session=True)
         print("Start über Steam angestoßen")
         if not dismiss_error_dialog():
+            story()
             return
         # OK ends this start attempt: wait until it is gone, then try again.
         for _ in range(60):
@@ -173,6 +203,8 @@ if __name__ == "__main__":
         hit = failscreen()
         print("Mission fehlgeschlagen" if hit else "kein Fehlschlag")
         sys.exit(0 if hit else 1)
+    elif cmd == "story":
+        story()
     elif cmd == "dismiss":
         dismiss_error_dialog(5)
     elif cmd == "running":
