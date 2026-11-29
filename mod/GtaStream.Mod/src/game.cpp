@@ -576,6 +576,45 @@ void Game::defend() {
     event("defending");
 }
 
+/// Flight from the police: every 8 s a new target 700 m away, in the direction pointing away from the police cars
+/// and officers nearby (their search circles on the minimap are around them), snapped to the nearest road, driven
+/// at full speed. A cop ahead gets avoided because the direction always points away from all of them.
+void Game::fleeFromPolice(Ped ped, Vehicle veh) {
+    fleePicked_ = nowMs();
+    Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
+    static int peds[256];
+    int n = shv::api().worldGetAllPeds(peds, 256);
+    float ax = 0, ay = 0;
+    int cops = 0;
+    for (int i = 0; i < n; i++) {
+        int type = nat::GET_PED_TYPE(peds[i]);
+        if (peds[i] == ped || (type != 6 && type != 27) || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE)) continue;
+        Vector3 c = nat::GET_ENTITY_COORDS(peds[i], TRUE);
+        float dx = pos.x - c.x, dy = pos.y - c.y, d = std::sqrt(dx * dx + dy * dy);
+        if (d < 1.f || d > 400.f) continue;
+        float w = 1.f / d;   // close ones count more
+        ax += dx / d * w; ay += dy / d * w;
+        cops++;
+    }
+    Vector3 fwd = nat::GET_ENTITY_FORWARD_VECTOR(veh);
+    float dirX = fwd.x, dirY = fwd.y;
+    if (cops > 0 && (ax != 0 || ay != 0)) {
+        float len = std::sqrt(ax * ax + ay * ay);
+        // Away from the police, but keep some of the current heading: a U-turn into them helps nobody.
+        dirX = 0.7f * ax / len + 0.3f * fwd.x;
+        dirY = 0.7f * ay / len + 0.3f * fwd.y;
+        float l2 = std::sqrt(dirX * dirX + dirY * dirY);
+        if (l2 > 0.01f) { dirX /= l2; dirY /= l2; }
+    }
+    float tx = pos.x + dirX * 700.f, ty = pos.y + dirY * 700.f;
+    Vector3 node{};
+    float heading = 0;
+    if (nat::GET_CLOSEST_VEHICLE_NODE_WITH_HEADING(tx, ty, pos.z, &node, &heading, 1, 3.f, 0.f)) { tx = node.x; ty = node.y; }
+    nat::SET_DRIVER_ABILITY(ped, 1.f);
+    nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+    nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, tx, ty, node.z, 60.f, drivingStyle("reckless"), 30.f);
+}
+
 /// Every 2 s: which blip is the mission objective? Scans the blips of all sprites (missions use many icons, not only
 /// the standard dot). Rank: GPS route, then yellow, blue, green, then the waypoint; nearest within a rank. Blips on the
 /// player or the player's own car do not count. In a mission without a result, the visible blips go to the log.
@@ -816,12 +855,10 @@ void Game::defaultBehavior() {
                 logLine("Flucht hängt: Vollgas oder zurück");
                 return;
             }
-            if (defaultKind_ != "flee" || !defaultActive_) {
-                nat::SET_DRIVER_ABILITY(ped, 1.f);
-                nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
-                nat::TASK_VEHICLE_DRIVE_WANDER(ped, veh, 40.f, drivingStyle("reckless"));
+            if (defaultKind_ != "flee" || !defaultActive_ || now - fleePicked_ > 8000) {
+                if (defaultKind_ != "flee") logLine("Mission mit Fahndung: hängt erst die Polizei ab");
+                fleeFromPolice(ped, veh);
                 defaultActive_ = true; defaultInVehicle_ = true; defaultKind_ = "flee";
-                logLine("Mission mit Fahndung: hängt erst die Polizei ab");
             }
             return;
         }

@@ -120,6 +120,8 @@ private:
     bool cutsceneSkipRequested_ = false, cutsceneSkipped_ = false;
     uint64_t missionEndedAt_ = 0, defendUntil_ = 0, reverseUntil_ = 0;
     int stallCount_ = 0;
+    uint64_t fleePicked_ = 0;
+    void fleeFromPolice(Ped ped, Vehicle veh);
     int defendAgainst_ = 0;
     void defend();
     uint64_t defaultIssued_ = 0, slowSince_ = 0, stallSince_ = 0;

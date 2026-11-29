@@ -40,6 +40,7 @@ inline BOOL DOES_ENTITY_EXIST(Entity entity_) { return shv::invoke<BOOL>(0x7239B
 inline void SET_ENTITY_AS_MISSION_ENTITY(Entity entity_, BOOL bScriptHostObject_, BOOL bGrabFromOtherScript_) { return shv::invoke<void>(0xAD738C3085FE7E11ULL, entity_, bScriptHostObject_, bGrabFromOtherScript_); }
 inline void FREEZE_ENTITY_POSITION(Entity entity_, BOOL toggle_) { return shv::invoke<void>(0x428CA6DBD1094446ULL, entity_, toggle_); }
 inline void ATTACH_ENTITY_TO_ENTITY(Entity entity1_, Entity entity2_, int boneIndex_, float xPos_, float yPos_, float zPos_, float xRot_, float yRot_, float zRot_, BOOL p9_, BOOL useSoftPinning_, BOOL collision_, BOOL isPed_, int vertexIndex_, BOOL fixedRot_, int p15_) { return shv::invoke<void>(0x6B9BBD38AB0796DFULL, entity1_, entity2_, boneIndex_, xPos_, yPos_, zPos_, xRot_, yRot_, zRot_, p9_, useSoftPinning_, collision_, isPed_, vertexIndex_, fixedRot_, p15_); }
+inline Vector3 GET_ENTITY_FORWARD_VECTOR(Entity entity_) { return shv::invoke<Vector3>(0x0A794A5A57F8DF91ULL, entity_); }
 inline BOOL IS_ENTITY_A_VEHICLE(Entity entity_) { return shv::invoke<BOOL>(0x6AC7003FA6E5575EULL, entity_); }
 inline BOOL IS_ENTITY_A_PED(Entity entity_) { return shv::invoke<BOOL>(0x524AC5ECEA15343EULL, entity_); }
 inline BOOL HAS_ENTITY_BEEN_DAMAGED_BY_ANY_PED(Entity entity_) { return shv::invoke<BOOL>(0x605F5A140F202491ULL, entity_); }
