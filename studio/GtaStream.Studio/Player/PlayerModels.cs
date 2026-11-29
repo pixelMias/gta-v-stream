@@ -147,6 +147,7 @@ public static class PlayerLimits
         "defending" => "Du schlägst zurück.",
         "arrived" => $"Ziel erreicht{((string?)d["place"] is { } p ? $": {p}" : "")}.",
         "task_failed" => $"Befehl {(string?)d["cmd"]} gescheitert ({(string?)d["reason"]}).",
+        // (a rejected goto comes back as "Befehl goto ging nicht (too_far_on_foot)": the prompt says to get a car first)
         "stuck" => "Du steckst fest.",
         "vehicle_entered" => $"Eingestiegen in {(string?)d["model"]}.",
         "vehicle_exited" => "Aus dem Auto raus.",

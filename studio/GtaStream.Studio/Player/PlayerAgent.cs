@@ -135,6 +135,8 @@ public sealed class PlayerAgent
         LastDecision = $"{trigger} → {d.Command?.ToString() ?? "weiter"}{(d.Say is null ? "" : $" | sagt: {d.Say}")}";
         Console.WriteLine($"[spieler/{d.Source}] {trigger} → {d.Command?.ToString() ?? "weiter"}{(d.Thought is null ? "" : $" | {d.Thought}")}");
 
+        // Journal: after every "stuck" Viktor sent the same goto again, which reset the mod's recovery each time.
+        if (d.Command is { } same && running == same.ToString()) d = d with { Command = null };
         if (d.Command is { } cmd)
         {
             var (id, outcome) = await _mod.Start(cmd.Cmd, cmd.ToArgs(), ct);

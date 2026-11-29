@@ -407,6 +407,11 @@ std::string Game::startTask(const std::string& id, const json::Value& body) {
         t.place = place;
         if (t.mode == "drive" && !veh) return "not_in_vehicle";
         if (t.mode != "drive" && veh) t.mode = "drive";   // walking from inside a car makes no sense: drive
+        // Journal: walking 2 km across town fails (the nav mesh only reaches a few hundred metres). Get a car first.
+        if (!veh && place != "objective") {
+            Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
+            if (dist2d(here, t.x, t.y) > 300.f) return "too_far_on_foot";
+        }
         t.arriveDist = place == "objective" ? (t.mode == "drive" ? 10.f : 2.5f) : t.mode == "drive" ? 30.f : 4.f;
         if (place == "objective" && t.mode == "walk") t.mode = "run";
         if (!t.timeoutMs) t.timeoutMs = 600000;
@@ -547,8 +552,13 @@ void Game::taskProgress() {
     d.set("ref", task_.id);
     d.set("cmd", c);
     event("stuck", d);
-    if (task_.stuckCount >= 2) endTask("failed", "stuck");
-    else applyTask();
+    if (task_.stuckCount >= 2) { endTask("failed", "stuck"); return; }
+    // Journal (night 29.11.): parked cars and driveways kept the drive task at 0 km/h. Back out first, then retry.
+    if (veh) {
+        nat::TASK_VEHICLE_TEMP_ACTION(ped, veh, 28, 1500);
+        shv::wait(1500);
+    }
+    applyTask();
 }
 
 /// Hit back when someone attacks the figure (a car owner pulling it out, a gang member): only while the AI plays,

@@ -33,7 +33,8 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
           enter_vehicle: ins nächste Auto steigen, exit_vehicle: aussteigen, idle: kurz Pause (seconds), stop: anhalten
         - none: weitermachen wie bisher
         Wähle selbst Ziele mit kleinen Geschichten ("Ich will zum Pier, Sonnenuntergang gucken").
-        Bei Fahndung: fliehen oder verstecken ist meistens klüger. Ohne Auto kommst du nicht weit.
+        Bei Fahndung: fliehen oder verstecken ist meistens klüger. Ohne Auto kommst du nicht weit: Zu Fuß geht goto nur
+        bis etwa 300 m (sonst "too_far_on_foot"), für weitere Ziele erst enter_vehicle.
         Wenn ein Mensch steuert (Modus copilot), gibst du keine Befehle, du kommentierst seine Fahrweise als Beifahrer.
         Läuft eine Story-Mission, folgt das Spiel von selbst dem Missionsziel; du kommentierst die Mission und gibst
         meist command none. goto objective nur, wenn du nach einem eigenen Befehl zurück zur Mission willst.
