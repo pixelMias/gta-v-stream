@@ -86,7 +86,9 @@ std::string label(const char* key) {
 // Driving styles of the engine's drive tasks (flag combinations used widely by script mods).
 int drivingStyle(const std::string& style) {
     if (style == "careful") return 786475;      // stops for lights, avoids traffic, slower
-    if (style == "reckless") return 1074528293; // rushed: overtakes, ignores lights
+    // reckless: steer around cars instead of queueing (4|8|16|32), no stop at lights, wrong lane allowed (512),
+    // shortest path (262144). No "stop before vehicles" (1): that made the AI wait patiently behind traffic.
+    if (style == "reckless") return 4 | 8 | 16 | 32 | 512 | 262144;
     return 786603;                              // normal
 }
 float cruiseSpeed(const std::string& style) {
@@ -554,7 +556,7 @@ void Game::findObjective() {
     for (int sprite = 0; sprite < 900; sprite++) {
         int guard = 0;
         for (Blip b = nat::GET_FIRST_BLIP_INFO_ID(sprite); nat::DOES_BLIP_EXIST(b) && guard < 50; b = nat::GET_NEXT_BLIP_INFO_ID(sprite), guard++) {
-            if (nat::GET_BLIP_ALPHA(b) == 0) continue;
+            // No alpha check: flashing objective blips ("follow Lamar") report alpha 0 half of the time.
             int colour = nat::GET_BLIP_COLOUR(b);
             bool route = nat::DOES_BLIP_HAVE_GPS_ROUTE(b) != 0;
             Vector3 c = nat::GET_BLIP_COORDS(b);
@@ -621,7 +623,17 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     missionLogged_ = false;
     bool inVehicle = veh != 0;
     bool moved = std::fabs(o.x - defaultX_) + std::fabs(o.y - defaultY_) > (o.kind == "marker" ? 15.f : 6.f);
-    if (defaultActive_ && defaultInVehicle_ == inVehicle && defaultKind_ == o.kind && !moved) return true;
+    // In a car after a crash: standing for 3 s re-issues the task, whatever the objective.
+    bool stalled = false;
+    if (inVehicle) {
+        uint64_t now = nowMs();
+        if (nat::GET_ENTITY_SPEED(veh) >= 3.f) stallSince_ = 0;
+        else if (!stallSince_) stallSince_ = now;
+        stalled = stallSince_ && now - stallSince_ > 3000 && dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), o.x, o.y) > 15.f;
+        if (stalled) stallSince_ = now;
+    }
+    bool following = inVehicle && o.entity && o.kind != "marker";
+    if (defaultActive_ && defaultInVehicle_ == inVehicle && defaultKind_ == o.kind && !moved && !stalled && !following) return true;
     if (o.kind == "vehicle" && !inVehicle && nat::IS_VEHICLE_DRIVEABLE(o.entity, FALSE)) {
         nat::TASK_ENTER_VEHICLE(ped, o.entity, 20000, -1, 2.f, 1, nullptr);
     } else if (inVehicle) {
@@ -630,15 +642,26 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         Entity target = o.kind == "vehicle" ? o.entity
                       : o.kind == "person" && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE) ? nat::GET_VEHICLE_PED_IS_IN(o.entity, FALSE) : 0;
         if (target && target != veh) {
-            if (defaultActive_ && defaultEntity_ == target && defaultInVehicle_) return true;
-            nat::TASK_VEHICLE_FOLLOW(ped, veh, target, 40.f, drivingStyle("reckless"), 10);
+            // Again every 8 s, or after 3 s nearly standing (a crash knocks the engine task out of its rhythm).
+            uint64_t now = nowMs();
+            bool slow = nat::GET_ENTITY_SPEED(veh) < 3.f;
+            if (!slow) slowSince_ = 0; else if (!slowSince_) slowSince_ = now;
+            bool kick = (slowSince_ && now - slowSince_ > 3000) || now - defaultIssued_ > 8000;
+            if (defaultActive_ && defaultEntity_ == target && defaultInVehicle_ && !kick) return true;
+            nat::SET_DRIVER_ABILITY(ped, 1.f);
+            nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+            nat::TASK_VEHICLE_FOLLOW(ped, veh, target, 45.f, drivingStyle("reckless"), 8);
+            defaultIssued_ = now;
+            slowSince_ = 0;
             defaultEntity_ = target;
             if (!defaultActive_ || defaultKind_ != o.kind) logLine("Missionsziel: folge Fahrzeug");
             defaultActive_ = true; defaultInVehicle_ = true; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
             return true;
         }
         defaultEntity_ = 0;
-        nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, o.x, o.y, o.z, cruiseSpeed("normal"), drivingStyle("normal"), 8.f);
+        nat::SET_DRIVER_ABILITY(ped, 1.f);
+        nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+        nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, o.x, o.y, o.z, 30.f, drivingStyle("reckless"), 8.f);
     } else {
         nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, o.x, o.y, o.z, 2.f, -1, o.kind == "person" ? 2.5f : 1.f, 0, 40000.f);
     }
