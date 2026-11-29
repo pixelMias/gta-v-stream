@@ -802,6 +802,20 @@ void Game::defaultBehavior() {
         if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
         // Wanted in a car: losing the police comes first (the mission usually asks for exactly that).
         if (veh && nat::GET_PLAYER_WANTED_LEVEL(nat::PLAYER_ID()) > 0 && nat::GET_PED_IN_VEHICLE_SEAT(veh, -1, FALSE) == ped) {
+            // Starting off the road (behind a curb, in a yard), the wander task can hang: standing for 3 s means
+            // full throttle for a moment (over the curb), next time reverse, then wander again.
+            uint64_t now = nowMs();
+            if (now < reverseUntil_) return;
+            if (nat::GET_ENTITY_SPEED(veh) >= 3.f) stallSince_ = 0;
+            else if (!stallSince_) stallSince_ = now;
+            if (stallSince_ && now - stallSince_ > 3000) {
+                stallSince_ = now;
+                nat::TASK_VEHICLE_TEMP_ACTION(ped, veh, (stallCount_++ % 2) ? 28 : 32, 1500);
+                reverseUntil_ = now + 1500;
+                defaultActive_ = false;
+                logLine("Flucht hängt: Vollgas oder zurück");
+                return;
+            }
             if (defaultKind_ != "flee" || !defaultActive_) {
                 nat::SET_DRIVER_ABILITY(ped, 1.f);
                 nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);

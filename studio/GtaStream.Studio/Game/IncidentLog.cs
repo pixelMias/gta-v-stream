@@ -27,7 +27,8 @@ public sealed class IncidentLog(ModConnection mod, IGameAdapter game, string pat
             "mode_changed" when (string?)e.Data["reason"] == "input" => "Mensch hat übernommen",
             _ => null,
         };
-        if (what is not null) Write(what, e.Name, e.Data);
+        // While a human steers, failures are his (testing, trying things); only the takeover itself is Viktor's lesson.
+        if (what is not null && (e.Name == "mode_changed" || (string?)mod.LastState?["mode"] != "copilot")) Write(what, e.Name, e.Data);
     };
 
     /// <summary>Once a second: a mission running, the AI driving, but the figure not moving for 45 s.</summary>
