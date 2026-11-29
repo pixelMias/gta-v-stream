@@ -612,7 +612,8 @@ void Game::fleeFromPolice(Ped ped, Vehicle veh) {
     if (nat::GET_CLOSEST_VEHICLE_NODE_WITH_HEADING(tx, ty, pos.z, &node, &heading, 1, 3.f, 0.f)) { tx = node.x; ty = node.y; }
     nat::SET_DRIVER_ABILITY(ped, 1.f);
     nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
-    nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, tx, ty, node.z, 60.f, drivingStyle("reckless"), 30.f);
+    // 45 m/s is the ceiling, not the speed: the drive task still brakes for junctions and bends on its own.
+    nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, tx, ty, node.z, 45.f, drivingStyle("reckless"), 30.f);
 }
 
 /// Every 2 s: which blip is the mission objective? Scans the blips of all sprites (missions use many icons, not only
@@ -849,7 +850,11 @@ void Game::defaultBehavior() {
             else if (!stallSince_) stallSince_ = now;
             if (stallSince_ && now - stallSince_ > 3000) {
                 stallSince_ = now;
-                nat::TASK_VEHICLE_TEMP_ACTION(ped, veh, (stallCount_++ % 2) ? 32 : 28, 1500);   // reverse first, then full throttle
+                {
+                    // reverse, full throttle, then reverse with the wheel turned (tight spots, parking bays)
+                    static const int moves[] = {28, 32, 13, 32};
+                    nat::TASK_VEHICLE_TEMP_ACTION(ped, veh, moves[stallCount_++ % 4], 1500);
+                }
                 reverseUntil_ = now + 1500;
                 defaultActive_ = false;
                 logLine("Flucht hängt: Vollgas oder zurück");
