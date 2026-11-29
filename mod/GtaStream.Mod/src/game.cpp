@@ -635,6 +635,20 @@ void Game::findObjective() {
         Vector3 c = nat::GET_ENTITY_COORDS(best.entity, TRUE);
         best.x = c.x; best.y = c.y; best.z = c.z;
     }
+    // Last resort in a mission: the person we were told to follow before (Lamar). Their blip sometimes cannot be
+    // read back, but the person is still the one to stay with until the mission names a new objective.
+    if (!mission) followPerson_ = 0;
+    else if (best.valid && best.kind == "person") followPerson_ = best.entity;
+    else if (!best.valid && followPerson_ && nat::DOES_ENTITY_EXIST(followPerson_) && !nat::IS_ENTITY_DEAD(followPerson_, FALSE)) {
+        Vector3 c = nat::GET_ENTITY_COORDS(followPerson_, TRUE);
+        if (dist2d(c, pos.x, pos.y) < 1500.f) {
+            best = Objective{};
+            best.valid = true;
+            best.x = c.x; best.y = c.y; best.z = c.z;
+            best.entity = followPerson_;
+            best.kind = "person";
+        }
+    }
     if (dump && !best.valid) {
         lastBlipDump_ = nowMs();
         logLine("Mission, kein Ziel erkannt. Blips in 3 km:" + (seen.empty() ? std::string(" keine") : seen));
