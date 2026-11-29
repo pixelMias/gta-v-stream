@@ -83,6 +83,26 @@ else
         };
         Console.WriteLine($"[bild] {playerName} sieht den Bildschirm über OBS ({Env("GTASTREAM_OBS_SOURCE") ?? "aktuelle Szene"}), {visionModel}");
     }
+    // "Mission failed": while the AI plays, press restart after 8 s (time for Viktor to swear). The game only takes
+    // that from the keyboard, so a small helper sends the key (tools/gtactl.py, X11). GTASTREAM_RETRY_CMD=off disables it.
+    var retry = Env("GTASTREAM_RETRY_CMD") ?? (File.Exists("tools/gtactl.py") ? "python3 -I tools/gtactl.py key Return" : null);
+    if (retry is not null && retry != "off")
+    {
+        mod.Event += e =>
+        {
+            if (e.Name != "mission_failed") return;
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(8));
+                if (game.State.Mode is not ("autopilot" or "quiet")) { Console.WriteLine("[spiel] Mission gescheitert, Mensch am Steuer: kein Neustart"); return; }
+                Console.WriteLine("[spiel] Mission gescheitert: Neustart");
+                var parts = retry.Split(' ', 2);
+                try { System.Diagnostics.Process.Start(parts[0], parts.Length > 1 ? parts[1] : "")?.WaitForExit(10000); }
+                catch (Exception ex) { Console.WriteLine($"[spiel] Neustart-Befehl ging nicht: {ex.Message}"); }
+            });
+        };
+        Console.WriteLine($"[spiel] Nach „Mission fehlgeschlagen“ startet die KI die Mission neu ({retry})");
+    }
     player = new PlayerAgent(mod, game, brain, new OverlayPlayerOutput(overlay, playerName), TimeProvider.System)
     {
         Scene = scene,

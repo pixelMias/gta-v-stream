@@ -246,6 +246,7 @@ void Game::sendState() {
     f.set("loading", nat::GET_IS_LOADING_SCREEN_ACTIVE() != 0 || nat::IS_PLAYER_SWITCH_IN_PROGRESS() != 0 || nat::IS_SCREEN_FADED_OUT() != 0);
     f.set("mission", nat::GET_MISSION_FLAG() != 0);
     f.set("paused", nat::IS_PAUSE_MENU_ACTIVE() != 0);
+    f.set("missionFailed", prev_.failed);
     b.set("flags", f);
     b.set("mode", mode_);
 
@@ -723,7 +724,8 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             if (defaultActive_ && defaultEntity_ == target && defaultInVehicle_ && !kick) return true;
             nat::SET_DRIVER_ABILITY(ped, 1.f);
             nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
-            nat::TASK_VEHICLE_FOLLOW(ped, veh, target, 45.f, drivingStyle("reckless"), 8);
+            // Escort, driving behind the target (mode -1): keeps up better than the follow task, which lost Lamar.
+            nat::TASK_VEHICLE_ESCORT(ped, veh, target, -1, 60.f, drivingStyle("reckless"), 6.f, 0, 20.f);
             defaultIssued_ = now;
             slowSince_ = 0;
             defaultEntity_ = target;
@@ -1156,6 +1158,8 @@ void Game::detectEvents() {
     s.cutscene = nat::IS_CUTSCENE_PLAYING() != 0 || nat::IS_CUTSCENE_ACTIVE() != 0;
     s.mission = nat::GET_MISSION_FLAG() != 0;
     s.wanted = nat::GET_PLAYER_WANTED_LEVEL(player);
+    // "Mission failed" screen: the game runs its replay controller script while it offers the restart.
+    s.failed = nat::GET_NUMBER_OF_THREADS_RUNNING_THE_SCRIPT_WITH_THIS_HASH(joaat("replay_controller")) > 0;
     s.model = nat::GET_ENTITY_MODEL(ped);
     int maxHealth = std::max(1, nat::GET_ENTITY_MAX_HEALTH(ped) - 100);
     s.lowHealth = !s.dead && (nat::GET_ENTITY_HEALTH(ped) - 100) < 0.3f * maxHealth;
@@ -1167,6 +1171,7 @@ void Game::detectEvents() {
             defaultActive_ = false;
         }
         if (s.arrested && !prev_.arrested) event("busted");
+        if (s.failed && !prev_.failed) { event("mission_failed"); logLine("Mission fehlgeschlagen"); }
         if (s.wanted != prev_.wanted) {
             json::Value d = json::Value::object();
             d.set("from", prev_.wanted);

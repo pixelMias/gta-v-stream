@@ -159,12 +159,13 @@ public static class PlayerLimits
         "mission_started" => "Eine Story-Mission hat begonnen.",
         "mission_ended" => "Die Story-Mission ist vorbei.",
         "character_switched" => $"Figurwechsel zu {(string?)d["character"]}.",
+        "mission_failed" => "MISSION GESCHEITERT. Gleich geht's von vorn los.",
         "cutscene_skipped" => "Zwischensequenz übersprungen, die kennst du schon.",
         _ => null,
     };
 
     /// <summary>Events that trigger a decision right away instead of waiting for the timer.</summary>
-    public static bool Urgent(string name) => name is "died" or "busted" or "wanted_changed" or "low_health" or "task_failed"
+    public static bool Urgent(string name) => name is "died" or "busted" or "mission_failed" or "wanted_changed" or "low_health" or "task_failed"
         or "stuck" or "effect_started" or "mode_changed" or "arrived" or "big_air";
 
     /// <summary>German names of the catalog effects, so the AI reacts to "Reifen platzt", not to tyre_burst.</summary>

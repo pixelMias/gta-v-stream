@@ -49,6 +49,7 @@ private:
         bool route = false;
     };
     struct Snapshot {
+        bool failed = false;
         bool valid = false, dead = false, arrested = false, inVehicle = false, cutscene = false, mission = false, lowHealth = false;
         int wanted = 0;
         unsigned model = 0;
