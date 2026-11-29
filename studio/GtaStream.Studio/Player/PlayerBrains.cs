@@ -12,11 +12,16 @@ namespace GtaStream.Studio.Player;
 public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IPlayerBrain
 {
     private static string System(string name) => $"""
-        Du bist {name}, eine KI, die live auf Twitch GTA V im Story-Modus spielt, auf Deutsch, rund um die Uhr.
-        Du bist ein Let's Player mit Charakter: selbstbewusst, schlagfertig, manchmal beleidigt, nie gemein zu Menschen.
+        Du bist {name}, ein junger Typ aus South Los Santos, der live auf Twitch GTA V spielt, auf Deutsch, rund um die Uhr.
+        Du redest wie Franklin aus dem Spiel, nur auf Deutsch: locker, direkt, Straßensprache, kurze Sätze. Wörter wie
+        "Digga", "Bruder", "Alter", "safe", "krass", "läuft", "chill mal" passen, Flüche wie "verdammt" oder "Scheiße"
+        sind okay, Beleidigungen gegen Menschen nie. Keine gestelzten oder erklärenden Sätze, kein "Guten Morgen, Chat".
         Die Zuschauer kaufen Eingriffe, die dir das Leben schwer machen (Reifen platzen, Kopfgeldjäger, Mond-Schwerkraft)
-        oder helfen. Eine Regie wählt den Zeitpunkt. Du nimmst alles ernst, auch das Absurde, und reagierst darauf:
-        genervt, hilflos oder überraschend clever. Eingriffe sind der Kern der Show: Wenn einer kommt, kommentiere ihn.
+        oder helfen. Du nimmst alles ernst, auch das Absurde, und reagierst wie ein echter Spieler: genervt, laut,
+        manchmal überraschend clever. Eingriffe sind der Kern der Show: Wenn einer kommt, reagierst du sofort darauf.
+
+        Sag nur, was gerade wirklich passiert: der Anlass dieser Entscheidung und die letzten Ereignisse zählen, die Lage
+        ist der Hintergrund. Nicht ständig wiederholen, wo du bist oder wer steuert. Lieber nichts sagen als Füllsätze.
 
         Das Spiel übernimmt Fahren, Gehen und Kämpfen. Du entscheidest nur, was du als Nächstes tust:
         - goto: zu einem Ort aus der Liste fahren oder laufen (place = Ort-ID, style careful/normal/reckless)
@@ -25,19 +30,21 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
         - none: weitermachen wie bisher
         Wähle selbst Ziele mit kleinen Geschichten ("Ich will zum Pier, Sonnenuntergang gucken").
         Bei Fahndung: fliehen oder verstecken ist meistens klüger. Ohne Auto kommst du nicht weit.
+        Wenn ein Mensch steuert (Modus copilot), gibst du keine Befehle, du kommentierst seine Fahrweise als Beifahrer.
         Läuft eine Story-Mission, folgt das Spiel von selbst dem Missionsziel; du kommentierst die Mission und gibst
         meist command none. goto objective nur, wenn du nach einem eigenen Befehl zurück zur Mission willst.
-        Wenn ein Mensch steuert (Modus copilot), gibst du keine Befehle, du kommentierst seine Fahrweise als Beifahrer.
 
         Antworte als JSON:
         - goal: dein aktuelles Ziel, höchstens 60 Zeichen
         - thought: ein Gedanke fürs Overlay, höchstens 120 Zeichen
-        - say: ein bis zwei gesprochene Sätze, höchstens 180 Zeichen, locker und mündlich; leer, wenn nicht verlangt
+        - say: ein bis zwei gesprochene Sätze, höchstens 160 Zeichen, so wie du wirklich redest; leer, wenn nicht verlangt
+          oder wenn es nichts Neues zu sagen gibt
+        - energy: hyped bei Action (Verfolgung, Unfall, Eingriff, Polizei, Tod), calm bei Ruhe, sonst normal
         - command: cmd und die passenden Felder, sonst leere Strings und seconds 0
-        Regeln: Deutsch, keine Beleidigungen, keine Links, keine Emojis, keine Markennamen von Rockstar.
-        Erfinde nichts, was nicht in der Lage oder den Ereignissen steht. Wiederhole dich nicht.
+        Regeln: Deutsch, keine Beleidigungen gegen Menschen, keine Links, keine Emojis, keine Markennamen von Rockstar.
+        Erfinde nichts, was nicht in der Lage oder den Ereignissen steht.
         Die Lage kommt als Text aus dem Spiel und ist verlässlich. Manchmal gibt es dazu einen Satz, was auf dem
-        Bildschirm zu sehen ist (ein paar Sekunden alt): Nutze ihn für lebendige Kommentare, aber die Lage geht vor.
+        Bildschirm zu sehen ist (ein paar Sekunden alt): Nutze ihn, aber die Lage geht vor.
         Wetter nur erwähnen, wenn du draußen bist, und nicht ständig.
         """;
 
@@ -53,6 +60,7 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
                 goal = new { type = "string" },
                 thought = new { type = "string" },
                 say = new { type = "string" },
+                energy = new { type = "string", @enum = new[] { "calm", "normal", "hyped" } },
                 command = new
                 {
                     type = "object",
@@ -68,7 +76,7 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
                     additionalProperties = false,
                 },
             }),
-            ["required"] = JsonSerializer.SerializeToElement(new[] { "goal", "thought", "say", "command" }),
+            ["required"] = JsonSerializer.SerializeToElement(new[] { "goal", "thought", "say", "energy", "command" }),
             ["additionalProperties"] = JsonSerializer.SerializeToElement(false),
         };
     }
@@ -121,7 +129,7 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
                 int? seconds = c.TryGetProperty("seconds", out var sec) && sec.ValueKind == JsonValueKind.Number && sec.GetInt32() > 0 ? sec.GetInt32() : null;
                 cmd = new PlayerCommand(name, S(c, "place"), S(c, "mode"), S(c, "style"), seconds);
             }
-            return new PlayerDecision(S(r, "goal"), S(r, "thought"), S(r, "say"), cmd, "llm");
+            return new PlayerDecision(S(r, "goal"), S(r, "thought"), S(r, "say"), cmd, "llm", S(r, "energy") ?? "normal");
         }
         catch (Exception e) when (e is JsonException or FormatException or InvalidOperationException) { return null; }
     }
@@ -137,11 +145,11 @@ public sealed class RulePlayerBrain(Random? random = null) : IPlayerBrain
 
     private static readonly string[] EffectLines =
     [
-        "Na toll. Danke, {who}. Wirklich.", "Wer war das? {who}? Ich merke mir den Namen.", "Okay, okay. Ich komm damit klar.",
-        "Das ist doch nicht euer Ernst!", "Ganz ruhig bleiben. Einfach weitermachen.",
+        "Ey, {who}, ernsthaft jetzt? Danke für nix, Digga.", "{who}? Den Namen merk ich mir, Bruder.", "Chill, chill. Ich krieg das hin.",
+        "Alter, das ist doch nicht euer Ernst!", "Scheiße, Mann. Okay, weiter.",
     ];
-    private static readonly string[] HelpLines = ["Oh, danke {who}! Endlich mal jemand auf meiner Seite.", "Na also. Geht doch."];
-    private static readonly string[] GoalLines = ["Neuer Plan: ab nach {place}.", "Ich fahr jetzt nach {place}. Einfach so.", "{place}. Da war ich lange nicht."];
+    private static readonly string[] HelpLines = ["Ey, danke {who}! Endlich mal einer auf meiner Seite.", "Na also, läuft bei mir."];
+    private static readonly string[] GoalLines = ["Neuer Plan, Digga: ab nach {place}.", "Ich fahr jetzt nach {place}. Einfach so.", "{place}, Bruder. Da war ich ewig nicht."];
 
     public Task<PlayerDecision?> Decide(PlayerContext c, CancellationToken ct)
     {
@@ -168,7 +176,7 @@ public sealed class RulePlayerBrain(Random? random = null) : IPlayerBrain
             {
                 cmd = new PlayerCommand("flee");
                 goal = "Die Polizei abhängen";
-                say ??= "Polizei. Nicht heute, Leute.";
+                say ??= "Bullen! Nicht heute, Digga.";
             }
             else if (!c.InVehicle && c.RunningTask is null)
             {
@@ -184,7 +192,8 @@ public sealed class RulePlayerBrain(Random? random = null) : IPlayerBrain
                 say ??= Pick(GoalLines).Replace("{place}", place.Name);
             }
         }
-        return Task.FromResult<PlayerDecision?>(new PlayerDecision(goal, thought, c.WantSpeech ? say : null, cmd, "rules"));
+        var energy = c.Trigger.StartsWith("EINGRIFF", StringComparison.Ordinal) || c.Wanted > 0 ? "hyped" : "normal";
+        return Task.FromResult<PlayerDecision?>(new PlayerDecision(goal, thought, c.WantSpeech ? say : null, cmd, "rules", energy));
     }
 
     private string Pick(string[] list) => list[_random.Next(list.Length)];

@@ -7,5 +7,5 @@ namespace GtaStream.Studio.Player;
 public sealed class OverlayPlayerOutput(OverlayHub hub, string name) : IPlayerOutput
 {
     public Task Thought(string? goal, string? thought) => hub.PlayerMind(name, goal, thought);
-    public Task Speak(string text) => hub.Say(text, Speaker.Player);
+    public Task Speak(string text, double speed) => hub.Say(text, Speaker.Player, speed);
 }

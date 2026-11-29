@@ -332,6 +332,13 @@ void Game::command(const std::string& id, const json::Value& body) {
         result(id, "done");
         return;
     }
+    if (cmd == "cutscene.skip") {
+        if (!nat::IS_CUTSCENE_PLAYING()) { ack(id, false, "no_cutscene"); return; }
+        ack(id, true);
+        cutsceneSkipRequested_ = true;
+        result(id, "done");
+        return;
+    }
     if (cmd == "mode.set") {
         std::string mode = body["mode"].asString();
         if (mode != "autopilot" && mode != "copilot" && mode != "pause") { ack(id, false, "bad_mode"); return; }
@@ -1200,6 +1207,53 @@ void Game::detectEvents() {
     prev_ = s;
 }
 
+/// Every frame: name the running cutscene by where it plays and how long it is; one that was already watched gets
+/// skipped after 3 s in autopilot (a repeated mission start bores the viewers). Also skips on request (cutscene.skip).
+void Game::cutsceneSkipper() {
+    if (!seenLoaded_) {
+        seenLoaded_ = true;
+        if (FILE* f = std::fopen("GtaStream.seen.txt", "r")) {
+            char line[128];
+            while (std::fgets(line, sizeof line, f)) {
+                std::string k = line;
+                while (!k.empty() && (k.back() == '\n' || k.back() == '\r')) k.pop_back();
+                if (!k.empty()) seenCutscenes_.push_back(k);
+            }
+            std::fclose(f);
+        }
+    }
+    if (!nat::IS_CUTSCENE_PLAYING()) {
+        if (!cutsceneKey_.empty() && std::find(seenCutscenes_.begin(), seenCutscenes_.end(), cutsceneKey_) == seenCutscenes_.end()) {
+            seenCutscenes_.push_back(cutsceneKey_);
+            if (FILE* f = std::fopen("GtaStream.seen.txt", "a")) { std::fprintf(f, "%s\n", cutsceneKey_.c_str()); std::fclose(f); }
+        }
+        cutsceneKey_.clear();
+        cutsceneSince_ = 0;
+        cutsceneSkipRequested_ = false;
+        cutsceneSkipped_ = false;
+        return;
+    }
+    uint64_t now = nowMs();
+    if (!cutsceneSince_) cutsceneSince_ = now;
+    if (cutsceneKey_.empty() && now - cutsceneSince_ > 1000) {
+        Vector3 p = nat::GET_ENTITY_COORDS(nat::PLAYER_PED_ID(), TRUE);
+        int seconds = nat::GET_CUTSCENE_TOTAL_DURATION() / 1000;
+        cutsceneKey_ = std::to_string(static_cast<int>(std::floor(p.x / 50))) + "," + std::to_string(static_cast<int>(std::floor(p.y / 50))) +
+                       "," + std::to_string(seconds);
+    }
+    if (cutsceneKey_.empty() || cutsceneSkipped_ || now - cutsceneSince_ < 3000) return;
+    bool seen = std::find(seenCutscenes_.begin(), seenCutscenes_.end(), cutsceneKey_) != seenCutscenes_.end();
+    if (cutsceneSkipRequested_ || (seen && mode_ == "autopilot")) {
+        nat::STOP_CUTSCENE(FALSE);
+        logLine("Zwischensequenz übersprungen (" + cutsceneKey_ + (seen ? ", schon gesehen)" : ", auf Wunsch)"));
+        json::Value d = json::Value::object();
+        d.set("seen", seen);
+        event("cutscene_skipped", d);
+        cutsceneSkipped_ = true;   // ask once; if the game refuses, the cutscene simply plays on
+        cutsceneSkipRequested_ = false;
+    }
+}
+
 void Game::reset() {
     task_ = Task{};
     effects_.clear();
@@ -1226,6 +1280,7 @@ void Game::tick() {
     hotkeys();
     detectTakeover();
     effectFrame();
+    cutsceneSkipper();
 
     if (now - lastState_ >= 500) {
         lastState_ = now;

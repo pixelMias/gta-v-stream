@@ -18,6 +18,9 @@ inline void PAUSE_CLOCK(BOOL toggle_) { return shv::invoke<void>(0x4055E40BD2DBE
 // CUTSCENE
 inline BOOL IS_CUTSCENE_ACTIVE() { return shv::invoke<BOOL>(0x991251AFC3981F84ULL); }
 inline BOOL IS_CUTSCENE_PLAYING() { return shv::invoke<BOOL>(0xD3C2E180A40F031EULL); }
+inline void STOP_CUTSCENE(BOOL p0_) { return shv::invoke<void>(0xC7272775B4DC786EULL, p0_); }
+inline int GET_CUTSCENE_TIME() { return shv::invoke<int>(0xE625BEABBAFFDAB9ULL); }
+inline int GET_CUTSCENE_TOTAL_DURATION() { return shv::invoke<int>(0xEE53B14A19E480D4ULL); }
 // DLC
 inline BOOL GET_IS_LOADING_SCREEN_ACTIVE() { return shv::invoke<BOOL>(0x10D0A8F259E93EC9ULL); }
 // ENTITY

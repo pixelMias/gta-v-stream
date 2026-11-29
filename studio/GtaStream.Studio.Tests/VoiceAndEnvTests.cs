@@ -10,7 +10,7 @@ public class VoiceAndEnvTests
     private sealed class StubTts(string engine, bool fail = false) : ITts
     {
         public int Calls;
-        public Task<Speech?> Speak(string text, Speaker speaker, CancellationToken ct)
+        public Task<Speech?> Speak(string text, Speaker speaker, CancellationToken ct, double speed = 1.0)
         {
             Calls++;
             if (fail) throw new HttpRequestException("down");

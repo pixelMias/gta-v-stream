@@ -24,7 +24,11 @@ public sealed record PlayerCommand(string Cmd, string? Place = null, string? Mod
 /// One decision of the AI player (concept, section 4a): the goal for the overlay, a thought bubble, a line for the
 /// voice, and optionally a command. Any part may be missing.
 /// </summary>
-public sealed record PlayerDecision(string? Goal, string? Thought, string? Say, PlayerCommand? Command, string Source);
+public sealed record PlayerDecision(string? Goal, string? Thought, string? Say, PlayerCommand? Command, string Source, string Energy = "normal")
+{
+    /// <summary>Speaking rate for the voice: hyped lines come out faster, calm ones a little slower.</summary>
+    public double Speed => Energy switch { "hyped" => 1.15, "calm" => 0.95, _ => 1.0 };
+}
 
 /// <summary>Everything the brain gets for one decision. Built by the agent from the mod's state and events.</summary>
 public sealed record PlayerContext(
@@ -52,7 +56,8 @@ public interface IPlayerBrain
 public interface IPlayerOutput
 {
     Task Thought(string? goal, string? thought);
-    Task Speak(string text);
+    /// <param name="speed">1 = normal, up to 1.2 when it gets wild.</param>
+    Task Speak(string text, double speed);
 }
 
 public static class PlayerLimits
@@ -80,7 +85,8 @@ public static class PlayerLimits
             if (cmd.Seconds is { } s) cmd = cmd with { Seconds = Math.Clamp(s, 2, 60) };
             if (!ok) cmd = null;
         }
-        return new PlayerDecision(Text(d.Goal, Goal), Text(d.Thought, Thought), c.WantSpeech ? Text(d.Say, Say) : null, cmd, d.Source);
+        var energy = d.Energy is "calm" or "hyped" ? d.Energy : "normal";
+        return new PlayerDecision(Text(d.Goal, Goal), Text(d.Thought, Thought), c.WantSpeech ? Text(d.Say, Say) : null, cmd, d.Source, energy);
     }
 
     /// <summary>The mod's state as one short German line for the prompt (few tokens, no coordinates).</summary>
@@ -153,6 +159,7 @@ public static class PlayerLimits
         "mission_started" => "Eine Story-Mission hat begonnen.",
         "mission_ended" => "Die Story-Mission ist vorbei.",
         "character_switched" => $"Figurwechsel zu {(string?)d["character"]}.",
+        "cutscene_skipped" => "Zwischensequenz übersprungen, die kennst du schon.",
         _ => null,
     };
 

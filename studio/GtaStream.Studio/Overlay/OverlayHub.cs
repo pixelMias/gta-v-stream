@@ -37,14 +37,14 @@ public sealed class OverlayHub(ITts tts) : IShowOutput
     public Task Say(string text) => Say(text, Speaker.Showrunner);
 
     /// <summary>One spoken line with subtitle, by the showrunner or the AI player.</summary>
-    public async Task Say(string text, Speaker speaker)
+    public async Task Say(string text, Speaker speaker, double speed = 1.0)
     {
         Console.WriteLine($"[stimme/{(speaker == Speaker.Player ? "spieler" : "showrunnerin")}] {text}");
         string? url = null;
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));   // eleven_v3 needs a few seconds
-            if (await tts.Speak(text, speaker, cts.Token) is { } speech)
+            if (await tts.Speak(text, speaker, cts.Token, speed) is { } speech)
             {
                 var id = Guid.NewGuid().ToString("n");
                 _audio[id] = speech;

@@ -134,6 +134,12 @@ public class GameAdapterTests
         Assert.Null(d.Say);
         Assert.Null(ClaudePlayerBrain.Parse("""{"goal":"x","thought":"y","say":"z","command":{"cmd":"none","place":"","mode":"","style":"","seconds":0}}""")!.Command);
         Assert.Null(ClaudePlayerBrain.Parse("kein json"));
+        var hyped = ClaudePlayerBrain.Parse("""{"goal":"x","thought":"y","say":"Alter!","energy":"hyped","command":{"cmd":"none","place":"","mode":"","style":"","seconds":0}}""")!;
+        Assert.Equal(1.15, hyped.Speed);
+        var body = Voice.ElevenLabsTts.Body("x", "eleven_v4", 0.35, hyped.Speed);
+        var settings = (Dictionary<string, object>)body["voice_settings"];
+        Assert.Equal(1.15, settings["speed"]);
+        Assert.False(Voice.ElevenLabsTts.Body("x", "eleven_v4", null, 1.0).ContainsKey("voice_settings"));
     }
 
     [Fact]
@@ -219,7 +225,7 @@ public class GameAdapterTests
         public List<string> Lines { get; } = [];
         public List<string?> Thoughts { get; } = [];
         public Task Thought(string? goal, string? thought) { Thoughts.Add(thought); return Task.CompletedTask; }
-        public Task Speak(string text) { Lines.Add(text); return Task.CompletedTask; }
+        public Task Speak(string text, double speed) { Lines.Add(text); return Task.CompletedTask; }
     }
 
     private static async Task Until(Func<bool> condition, string what)

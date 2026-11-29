@@ -87,6 +87,11 @@ laufen; ohne Ziel auf der Karte (Dialog, Zwischensequenz) wartet sie.
 | `effect.stop` | `effect` | Effekt sofort zurücksetzen |
 | `effect.stop_all` | – | Notabschaltung: alle Effekte zurück, erzeugte Gegner und Objekte weg |
 | `mode.set` | `mode` `autopilot`/`copilot`/`pause` | – |
+| `cutscene.skip` | – | laufende Zwischensequenz überspringen (`no_cutscene`, wenn keine läuft) |
+
+Zwischensequenzen, die schon einmal liefen (gemerkt in `GtaStream.seen.txt` im Spielordner, erkannt an Ort und Länge),
+überspringt der Mod im Autopilot nach 3 s von selbst und meldet `cutscene_skipped`. Beim ersten Mal sehen die
+Zuschauer sie ganz.
 
 Ablehnungsgründe bei `effect.start`: `unsupported`, `not_in_vehicle`, `cutscene`, `paused`, `loading`,
 `player_dead`, `player_busted`, `too_many_effects` (höchstens 3 zeitgleich), `too_many_objects` (höchstens 20 erzeugte),

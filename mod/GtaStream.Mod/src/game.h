@@ -95,6 +95,7 @@ private:
     void notify(const std::string& text);
 
     void detectEvents();
+    void cutsceneSkipper();
 
     Server& server_;
     int seq_ = 0;
@@ -110,6 +111,12 @@ private:
     std::string defaultKind_;
     uint64_t lastBlipDump_ = 0, objectiveSeen_ = 0;
     int defaultEntity_ = 0, followPerson_ = 0;
+    // Cutscenes already seen (GtaStream.seen.txt): the second time the AI skips them, the first time viewers watch.
+    std::vector<std::string> seenCutscenes_;
+    bool seenLoaded_ = false;
+    std::string cutsceneKey_;
+    uint64_t cutsceneSince_ = 0;
+    bool cutsceneSkipRequested_ = false, cutsceneSkipped_ = false;
     uint64_t defaultIssued_ = 0, slowSince_ = 0, stallSince_ = 0;
     int objectiveTick_ = 0;
     uint64_t lastState_ = 0, lastSecond_ = 0, lastEmp_ = 0, lastAttacked_ = 0;

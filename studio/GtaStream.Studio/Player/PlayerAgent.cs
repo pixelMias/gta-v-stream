@@ -32,6 +32,7 @@ public sealed class PlayerAgent
     private string? _goal;
     private (string Id, string Label)? _task;
     private string? _urgent;
+    private int _newSinceSpeech;
 
     public int Decisions { get; private set; }
     public string? Goal => _goal;
@@ -70,6 +71,7 @@ public sealed class PlayerAgent
             var line = PlayerLimits.Describe(e.Name, e.Data);
             if (line is null) continue;
             Remember(line, e.Name);
+            if (e.Name is not ("vehicle_entered" or "vehicle_exited" or "effect_ended" or "cutscene_started" or "cutscene_ended")) _newSinceSpeech++;
             if (PlayerLimits.Urgent(e.Name) && (_urgent is null || e.Name == "effect_started")) _urgent = line;
         }
 
@@ -114,7 +116,9 @@ public sealed class PlayerAgent
     {
         var hello = _mod.Hello!;
         var now = _time.GetUtcNow();
-        var wantSpeech = now - _lastSpeech >= (quiet ? QuietSpeechGap : SpeechGap);
+        // Talk when something happened since the last line (or after 3 quiet minutes), never just to fill the time.
+        var wantSpeech = now - _lastSpeech >= (quiet ? QuietSpeechGap : SpeechGap) &&
+                         (_newSinceSpeech > 0 || now - _lastSpeech >= TimeSpan.FromMinutes(3));
         string? running;
         lock (_recent) running = _task?.Label;
         var context = new PlayerContext(Name, state.Mode, PlayerLimits.StateLine(_mod.State), _recent.ToList(), trigger, _goal,
@@ -141,7 +145,8 @@ public sealed class PlayerAgent
         if (d.Say is { } say)
         {
             _lastSpeech = _time.GetUtcNow();
-            await _output.Speak(say);
+            _newSinceSpeech = 0;
+            await _output.Speak(say, d.Speed);
         }
     }
 }
