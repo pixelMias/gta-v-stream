@@ -40,7 +40,8 @@ public sealed record PlayerContext(
     IReadOnlyList<(string Id, string Name)> Places,
     bool WantSpeech,
     bool InVehicle,
-    int Wanted);
+    int Wanted,
+    string? Scene = null);
 
 public interface IPlayerBrain
 {

@@ -4,6 +4,7 @@ using GtaStream.Studio.Director;
 using GtaStream.Studio.Game;
 using GtaStream.Studio.Overlay;
 using GtaStream.Studio.Player;
+using GtaStream.Studio.Vision;
 using GtaStream.Studio.Voice;
 
 // Studio host on the streaming PC: connects to the EBS, the showrunner decides when interventions run, the overlay
@@ -52,6 +53,7 @@ var overlay = new OverlayHub(tts);
 IGameAdapter game;
 ModConnection? mod = null;
 PlayerAgent? player = null;
+SceneWatcher? scene = null;
 if ((Env("GTASTREAM_GAME") ?? "gtav") == "fake")
 {
     game = new FakeAdapter();
@@ -70,8 +72,20 @@ else
         Console.WriteLine($"[spieler] {playerName} entscheidet mit {playerModel}, Regeln als Ersatz");
     }
     else Console.WriteLine($"[spieler] Kein ANTHROPIC_API_KEY: {playerName} folgt einfachen Regeln");
+    // Viktor sees the screen: OBS screenshots, described by Claude. Needs ANTHROPIC_API_KEY and obs-websocket.
+    if (Env("ANTHROPIC_API_KEY") is not null && Env("GTASTREAM_VISION") != "off")
+    {
+        var shots = new ObsScreenshots(new Uri(Env("GTASTREAM_OBS_URL") ?? "ws://127.0.0.1:4455"), Env("GTASTREAM_OBS_PASSWORD"), Env("GTASTREAM_OBS_SOURCE"));
+        var visionModel = Env("GTASTREAM_VISION_MODEL") ?? "claude-haiku-5-5";
+        scene = new SceneWatcher(shots, new ClaudeSceneDescriber(new AnthropicClient(), visionModel), game, TimeProvider.System)
+        {
+            Every = TimeSpan.FromSeconds(int.TryParse(Env("GTASTREAM_VISION_EVERY"), out var ve) ? Math.Clamp(ve, 30, 600) : 75),
+        };
+        Console.WriteLine($"[bild] {playerName} sieht den Bildschirm über OBS ({Env("GTASTREAM_OBS_SOURCE") ?? "aktuelle Szene"}), {visionModel}");
+    }
     player = new PlayerAgent(mod, game, brain, new OverlayPlayerOutput(overlay, playerName), TimeProvider.System)
     {
+        Scene = scene,
         Name = playerName,
         Interval = TimeSpan.FromSeconds(int.TryParse(Env("GTASTREAM_PLAYER_EVERY"), out var every) ? Math.Clamp(every, 10, 300) : 30),
     };
@@ -113,10 +127,12 @@ var statusLoop = Task.Run(async () =>
 });
 
 var modLoop = mod?.RunForever(stop.Token) ?? Task.CompletedTask;
+var sceneLoop = scene?.RunForever(stop.Token) ?? Task.CompletedTask;
 var playerLoop = player?.RunForever(stop.Token) ?? Task.CompletedTask;
 await ebs.RunForever(stop.Token);
 await statusLoop;
 await modLoop;
 await playerLoop;
+await sceneLoop;
 await app.StopAsync();
 return 0;

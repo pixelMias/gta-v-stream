@@ -69,7 +69,9 @@ dotnet run --project studio/GtaStream.Studio     # verbindet sich von selbst, so
 
 Der KI-Spieler (Standardname Viktor) fährt, wählt Ziele und kommentiert jeden Eingriff mit seiner Stimme. Greift
 man selbst zu Lenkrad oder Gas, übernimmt der Mensch (Overlay: „Mensch am Steuer“), nach 90 s ohne Eingabe wieder die
-KI. F9 wechselt von Hand, F10 ist die Regie-Pause. Log des Mods: `GtaStream.log` im Spielordner. Details:
+KI. F9 wechselt von Hand, F10 ist die Regie-Pause. Viktor sieht zusätzlich etwa einmal pro Minute den Bildschirm:
+in OBS den WebSocket-Server einschalten und `GTASTREAM_OBS_PASSWORD` sowie `GTASTREAM_OBS_SOURCE` (Name der
+GTA-Aufnahme) in `.env` eintragen. Log des Mods: `GtaStream.log` im Spielordner. Details:
 [docs/mod-protokoll.md](docs/mod-protokoll.md).
 
 ## Testserver einrichten

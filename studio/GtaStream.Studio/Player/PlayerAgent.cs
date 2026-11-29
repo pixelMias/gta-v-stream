@@ -16,6 +16,8 @@ public sealed class PlayerAgent
     public TimeSpan MinGap { get; init; } = TimeSpan.FromSeconds(8);
     public TimeSpan SpeechGap { get; init; } = TimeSpan.FromSeconds(20);
     public TimeSpan QuietSpeechGap { get; init; } = TimeSpan.FromSeconds(60);
+    /// <summary>Optional: what is on screen, one sentence from a screenshot. Refreshed before urgent decisions.</summary>
+    public Vision.SceneWatcher? Scene { get; init; }
 
     private readonly ModConnection _mod;
     private readonly IGameAdapter _game;
@@ -78,9 +80,12 @@ public sealed class PlayerAgent
         var due = now - _lastDecision >= (quiet ? QuietInterval : Interval);
         if (_urgent is null && !due) return;
 
+        var urgent = _urgent is not null;
         var trigger = _urgent ?? "Zeit für eine neue Entscheidung.";
         _urgent = null;
         _lastDecision = now;
+        // A big moment: look at the screen first (at most a few seconds), so the comment fits the picture.
+        if (urgent && Scene is not null) await Scene.Refresh(ct, TimeSpan.FromSeconds(6));
         await Decide(trigger, state, quiet, ct);
     }
 
@@ -104,7 +109,7 @@ public sealed class PlayerAgent
         string? running;
         lock (_recent) running = _task?.Label;
         var context = new PlayerContext(Name, state.Mode, PlayerLimits.StateLine(_mod.State), _recent.ToList(), trigger, _goal,
-            running, _highlights.ToList(), hello.Commands, hello.Places, wantSpeech, state.InVehicle, state.WantedLevel);
+            running, _highlights.ToList(), hello.Commands, hello.Places, wantSpeech, state.InVehicle, state.WantedLevel, Scene?.Line());
 
         var raw = await _brain.Decide(context, ct);
         Decisions++;

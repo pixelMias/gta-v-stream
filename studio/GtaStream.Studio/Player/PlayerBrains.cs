@@ -34,7 +34,9 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
         - command: cmd und die passenden Felder, sonst leere Strings und seconds 0
         Regeln: Deutsch, keine Beleidigungen, keine Links, keine Emojis, keine Markennamen von Rockstar.
         Erfinde nichts, was nicht in der Lage oder den Ereignissen steht. Wiederhole dich nicht.
-        Du siehst das Bild nicht, nur die Lage als Text. Wetter nur erwähnen, wenn du draußen bist, und nicht ständig.
+        Die Lage kommt als Text aus dem Spiel und ist verlässlich. Manchmal gibt es dazu einen Satz, was auf dem
+        Bildschirm zu sehen ist (ein paar Sekunden alt): Nutze ihn für lebendige Kommentare, aber die Lage geht vor.
+        Wetter nur erwähnen, wenn du draußen bist, und nicht ständig.
         """;
 
     private static Dictionary<string, JsonElement> Schema(IEnumerable<string> commands, IEnumerable<string> places)
@@ -79,6 +81,7 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
             Modus: {c.Mode}{(c.Mode == "copilot" ? " (ein Mensch steuert, gib command none)" : "")}
             Dein Ziel bisher: {c.Goal ?? "noch keins"}
             Lage: {c.StateLine}
+            {c.Scene ?? "Bild: keins"}
             Letzte Ereignisse: {(c.RecentEvents.Count == 0 ? "keine" : string.Join(" ", c.RecentEvents))}
             Anlass dieser Entscheidung: {c.Trigger}
             Sprachzeile verlangt: {(c.WantSpeech ? "ja" : "nein, say leer lassen")}

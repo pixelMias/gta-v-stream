@@ -68,6 +68,12 @@ kommentiert er nur. Zwischen den Entscheidungen hält der Mod die Figur in Beweg
 
 Overlay-Nachricht dazu: `player` mit `name`, `goal`, `thought` (Panel unten links).
 
+**Bildschirm:** `Vision/SceneWatcher.cs` holt alle 75 s (`GTASTREAM_VISION_EVERY`) und vor jeder dringenden
+Entscheidung einen Screenshot der Spielquelle aus OBS (obs-websocket 5, `GTASTREAM_OBS_SOURCE`, sonst die aktuelle
+Szene), höchstens alle 20 s, nie in Zwischensequenzen, Pause oder Ladebildschirm. Claude (`GTASTREAM_VISION_MODEL`)
+macht daraus einen Satz (höchstens 160 Zeichen, Wortfilter), der 2 min lang in Viktors Lage steht. Gesteuert wird
+weiter nur über die Daten des Mods; ohne OBS oder API-Key kommentiert Viktor ohne Bild.
+
 ```
 GTASTREAM_EBS=wss://2-29-164-176.sslip.io/api/v1/studio GTASTREAM_STUDIO_TOKEN=<admin-token> dotnet run --project studio/GtaStream.Studio
 ```
