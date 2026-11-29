@@ -1158,8 +1158,15 @@ void Game::detectEvents() {
     s.cutscene = nat::IS_CUTSCENE_PLAYING() != 0 || nat::IS_CUTSCENE_ACTIVE() != 0;
     s.mission = nat::GET_MISSION_FLAG() != 0;
     s.wanted = nat::GET_PLAYER_WANTED_LEVEL(player);
-    // "Mission failed" screen: the game runs its replay controller script while it offers the restart.
-    s.failed = nat::GET_NUMBER_OF_THREADS_RUNNING_THE_SCRIPT_WITH_THIS_HASH(joaat("replay_controller")) > 0;
+    // "Mission failed": the mission flag drops and the screen goes black for the fail message (a passed mission
+    // shows its banner over the running game). Checked for 6 s after the mission ends.
+    uint64_t nowFail = nowMs();
+    if (prev_.valid && prev_.mission && !s.mission) missionEndedAt_ = nowFail;
+    s.failed = prev_.failed;
+    if (!s.mission && missionEndedAt_ && nowFail - missionEndedAt_ < 6000 && nat::IS_SCREEN_FADED_OUT()) s.failed = true;
+    if (!s.mission && missionEndedAt_ && nowFail - missionEndedAt_ >= 2000 && nowFail - missionEndedAt_ < 2500)
+        logLine(std::string("Missionsende, Bildschirm schwarz: ") + (nat::IS_SCREEN_FADED_OUT() ? "ja" : "nein"));
+    if (s.mission || (missionEndedAt_ && nowFail - missionEndedAt_ > 60000 && !nat::IS_SCREEN_FADED_OUT())) s.failed = false;
     s.model = nat::GET_ENTITY_MODEL(ped);
     int maxHealth = std::max(1, nat::GET_ENTITY_MAX_HEALTH(ped) - 100);
     s.lowHealth = !s.dead && (nat::GET_ENTITY_HEALTH(ped) - 100) < 0.3f * maxHealth;

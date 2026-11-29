@@ -118,6 +118,7 @@ private:
     std::string cutsceneKey_;
     uint64_t cutsceneSince_ = 0;
     bool cutsceneSkipRequested_ = false, cutsceneSkipped_ = false;
+    uint64_t missionEndedAt_ = 0;
     uint64_t defaultIssued_ = 0, slowSince_ = 0, stallSince_ = 0;
     int objectiveTick_ = 0;
     uint64_t lastState_ = 0, lastSecond_ = 0, lastEmp_ = 0, lastAttacked_ = 0;
