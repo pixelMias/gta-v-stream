@@ -36,7 +36,7 @@ public sealed class OverlayHub(ITts tts) : IShowOutput
 
     public Task Say(string text) => Say(text, Speaker.Showrunner);
 
-    /// <summary>One spoken line with subtitle. The AI player will use Speaker.Player once its commentary exists.</summary>
+    /// <summary>One spoken line with subtitle, by the showrunner or the AI player.</summary>
     public async Task Say(string text, Speaker speaker)
     {
         Console.WriteLine($"[stimme/{(speaker == Speaker.Player ? "spieler" : "showrunnerin")}] {text}");
@@ -58,6 +58,13 @@ public sealed class OverlayHub(ITts tts) : IShowOutput
             Console.WriteLine($"[stimme] keine Audioausgabe: {e.Message}");
         }
         await Broadcast(new { type = "say", text, audio = url, speaker = speaker == Speaker.Player ? "player" : "showrunner" });
+    }
+
+    /// <summary>The AI player's goal and thought for the overlay panel; Name labels its subtitles.</summary>
+    public Task PlayerMind(string name, string? goal, string? thought)
+    {
+        if (thought is not null) Console.WriteLine($"[gedanke] {thought}");
+        return Broadcast(new { type = "player", name, goal, thought });
     }
 
     public Speech? Audio(string id) => _audio.GetValueOrDefault(id);

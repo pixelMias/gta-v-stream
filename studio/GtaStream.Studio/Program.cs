@@ -1,11 +1,14 @@
 using Anthropic;
 using GtaStream.Studio;
 using GtaStream.Studio.Director;
+using GtaStream.Studio.Game;
 using GtaStream.Studio.Overlay;
+using GtaStream.Studio.Player;
 using GtaStream.Studio.Voice;
 
 // Studio host on the streaming PC: connects to the EBS, the showrunner decides when interventions run, the overlay
-// for OBS shows banners and plays the voice. The game side is still a fake. Settings: .env (see .env_example).
+// for OBS shows banners and plays the voices. The game is GTA V with GtaStream.asi (GTASTREAM_GAME=gtav, the default)
+// or a stand-in (fake), the AI player decides with Claude. Settings: .env (see .env_example).
 //   dotnet run --project studio/GtaStream.Studio
 var envFile = EnvFile.Load();
 Console.WriteLine(envFile is null ? "[start] keine .env gefunden, nur Umgebungsvariablen" : $"[start] Einstellungen aus {envFile}");
@@ -45,7 +48,33 @@ ITts tts = premium is null && local is null ? new NoTts() : new HybridTts(premiu
 Console.WriteLine($"[stimme] ElevenLabs {(premium is null ? "aus" : $"{from}–{to} Uhr")}, Piper {(local is null ? "aus" : "an")}");
 
 var overlay = new OverlayHub(tts);
-var game = new FakeAdapter();
+IGameAdapter game;
+ModConnection? mod = null;
+PlayerAgent? player = null;
+if ((Env("GTASTREAM_GAME") ?? "gtav") == "fake")
+{
+    game = new FakeAdapter();
+    Console.WriteLine("[spiel] GTASTREAM_GAME=fake: kein echtes Spiel, kein KI-Spieler");
+}
+else
+{
+    mod = new ModConnection(new Uri(Env("GTASTREAM_MOD_URL") ?? "ws://127.0.0.1:7777/agent"));
+    game = new GtaAdapter(mod, GtaAdapter.QuietHours(Env("GTASTREAM_QUIET_HOURS"), TimeProvider.System));
+    var playerName = Env("GTASTREAM_PLAYER_NAME") ?? "Karl";
+    IPlayerBrain brain = new RulePlayerBrain();
+    if (Env("ANTHROPIC_API_KEY") is not null)
+    {
+        var playerModel = Env("GTASTREAM_PLAYER_MODEL") ?? "claude-haiku-5-5";
+        brain = new FallbackPlayerBrain(new ClaudePlayerBrain(new AnthropicClient(), playerModel), brain, TimeSpan.FromSeconds(8));
+        Console.WriteLine($"[spieler] {playerName} entscheidet mit {playerModel}, Regeln als Ersatz");
+    }
+    else Console.WriteLine($"[spieler] Kein ANTHROPIC_API_KEY: {playerName} folgt einfachen Regeln");
+    player = new PlayerAgent(mod, game, brain, new OverlayPlayerOutput(overlay, playerName), TimeProvider.System)
+    {
+        Name = playerName,
+        Interval = TimeSpan.FromSeconds(int.TryParse(Env("GTASTREAM_PLAYER_EVERY"), out var every) ? Math.Clamp(every, 10, 300) : 30),
+    };
+}
 var director = new Showrunner(game, narrator, overlay, TimeProvider.System);
 var ebs = new EbsConnection(url, token, game, director);
 
@@ -82,7 +111,11 @@ var statusLoop = Task.Run(async () =>
     }
 });
 
+var modLoop = mod?.RunForever(stop.Token) ?? Task.CompletedTask;
+var playerLoop = player?.RunForever(stop.Token) ?? Task.CompletedTask;
 await ebs.RunForever(stop.Token);
 await statusLoop;
+await modLoop;
+await playerLoop;
 await app.StopAsync();
 return 0;

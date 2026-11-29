@@ -31,12 +31,7 @@ public sealed class EbsConnection(Uri url, string token, IGameAdapter game, Show
                 _socket = socket;
                 backoff = TimeSpan.FromSeconds(1);
                 Console.WriteLine($"[ebs] verbunden mit {url}");
-                await Send(new JsonObject
-                {
-                    ["type"] = "hello",
-                    ["game"] = game.Game,
-                    ["capabilities"] = new JsonArray(game.Capabilities.Select(c => (JsonNode)c).ToArray()),
-                }, stop);
+                await SendHello(stop);
 
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(stop);
                 director.ReportResult = (id, ok, reason) =>
@@ -64,11 +59,30 @@ public sealed class EbsConnection(Uri url, string token, IGameAdapter game, Show
         }
     }
 
+    private HashSet<string> _announced = [];
+
+    /// <summary>hello with what the game can do right now; sent again whenever that changes (game started, mod updated).</summary>
+    private async Task SendHello(CancellationToken ct)
+    {
+        _announced = game.Capabilities.ToHashSet();
+        await Send(new JsonObject
+        {
+            ["type"] = "hello",
+            ["game"] = game.Game,
+            ["capabilities"] = new JsonArray(_announced.Order().Select(c => (JsonNode)c).ToArray()),
+        }, ct);
+    }
+
     private async Task StateLoop(CancellationToken ct)
     {
         var n = 0;
         while (!ct.IsCancellationRequested)
         {
+            if (!_announced.SetEquals(game.Capabilities))
+            {
+                Console.WriteLine($"[ebs] Spiel kann jetzt {game.Capabilities.Count} Eingriffe, melde das dem EBS");
+                await SendHello(ct);
+            }
             // The director ticks twice a second; the state goes to the EBS every 2 s.
             await director.Tick(ct);
             if (n++ % 4 != 0) { await Task.Delay(TimeSpan.FromMilliseconds(500), ct); continue; }
@@ -79,6 +93,7 @@ public sealed class EbsConnection(Uri url, string token, IGameAdapter game, Show
                 ["state"] = new JsonObject
                 {
                     ["inVehicle"] = s.InVehicle, ["wanted"] = s.WantedLevel, ["cutscene"] = s.Cutscene, ["paused"] = s.Paused, ["mode"] = s.Mode,
+                    ["connected"] = s.Connected,
                 },
             }, ct);
             await Task.Delay(TimeSpan.FromMilliseconds(500), ct);

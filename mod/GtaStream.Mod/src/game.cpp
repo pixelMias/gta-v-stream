@@ -821,9 +821,9 @@ void Game::cleanupSpawns(bool all) {
     for (size_t i = spawns_.size(); i-- > 0;) {
         Spawn& s = spawns_[i];
         bool exists = nat::DOES_ENTITY_EXIST(s.handle);
-        bool far = exists && dist2d(nat::GET_ENTITY_COORDS(s.handle, FALSE), pos.x, pos.y) > 400.f;
+        bool tooFar = exists && dist2d(nat::GET_ENTITY_COORDS(s.handle, FALSE), pos.x, pos.y) > 400.f;
         bool dead = exists && !s.vehicle && nat::IS_ENTITY_DEAD(s.handle, FALSE);
-        if (!all && exists && now < s.expires && !far && !dead) continue;
+        if (!all && exists && now < s.expires && !tooFar && !dead) continue;
         if (s.blip && nat::DOES_BLIP_EXIST(s.blip)) nat::REMOVE_BLIP(&s.blip);
         if (exists) {
             int h = s.handle;

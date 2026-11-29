@@ -39,7 +39,16 @@
     border-radius: 12px; background: rgba(0,0,0,.72); font-size: 34px; text-align: center; opacity: 0; transition: opacity .3s; }
   #say.on { opacity: 1; }
   #say::before { content: "Showrunnerin: "; color: var(--surreal); }
-  #say.player::before { content: "KI-Spieler: "; color: var(--ok); }
+  #say.player::before { content: attr(data-name) ": "; color: var(--ok); }
+
+  /* The AI player's goal and thought bubble, bottom left. Hidden until the first decision. */
+  #mind { position: absolute; left: 40px; bottom: 200px; width: 520px; padding: 16px 20px; border-radius: 14px; background: var(--panel);
+    border-left: 8px solid var(--ok); opacity: 0; transition: opacity .4s; }
+  #mind.on { opacity: 1; }
+  #mind .goal { font-size: 22px; color: var(--ok); letter-spacing: .03em; }
+  #mind .goal::before { content: "Ziel: "; color: var(--muted); }
+  #mind .thought { margin-top: 6px; font-size: 26px; font-weight: 500; font-style: italic; }
+  #mind .thought:empty { display: none; }
 </style>
 </head>
 <body>
@@ -50,7 +59,8 @@
   <div class="row"><span id="phase">–</span><span id="tension">0</span></div>
 </div>
 <div id="banners"></div>
-<div id="say"></div>
+<div id="mind"><div class="goal" id="goal"></div><div class="thought" id="thought"></div></div>
+<div id="say" data-name="KI-Spieler"></div>
 <script>
   if (location.search.includes('debug')) document.body.classList.add('debug');
   const $ = (id) => document.getElementById(id);
@@ -92,6 +102,13 @@
     } else setTimeout(done, Math.min(8000, 2500 + s.text.length * 45));
   }
 
+  function mind(m) {
+    if (m.name) $('say').dataset.name = m.name;
+    $('goal').textContent = m.goal || '…';
+    if (m.thought) $('thought').textContent = m.thought;
+    $('mind').classList.add('on');
+  }
+
   function status(s) {
     const [label, cls] = !s.ebsConnected ? ['Signal verloren', 'lost'] : (MODES[s.mode] || MODES.autopilot);
     $('mode').textContent = label;
@@ -112,6 +129,7 @@
       if (m.type === 'banner') banner(m.text, m.category);
       else if (m.type === 'say') say(m.text, m.audio, m.speaker);
       else if (m.type === 'status') status(m.status);
+      else if (m.type === 'player') mind(m);
     };
     ws.onclose = () => { $('mode').textContent = 'Studio getrennt'; $('mode').className = 'mono lost'; setTimeout(connect, wait = Math.min(wait * 2, 5000)); };
   }
