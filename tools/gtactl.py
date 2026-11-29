@@ -78,6 +78,36 @@ def window_geometry():
     return None
 
 
+def screen_colours():
+    """Share of near-black, red and yellow pixels in the GTA window (scaled to 160x100)."""
+    geo = window_geometry()
+    if not geo:
+        return 0, 0, 0
+    x, y, w, h = geo
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "x11grab", "-video_size", f"{w}x{h}", "-i", f":0+{x},{y}",
+                          "-frames:v", "1", "-vf", "scale=160:100", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         capture_output=True).stdout
+    total = 160 * 100
+    if len(raw) < total * 3:
+        return 0, 0, 0
+    dark = red = yellow = 0
+    for i in range(0, len(raw), 3):
+        r, g, b = raw[i], raw[i + 1], raw[i + 2]
+        if r < 25 and g < 25 and b < 25:
+            dark += 1
+        elif r > 120 and g < 60 and b < 60:
+            red += 1
+        elif r > 180 and g > 140 and b < 80:
+            yellow += 1
+    return dark / total, red / total, yellow / total
+
+
+def savescreen():
+    """True for the yellow "achtung" question whether to overwrite the autosave slot (black with yellow title)."""
+    dark, _, yellow = screen_colours()
+    return dark > 0.75 and yellow > 0.004
+
+
 def failscreen():
     """True if GTA shows "Mission fehlgeschlagen": almost all black, with a band of red letters in the middle."""
     geo = window_geometry()
@@ -205,6 +235,10 @@ if __name__ == "__main__":
         sys.exit(0 if hit else 1)
     elif cmd == "story":
         story()
+    elif cmd == "savescreen":
+        hit = savescreen()
+        print("Speicherfrage" if hit else "keine Speicherfrage")
+        sys.exit(0 if hit else 1)
     elif cmd == "dismiss":
         dismiss_error_dialog(5)
     elif cmd == "running":

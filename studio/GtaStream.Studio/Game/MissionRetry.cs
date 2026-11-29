@@ -21,6 +21,13 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
             // the screen check alone decides, unless the last known mode says a human or the director is in charge.
             var mode = (string?)mod.LastState?["mode"];
             if (mode is "copilot" or "pause") { hits = 0; continue; }
+            // The question whether to overwrite the autosave slot: Matthias said yes is always right.
+            if (await Run("savescreen") == 0)
+            {
+                Console.WriteLine("[spiel] Speicherfrage: Ja");
+                await Run("key Return");
+                continue;
+            }
             hits = await Run("failscreen") == 0 ? hits + 1 : 0;
             if (hits < 2) continue;
             hits = 0;
