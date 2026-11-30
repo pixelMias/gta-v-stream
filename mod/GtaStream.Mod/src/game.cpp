@@ -860,6 +860,26 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     }
     missionLogged_ = false;
     bool inVehicle = veh != 0;
+    Vector3 me = nat::GET_ENTITY_COORDS(ped, TRUE);
+    // Companion (Lamar) close by but not yet in our car: wait for him instead of driving off (Matthias 30.11.:
+    // Viktor drove away, ran back, drove away again). At most 25 s, then go anyway.
+    if (inVehicle && followPerson_ && nat::DOES_ENTITY_EXIST(followPerson_) && !nat::IS_ENTITY_DEAD(followPerson_, FALSE) &&
+        !(nat::IS_PED_IN_ANY_VEHICLE(followPerson_, FALSE) && nat::GET_VEHICLE_PED_IS_IN(followPerson_, FALSE) == veh) &&
+        dist2d(nat::GET_ENTITY_COORDS(followPerson_, TRUE), me.x, me.y) < 30.f) {
+        uint64_t now = nowMs();
+        if (!companionWaitSince_) {
+            companionWaitSince_ = now;
+            nat::TASK_VEHICLE_TEMP_ACTION(ped, veh, 6, 25000);   // hold the brake while he gets in
+            defaultActive_ = false;
+            logLine("Wartet, bis der Begleiter eingestiegen ist");
+        }
+        if (now - companionWaitSince_ < 25000) return true;
+    } else {
+        companionWaitSince_ = 0;
+    }
+    float personDist = o.kind == "person" ? dist2d(me, o.x, o.y) : 0.f;
+    bool walkingAway = personDist > 20.f && personDist > personLastDist_ + 1.f;
+    personLastDist_ = personDist;
     bool moved = std::fabs(o.x - defaultX_) + std::fabs(o.y - defaultY_) > (o.kind == "marker" ? 15.f : 6.f);
     // In a car after a crash: standing for 3 s re-issues the task, whatever the objective.
     bool stalled = false;
@@ -918,7 +938,9 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         defaultActive_ = true; defaultInVehicle_ = false; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
         return true;
     } else if (o.kind == "person" && o.entity && !nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE) &&
-               dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), o.x, o.y) < (inVehicle ? 60.f : 1e9f)) {
+               dist2d(me, o.x, o.y) < (inVehicle ? 60.f : 1e9f) &&
+               // ...but only if he walks away from us; one coming towards the car wants to get in
+               (!inVehicle || walkingAway)) {
         // Someone to follow who walks (Lamar over the fence in "Rückführung", Matthias 30.11.): out of the car,
         // and on foot right behind them; the engine's follow task climbs fences where the person climbs.
         if (inVehicle) {

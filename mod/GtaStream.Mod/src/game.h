@@ -121,6 +121,8 @@ private:
     std::string defaultKind_;
     uint64_t lastBlipDump_ = 0, objectiveSeen_ = 0;
     int defaultEntity_ = 0, followPerson_ = 0;
+    uint64_t companionWaitSince_ = 0;
+    float personLastDist_ = 0;
     // Cutscenes already seen (GtaStream.seen.txt): the second time the AI skips them, the first time viewers watch.
     std::vector<std::string> seenCutscenes_;
     bool seenLoaded_ = false;
