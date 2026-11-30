@@ -249,7 +249,7 @@ void Game::sendState() {
     f.set("missionFailed", prev_.failed);
     f.set("help", nat::IS_HELP_MESSAGE_BEING_DISPLAYED() != 0);   // tutorial/help box top left; the studio host reads it
     // Phone on screen without a call running: someone is calling (the AI never opens the phone itself).
-    f.set("phoneRinging", nat::CAN_PHONE_BE_SEEN_ON_SCREEN() != 0 && nat::IS_MOBILE_PHONE_CALL_ONGOING() == 0);
+    f.set("phoneRinging", nat::IS_PED_RINGTONE_PLAYING(nat::PLAYER_PED_ID()) != 0 && nat::IS_MOBILE_PHONE_CALL_ONGOING() == 0);
     b.set("flags", f);
     b.set("mode", mode_);
 
@@ -1474,13 +1474,15 @@ void Game::cutsceneSkipper() {
 /// Incoming call while the AI plays: press the phone's select button from inside the game (X11 key presses do not
 /// reach in-game controls, journal 30.11.). Pressed for 6 frames, released for 6, at most 4 times per ringing.
 void Game::answerPhone() {
-    bool ringing = mode_ == "autopilot" && nat::CAN_PHONE_BE_SEEN_ON_SCREEN() && !nat::IS_MOBILE_PHONE_CALL_ONGOING();
+    // Only a real ringtone counts: "phone on screen" was also true for text messages and our own presses then
+    // opened the contacts and dialled the airship rental (10:00).
+    bool ringing = mode_ == "autopilot" && nat::IS_PED_RINGTONE_PLAYING(nat::PLAYER_PED_ID()) && !nat::IS_MOBILE_PHONE_CALL_ONGOING();
     if (!ringing) { phoneFrames_ = 0; phonePresses_ = 0; return; }
     if (phonePresses_ >= 6) return;
     // 30-frame cycles: pressed for 15, released for 15. Alternating INPUT_PHONE (27, arrow up: "take the call" on
     // PC) and INPUT_CELLPHONE_SELECT (176), since a short 176 tap alone did not answer (09:53).
     int phase = phoneFrames_++ % 30;
-    int action = (phonePresses_ % 2 == 0) ? 27 : 176;
+    int action = (phonePresses_ % 2 == 0) ? 176 : 27;
     if (phase < 15) {
         nat::SET_CONTROL_VALUE_NEXT_FRAME(0, action, 1.f);
         nat::SET_CONTROL_VALUE_NEXT_FRAME(2, action, 1.f);

@@ -5,6 +5,7 @@
 namespace nat {
 // AUDIO
 inline void SET_PED_IS_DRUNK(Ped ped_, BOOL toggle_) { return shv::invoke<void>(0x95D2D383D5396B8AULL, ped_, toggle_); }
+inline BOOL IS_PED_RINGTONE_PLAYING(Ped ped_) { return shv::invoke<BOOL>(0x1E8E5E20937E3137ULL, ped_); }
 inline BOOL IS_MOBILE_PHONE_CALL_ONGOING() { return shv::invoke<BOOL>(0x7497D2CE2C30D24CULL); }
 // CAMERA
 inline BOOL IS_SCREEN_FADED_OUT() { return shv::invoke<BOOL>(0xB16FCE9DDC7BA182ULL); }
