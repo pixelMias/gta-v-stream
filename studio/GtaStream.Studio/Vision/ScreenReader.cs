@@ -1,0 +1,97 @@
+using System.Diagnostics;
+using Anthropic;
+using Anthropic.Models.Messages;
+using GtaStream.Studio.Game;
+
+namespace GtaStream.Studio.Vision;
+
+/// <summary>
+/// Reads the texts the game shows but scripts cannot read back: the tutorial/help box top left (whenever the mod
+/// reports one) and the mission title bottom right (right after a mission starts). Each new text is handed to the
+/// AI player as a mod event ("help_text", "mission_title"), as if the game had said it.
+/// </summary>
+public sealed class ScreenReader(AnthropicClient client, string model, ModConnection mod, string helper)
+{
+    private string _lastHelp = "";
+    private DateTimeOffset _titleUntil = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastHelpRead = DateTimeOffset.MinValue;
+
+    public void Attach() => mod.Event += e =>
+    {
+        // The title fades in after the mission starts and stays a few seconds.
+        if (e.Name == "mission_started") _titleUntil = DateTimeOffset.UtcNow.AddSeconds(12);
+    };
+
+    public async Task RunForever(CancellationToken stop)
+    {
+        var tries = 0;
+        while (!stop.IsCancellationRequested)
+        {
+            try { await Task.Delay(TimeSpan.FromSeconds(2), stop); } catch (OperationCanceledException) { return; }
+            try
+            {
+                var now = DateTimeOffset.UtcNow;
+                if (now < _titleUntil && tries++ % 2 == 0)
+                {
+                    var title = await Read(0.50, 0.84, 0.50, 0.16,
+                        "Unten rechts steht vielleicht ein Missionstitel in großer Schrift (z. B. \"Franklin und Lamar\"). " +
+                        "Antworte nur mit dem Titel, ohne Straßen- oder Ortsnamen. Ist keiner zu sehen: leer.", stop);
+                    if (title is { Length: > 2 })
+                    {
+                        _titleUntil = DateTimeOffset.MinValue;
+                        Console.WriteLine($"[bildtext] Mission: {title}");
+                        mod.Raise(new ModEvent("mission_title", new() { ["name"] = title }, now));
+                    }
+                }
+                if ((bool?)mod.State?["flags"]?["help"] == true && now - _lastHelpRead > TimeSpan.FromSeconds(4))
+                {
+                    _lastHelpRead = now;
+                    var help = await Read(0.0, 0.0, 0.45, 0.30,
+                        "Oben links ist ein Hilfe-Kasten aus GTA V. Schreib seinen Text exakt ab; Tastensymbole als " +
+                        "[Taste] in eckigen Klammern. Ist kein Kasten zu sehen: leer.", stop);
+                    if (help is { Length: > 3 } && help != _lastHelp)
+                    {
+                        _lastHelp = help;
+                        Console.WriteLine($"[bildtext] Hinweis: {help}");
+                        mod.Raise(new ModEvent("help_text", new() { ["text"] = help }, now));
+                    }
+                }
+            }
+            catch (Exception e) when (e is not OperationCanceledException) { Console.WriteLine($"[bildtext] {e.GetType().Name}: {e.Message}"); }
+        }
+    }
+
+    private async Task<string?> Read(double x, double y, double w, double h, string prompt, CancellationToken ct)
+    {
+        var file = Path.Combine(Path.GetTempPath(), "gtastream-text.jpg");
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        using (var p = Process.Start(new ProcessStartInfo("python3",
+                   $"-I {helper} crop {x.ToString(inv)} {y.ToString(inv)} {w.ToString(inv)} {h.ToString(inv)} {file}")
+                   { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false })!)
+        {
+            await p.WaitForExitAsync(ct).WaitAsync(TimeSpan.FromSeconds(10), ct);
+            if (p.ExitCode != 0) return null;
+        }
+        var response = await client.Messages.Create(new MessageCreateParams
+        {
+            Model = model,
+            MaxTokens = 1024,
+            OutputConfig = new OutputConfig { Effort = Effort.Low },
+            Messages =
+            [
+                new UserMessageParam
+                {
+                    Content = new List<ContentBlockParam>
+                    {
+                        new ImageBlockParam { Source = new Base64ImageSource { Data = Convert.ToBase64String(await File.ReadAllBytesAsync(file, ct)), MediaType = MediaType.ImageJpeg } },
+                        new TextBlockParam { Text = prompt },
+                    },
+                },
+            ],
+        }, ct);
+        if (response.StopReason != "end_turn") return null;
+        var text = string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(t => t.Text)).Trim().Trim('"');
+        if (text.Length > 300) text = text[..300];
+        return text is "" or "leer" or "Leer" ? null : text;
+    }
+}

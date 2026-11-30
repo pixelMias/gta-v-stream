@@ -18,6 +18,9 @@ public sealed class PlayerAgent
     public TimeSpan QuietSpeechGap { get; init; } = TimeSpan.FromSeconds(60);
     /// <summary>Optional: what is on screen, one sentence from a screenshot. Refreshed before urgent decisions.</summary>
     public Vision.SceneWatcher? Scene { get; init; }
+    /// <summary>Optional: cheat sheets for story missions, chosen by the title read from the screen.</summary>
+    public MissionNotes? Notes { get; init; }
+    private string? _missionNotes;
 
     private readonly ModConnection _mod;
     private readonly IGameAdapter _game;
@@ -71,6 +74,12 @@ public sealed class PlayerAgent
         var now = _time.GetUtcNow();
         while (_events.TryDequeue(out var e))
         {
+            if (e.Name == "mission_title" && Notes?.Find((string?)e.Data["name"] ?? "") is { } found)
+            {
+                _missionNotes = found;
+                Console.WriteLine($"[spieler] Spickzettel für {(string?)e.Data["name"]} geladen");
+            }
+            if (e.Name == "mission_ended") _missionNotes = null;
             var line = PlayerLimits.Describe(e.Name, e.Data);
             if (line is null) continue;
             Remember(line, e.Name);
@@ -125,7 +134,7 @@ public sealed class PlayerAgent
         string? running;
         lock (_recent) running = _task?.Label;
         var context = new PlayerContext(Name, state.Mode, PlayerLimits.StateLine(_mod.State), _recent.ToList(), trigger, _goal,
-            running, _highlights.ToList(), hello.Commands, Places(hello), wantSpeech, state.InVehicle, state.WantedLevel, Scene?.Line());
+            running, _highlights.ToList(), hello.Commands, Places(hello), wantSpeech, state.InVehicle, state.WantedLevel, Scene?.Line(), _missionNotes);
 
         var raw = await _brain.Decide(context, ct);
         Decisions++;

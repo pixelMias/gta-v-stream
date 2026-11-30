@@ -133,6 +133,18 @@ def subtitle_crop(path):
     return True
 
 
+def crop(fx, fy, fw, fh, path):
+    """JPEG of a part of the GTA window, given as fractions of its size (0..1)."""
+    geo = window_geometry()
+    if not geo:
+        return False
+    x, y, w, h = geo
+    cx, cy, cw, ch = x + int(w * fx), y + int(h * fy), max(16, int(w * fw)), max(16, int(h * fh))
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size", f"{cw}x{ch}",
+                        "-i", f":0+{cx},{cy}", "-frames:v", "1", path])
+    return r.returncode == 0
+
+
 def savescreen():
     """True for the yellow "achtung" question whether to overwrite the autosave slot (black with yellow title)."""
     dark, _, yellow = screen_colours()
@@ -266,6 +278,9 @@ if __name__ == "__main__":
         sys.exit(0 if hit else 1)
     elif cmd == "story":
         story()
+    elif cmd == "crop":
+        ok = crop(float(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5]), sys.argv[6])
+        sys.exit(0 if ok else 1)
     elif cmd == "subtitle":
         sys.exit(0 if subtitle_crop(sys.argv[2] if len(sys.argv) > 2 else "/tmp/gta-subtitle.jpg") else 1)
     elif cmd == "savescreen":

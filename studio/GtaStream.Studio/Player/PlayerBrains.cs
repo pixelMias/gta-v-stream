@@ -51,6 +51,8 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
         Die Lage kommt als Text aus dem Spiel und ist verlässlich. Manchmal gibt es dazu einen Satz, was auf dem
         Bildschirm zu sehen ist (ein paar Sekunden alt): Nutze ihn, aber die Lage geht vor.
         Wetter nur erwähnen, wenn du draußen bist, und nicht ständig.
+        Hinweise im Spiel (Tutorial-Texte) und der Spickzettel zur Mission sagen dir, was das Spiel gerade will:
+        richte Ziele und Kommentare danach aus.
         """;
 
     private static Dictionary<string, JsonElement> Schema(IEnumerable<string> commands, IEnumerable<string> places)
@@ -97,6 +99,7 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
             Dein Ziel bisher: {c.Goal ?? "noch keins"}
             Lage: {c.StateLine}
             {c.Scene ?? "Bild: keins"}
+            {(c.MissionNotes is null ? "" : "Spickzettel zur Mission: " + c.MissionNotes)}
             Letzte Ereignisse: {(c.RecentEvents.Count == 0 ? "keine" : string.Join(" ", c.RecentEvents))}
             Anlass dieser Entscheidung: {c.Trigger}
             Sprachzeile verlangt: {(c.WantSpeech ? "ja" : "nein, say leer lassen")}

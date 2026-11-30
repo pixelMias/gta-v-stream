@@ -62,6 +62,7 @@ SceneWatcher? scene = null;
 MissionRetry? retry = null;
 IncidentLog? incidents = null;
 SubtitleLog? dialogues = null;
+ScreenReader? screenText = null;
 if ((Env("GTASTREAM_GAME") ?? "gtav") == "fake")
 {
     game = new FakeAdapter();
@@ -100,6 +101,7 @@ else
     player = new PlayerAgent(mod, game, brain, new OverlayPlayerOutput(overlay, playerName), TimeProvider.System)
     {
         Scene = scene,
+        Notes = MissionNotes.Load(Env("GTASTREAM_MISSIONS") ?? "studio/GtaStream.Studio/Player/missions.json"),
         Name = playerName,
         Interval = TimeSpan.FromSeconds(int.TryParse(Env("GTASTREAM_PLAYER_EVERY"), out var every) ? Math.Clamp(every, 10, 300) : 30),
     };
@@ -109,6 +111,13 @@ else
         dialogues = new SubtitleLog(new AnthropicClient(), Env("GTASTREAM_VISION_MODEL") ?? "claude-haiku-5-5", mod,
             Path.GetFullPath("tools/gtactl.py"), Env("GTASTREAM_DIALOGUE_FILE") ?? "dialogues.jsonl");
         Console.WriteLine("[dialog] Untertitel der Figuren werden nach dialogues.jsonl mitgeschrieben");
+    }
+    // Tutorial hints and mission titles from the screen (Vision/ScreenReader.cs).
+    if (Env("ANTHROPIC_API_KEY") is not null && File.Exists("tools/gtactl.py"))
+    {
+        screenText = new ScreenReader(new AnthropicClient(), Env("GTASTREAM_VISION_MODEL") ?? "claude-haiku-5-5", mod, Path.GetFullPath("tools/gtactl.py"));
+        screenText.Attach();
+        Console.WriteLine($"[bildtext] Hinweise und Missionstitel werden vom Bild gelesen, Spickzettel: {player.Notes?.Count ?? 0} Missionen");
     }
     incidents = new IncidentLog(mod, game, Env("GTASTREAM_INCIDENTS") ?? "incidents.jsonl", TimeProvider.System) { Player = player };
     incidents.Attach();
@@ -154,6 +163,7 @@ var sceneLoop = scene?.RunForever(stop.Token) ?? Task.CompletedTask;
 var retryLoop = retry?.RunForever(stop.Token) ?? Task.CompletedTask;
 var incidentLoop = incidents?.RunForever(stop.Token) ?? Task.CompletedTask;
 var dialogueLoop = dialogues?.RunForever(stop.Token) ?? Task.CompletedTask;
+var screenLoop = screenText?.RunForever(stop.Token) ?? Task.CompletedTask;
 var playerLoop = player?.RunForever(stop.Token) ?? Task.CompletedTask;
 await ebs.RunForever(stop.Token);
 await statusLoop;
@@ -163,5 +173,6 @@ await sceneLoop;
 await retryLoop;
 await incidentLoop;
 await dialogueLoop;
+await screenLoop;
 await app.StopAsync();
 return 0;
