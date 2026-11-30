@@ -618,7 +618,8 @@ void Game::defend() {
     defendUntil_ = nowMs() + 20000;
     // Journal (night 29.11.): 7 deaths on foot, fist-fighting after jacking a car. Hurt: run instead of fighting.
     int maxHealth = std::max(1, nat::GET_ENTITY_MAX_HEALTH(ped) - 100);
-    if (nat::GET_ENTITY_HEALTH(ped) - 100 < maxHealth / 2) {
+    // Journal 30.11.: still 2 deaths an hour in fist fights at the beach; below 70 % he runs.
+    if (nat::GET_ENTITY_HEALTH(ped) - 100 < maxHealth * 7 / 10) {
         nat::TASK_SMART_FLEE_PED(ped, attacker, 150.f, 20000, FALSE, TRUE);
         defaultActive_ = false;
         logLine("Angegriffen und verletzt: läuft weg");
