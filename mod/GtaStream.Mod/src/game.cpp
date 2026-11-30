@@ -721,6 +721,9 @@ void Game::defend() {
         if (d < best) { best = d; attacker = peds[i]; }
     }
     if (!attacker || (attacker == defendAgainst_ && nowMs() < defendUntil_)) return;
+    // Already fighting: a new nearest gunman must not restart the combat task (23:2x: re-issued every 2 s, which
+    // pulled him out of cover each time; 36 deaths in an hour).
+    if (mission && defendAgainst_ && nowMs() < defendUntil_ && nat::IS_PED_IN_COMBAT(ped, 0)) return;
     if (mission) {
         // A story shoot-out is the objective itself: no running away. Without a gun, the objective marker usually
         // is the pistol on the floor ("Nimm die Waffe"), so the mission default walks there first.
@@ -771,6 +774,10 @@ void Game::defend() {
         nat::SET_CURRENT_PED_WEAPON(ped, bestWeapon, TRUE);
         nat::SET_PED_COMBAT_ATTRIBUTES(ped, 0, TRUE);    // use cover
         nat::SET_PED_COMBAT_ATTRIBUTES(ped, 46, TRUE);   // always fight
+        nat::SET_PED_COMBAT_ABILITY(ped, 2);             // professional
+        nat::SET_PED_COMBAT_MOVEMENT(ped, 1);            // defensive: hold cover instead of charging
+        nat::SET_PED_COMBAT_RANGE(ped, 1);               // medium range
+        nat::SET_PED_ACCURACY(ped, 75);
         nat::TASK_COMBAT_HATED_TARGETS_AROUND_PED(ped, 60.f, 0);
         defaultActive_ = false;
         logLine("Schießerei in der Mission: Deckung, zielen, schießen");
