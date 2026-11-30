@@ -425,6 +425,9 @@ std::string Game::startTask(const std::string& id, const json::Value& body) {
     } else if (t.cmd == "wander" || t.cmd == "flee") {
         if (!t.timeoutMs) t.timeoutMs = t.cmd == "flee" ? 60000 : 120000;
     } else if (t.cmd == "fight") {
+        // Journal 30.11.: the AI ordered "fight" while badly hurt and died; below 70 % health the mod refuses.
+        int maxHealth = std::max(1, nat::GET_ENTITY_MAX_HEALTH(ped) - 100);
+        if (nat::GET_ENTITY_HEALTH(ped) - 100 < maxHealth * 7 / 10) return "too_hurt";
         if (!t.timeoutMs) t.timeoutMs = 30000;
     } else if (t.cmd == "idle") {
         t.timeoutMs = static_cast<uint64_t>(std::clamp(body["seconds"].asNumber(10), 2.0, 60.0) * 1000);

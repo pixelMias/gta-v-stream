@@ -9,10 +9,9 @@ struct Place {
     float x, y, z;
 };
 
+// Pier and beach were dropped on 30.11.: most deaths of the first night happened there (fights on foot).
 inline const Place kPlaces[] = {
     {"flughafen", "Flughafen Los Santos", -1034.6f, -2733.6f, 13.8f},
-    {"pier", "Del Perro Pier", -1850.1f, -1231.7f, 13.0f},
-    {"strand", "Strand von Vespucci", -1385.0f, -1390.0f, 4.5f},
     {"grove_street", "Grove Street", 105.0f, -1940.0f, 20.8f},
     {"legion_square", "Legion Square (Innenstadt)", 195.0f, -935.0f, 30.7f},
     {"maze_bank", "Maze Bank Tower", -66.0f, -802.0f, 44.2f},
