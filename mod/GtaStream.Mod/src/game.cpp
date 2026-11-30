@@ -572,7 +572,8 @@ void Game::taskProgress() {
         return;
     }
     if (!task_.stillSince) { task_.stillSince = now; return; }
-    if (now - task_.stillSince < 15000) return;
+    // In a car 25 s: lights and traffic jams often hold it 15 s (journal 30.11.: many "stuck" in normal traffic).
+    if (now - task_.stillSince < (veh ? 25000u : 15000u)) return;
     task_.stillSince = now;
     task_.stuckCount++;
     json::Value d = json::Value::object();
