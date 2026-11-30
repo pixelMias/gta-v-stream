@@ -720,7 +720,7 @@ void Game::findObjective() {
             if (e && !nat::DOES_ENTITY_EXIST(e)) e = 0;
             if (e && (e == ped || e == own)) continue;
             if (e && own && nat::IS_ENTITY_A_PED(e) && nat::IS_PED_IN_ANY_VEHICLE(e, FALSE) && nat::GET_VEHICLE_PED_IS_IN(e, FALSE) == own) continue;
-            if (dump && d < 3000.f && seenCount < 40) {
+            if (dump && d < (mission ? 3000.f : 9000.f) && seenCount < 60 && (mission || (sprite != 71 && sprite != 72 && sprite != 110 && sprite != 135 && sprite != 225))) {
                 seen += " [s" + std::to_string(sprite) + " c" + std::to_string(colour) + (route ? " route" : "") +
                         " t" + std::to_string(type) + " " + std::to_string(static_cast<int>(d)) + "m]";
                 seenCount++;
