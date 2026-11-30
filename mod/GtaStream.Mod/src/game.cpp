@@ -702,7 +702,9 @@ void Game::findObjective() {
     Vehicle own = currentVehicle(ped);
     Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
     bool mission = nat::GET_MISSION_FLAG() != 0;
-    bool dump = mission && nowMs() - lastBlipDump_ > 30000;
+    // In missions every 30 s when no objective is found; in free roam every 5 min, to learn the story-mission
+    // start blips (letters for the characters) that Viktor should drive to next.
+    bool dump = mission ? nowMs() - lastBlipDump_ > 30000 : nowMs() - lastBlipDump_ > 300000;
     std::string seen;
     int seenCount = 0;
     for (int sprite = 0; sprite < 900; sprite++) {
@@ -718,7 +720,7 @@ void Game::findObjective() {
             if (e && !nat::DOES_ENTITY_EXIST(e)) e = 0;
             if (e && (e == ped || e == own)) continue;
             if (e && own && nat::IS_ENTITY_A_PED(e) && nat::IS_PED_IN_ANY_VEHICLE(e, FALSE) && nat::GET_VEHICLE_PED_IS_IN(e, FALSE) == own) continue;
-            if (dump && d < 3000.f && seenCount < 25) {
+            if (dump && d < 3000.f && seenCount < 40) {
                 seen += " [s" + std::to_string(sprite) + " c" + std::to_string(colour) + (route ? " route" : "") +
                         " t" + std::to_string(type) + " " + std::to_string(static_cast<int>(d)) + "m]";
                 seenCount++;
@@ -803,9 +805,9 @@ void Game::findObjective() {
             best.kind = "person";
         }
     }
-    if (dump && !best.valid) {
+    if (dump && (!best.valid || !mission)) {
         lastBlipDump_ = nowMs();
-        logLine("Mission, kein Ziel erkannt. Blips in 3 km:" + (seen.empty() ? std::string(" keine") : seen));
+        logLine(std::string(mission ? "Mission, kein Ziel erkannt" : "Freies Spiel") + ". Blips in 3 km:" + (seen.empty() ? std::string(" keine") : seen));
     }
     objective_ = best;
 }
