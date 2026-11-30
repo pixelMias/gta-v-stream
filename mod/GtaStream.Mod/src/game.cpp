@@ -711,7 +711,10 @@ void Game::defend() {
     float best = mission ? 60.f : 25.f;
     for (int i = 0; i < n; i++) {
         if (peds[i] == ped || peds[i] == buddy || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE)) continue;
-        if (!nat::IS_PED_IN_COMBAT(peds[i], ped) && !(mission && buddy && nat::IS_PED_IN_COMBAT(peds[i], buddy))) continue;
+        // Enemies in a mission carry a red blip on the map right away (Matthias 30.11.), even before they shoot.
+        Blip b = mission ? nat::GET_BLIP_FROM_ENTITY(peds[i]) : 0;
+        bool redBlip = b && nat::DOES_BLIP_EXIST(b) && nat::GET_BLIP_COLOUR(b) == 1;
+        if (!redBlip && !nat::IS_PED_IN_COMBAT(peds[i], ped) && !(mission && buddy && nat::IS_PED_IN_COMBAT(peds[i], buddy))) continue;
         int type = nat::GET_PED_TYPE(peds[i]);
         if (type == 6 || type == 27 || type == 29) continue;   // cop, SWAT, army: fighting them only ends in death
         float d = dist2d(nat::GET_ENTITY_COORDS(peds[i], TRUE), pos.x, pos.y);
