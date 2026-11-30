@@ -352,6 +352,21 @@ void Game::command(const std::string& id, const json::Value& body) {
         result(id, "done");
         return;
     }
+    // The objective line at the bottom ("Warte auf Lamar.", "Steig aus.") as read by the studio: a short-lived hint
+    // the mission default follows, because scripts cannot read that text.
+    if (cmd == "mission.hint") {
+        std::string action = body["action"].asString();
+        if (action != "wait" && action != "exit") { ack(id, false, "bad_action"); return; }
+        if (!nat::GET_MISSION_FLAG()) { ack(id, false, "no_mission"); return; }
+        ack(id, true);
+        double secs = body["seconds"].isNumber() ? body["seconds"].asNumber() : 20.0;
+        hint_ = action;
+        hintUntil_ = nowMs() + (uint64_t)(std::min(std::max(secs, 3.0), 45.0) * 1000);
+        hintDone_ = false;
+        logLine("Hinweis aus der Zielzeile: " + action);
+        result(id, "done");
+        return;
+    }
     if (cmd == "mode.set") {
         std::string mode = body["mode"].asString();
         if (mode != "autopilot" && mode != "copilot" && mode != "pause") { ack(id, false, "bad_mode"); return; }
@@ -883,6 +898,29 @@ void Game::findObjective() {
 /// In a story mission: follow the objective like a player would. Returns false if there is none (dialogue, cutscene).
 bool Game::missionDefault(Ped ped, Vehicle veh) {
     const Objective& o = objective_;
+    if (!hint_.empty()) {
+        uint64_t now = nowMs();
+        if (now >= hintUntil_) { hint_.clear(); defaultActive_ = false; }
+        else if (hint_ == "wait") {   // "Warte auf Lamar": stand still, brake in a car
+            if (!hintDone_) {
+                if (veh) nat::TASK_VEHICLE_TEMP_ACTION(ped, veh, 6, (int)(hintUntil_ - now));
+                else nat::CLEAR_PED_TASKS(ped);
+                hintDone_ = true;
+                defaultActive_ = false;
+            }
+            return true;
+        } else if (hint_ == "exit") {   // "Steig aus": once, when slow enough, then the objective takes over on foot
+            if (veh && !hintDone_ && nat::GET_ENTITY_SPEED(veh) < 4.f) {
+                nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
+                hintDone_ = true;
+                defaultActive_ = false;
+                holdDefaultUntil_ = now + 3000;
+                return true;
+            }
+            if (!veh) { hint_.clear(); defaultActive_ = false; }
+            else if (hintDone_) return true;   // climbing out
+        }
+    }
     if (!o.valid) {
         if (!missionLogged_) { logLine("Story-Mission ohne Ziel auf der Karte: Figur wartet"); missionLogged_ = true; }
         return false;
@@ -941,6 +979,23 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             logLine("Steckt fest: setzt zurück");
             return true;
         }
+    }
+    // On foot at a marker that does not go away: the trigger wants us somewhere slightly different (in front of a
+    // garage door instead of beside it: "Durchsuche die Garagen", Matthias 30.11.). Step around the marker, 1.8 m
+    // out in a new direction every 4 s, until the objective moves on.
+    if (!inVehicle && o.kind == "marker" && !moved && dist2d(me, o.x, o.y) < 3.5f) {
+        uint64_t now = nowMs();
+        if (!markerNearSince_) markerNearSince_ = now;
+        if (now - markerNearSince_ > 5000 && now - probeAt_ > 4000) {
+            probeAt_ = now;
+            float a = (float)(probeIdx_++ % 6) * 1.0472f;   // 60° steps
+            nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, o.x + 1.8f * std::cos(a), o.y + 1.8f * std::sin(a), o.z, 1.f, -1, 0.3f, 0, 40000.f);
+            if (probeIdx_ == 1) logLine("Am Marker passiert nichts: tastet sich drumherum");
+        }
+        if (now - markerNearSince_ > 5000) return true;
+    } else if (inVehicle || o.kind != "marker" || moved || dist2d(me, o.x, o.y) > 6.f) {
+        markerNearSince_ = 0;
+        probeIdx_ = 0;
     }
     bool following = inVehicle && o.entity && o.kind != "marker";
     if (defaultActive_ && defaultInVehicle_ == inVehicle && defaultKind_ == o.kind && !moved && !stalled && !following) return true;

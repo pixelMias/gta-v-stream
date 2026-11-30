@@ -10,14 +10,19 @@ namespace GtaStream.Studio.Vision;
 /// <summary>
 /// Collects what the game's characters say, as material for how Viktor should talk: every 2 s the subtitle strip of
 /// the GTA window is checked (tools/gtactl.py subtitle), a new subtitle is read by Claude from a small crop, and each
-/// line lands in dialogues.jsonl with speaker colour and where it was said. Never touches the game itself.
+/// line lands in dialogues.jsonl with speaker colour and where it was said. Mission instructions in the same strip
+/// (white, "Warte auf Lamar.") become an "objective_text" event and, for waiting/getting out, a hint to the mod.
 /// </summary>
 public sealed class SubtitleLog(AnthropicClient client, string model, ModConnection mod, string helper, string path)
 {
     private const string Prompt = """
-        Das ist der Untertitel-Streifen aus GTA V (deutsch). Schreib den Untertitel exakt ab und nenne die Farbe des
-        Sprechernamens bzw. Textes, falls farbig. Antworte als JSON. Ist kein Dialog-Untertitel zu sehen (nur Hinweise,
-        Menüs, Tastenbelegungen), setz text auf einen leeren String.
+        Das ist der Untertitel-Streifen unten in GTA V (deutsch). Dort steht entweder ein Dialog-Untertitel (eine Figur
+        spricht, oft mit farbigem Namen/Text) oder eine Missionsanweisung (weiß, kurze Aufforderung wie "Warte auf
+        Lamar.", "Steig in den Wagen.", "Folge Lamar.", "Kehr zu Lamar zurück.", "Fahr zum Autohaus.", farbige Orte/Personen).
+        Schreib den Text exakt ab. kind: "dialog", "ziel" oder "keiner" (nichts davon, nur Menüs/Tasten).
+        action nur bei "ziel": was der Spieler jetzt tun soll: warten, aussteigen, einsteigen, folgen, hinfahren,
+        zurueck, verfolgen, abhaengen (Polizei), kaempfen, andere. Bei "dialog"/"keiner": andere.
+        colour: Farbe des Sprechernamens bzw. Textes beim Dialog.
         """;
 
     private static readonly Dictionary<string, JsonElement> Schema = new()
@@ -25,10 +30,12 @@ public sealed class SubtitleLog(AnthropicClient client, string model, ModConnect
         ["type"] = JsonSerializer.SerializeToElement("object"),
         ["properties"] = JsonSerializer.SerializeToElement(new
         {
+            kind = new { type = "string", @enum = new[] { "dialog", "ziel", "keiner" } },
             text = new { type = "string" },
             colour = new { type = "string", @enum = new[] { "weiss", "gruen", "blau", "orange", "andere" } },
+            action = new { type = "string", @enum = new[] { "warten", "aussteigen", "einsteigen", "folgen", "hinfahren", "zurueck", "verfolgen", "abhaengen", "kaempfen", "andere" } },
         }),
-        ["required"] = JsonSerializer.SerializeToElement(new[] { "text", "colour" }),
+        ["required"] = JsonSerializer.SerializeToElement(new[] { "kind", "text", "colour", "action" }),
         ["additionalProperties"] = JsonSerializer.SerializeToElement(false),
     };
 
@@ -44,8 +51,13 @@ public sealed class SubtitleLog(AnthropicClient client, string model, ModConnect
             {
                 if (!mod.IsConnected || !await NewSubtitle(crop)) continue;
                 var line = await Read(await File.ReadAllBytesAsync(crop, stop), stop);
-                if (line is null || line.Value.Text.Length < 2 || line.Value.Text == _last) continue;
+                if (line is null || line.Value.Kind == "keiner" || line.Value.Text.Length < 2 || line.Value.Text == _last) continue;
                 _last = line.Value.Text;
+                if (line.Value.Kind == "ziel")
+                {
+                    await Objective(line.Value.Text, line.Value.Action, stop);
+                    continue;
+                }
                 var who = line.Value.Colour switch
                 {
                     "gruen" => "Franklin", "blau" => "Michael", "orange" => "Trevor", _ => "andere Figur",
@@ -67,6 +79,21 @@ public sealed class SubtitleLog(AnthropicClient client, string model, ModConnect
         }
     }
 
+    /// <summary>
+    /// A mission instruction: goes to Viktor as an event, and "warten"/"aussteigen" also straight to the mod as a
+    /// short hint (the mod cannot read this line itself; Matthias 30.11.: Viktor drove off while it said "Warte auf Lamar").
+    /// </summary>
+    private async Task Objective(string text, string action, CancellationToken ct)
+    {
+        Console.WriteLine($"[ziel] {text} ({action})");
+        mod.Raise(new ModEvent("objective_text", new() { ["text"] = text, ["action"] = action }, DateTimeOffset.UtcNow));
+        var hint = action switch { "warten" => "wait", "aussteigen" => "exit", _ => null };
+        if (hint is null || (string?)mod.State?["mode"] != "autopilot") return;
+        var outcome = await mod.Command("mission.hint", new JsonObject { ["action"] = hint, ["seconds"] = hint == "wait" ? 20 : 10 },
+            TimeSpan.FromSeconds(3), null, ct);
+        if (!outcome.Accepted) Console.WriteLine($"[ziel] Hinweis abgelehnt: {outcome.Reason}");
+    }
+
     private async Task<bool> NewSubtitle(string crop)
     {
         using var p = Process.Start(new ProcessStartInfo("python3", $"-I {helper} subtitle {crop}")
@@ -75,7 +102,7 @@ public sealed class SubtitleLog(AnthropicClient client, string model, ModConnect
         return p.ExitCode == 0;
     }
 
-    private async Task<(string Text, string Colour)?> Read(byte[] jpeg, CancellationToken ct)
+    private async Task<(string Kind, string Text, string Colour, string Action)?> Read(byte[] jpeg, CancellationToken ct)
     {
         var response = await client.Messages.Create(new MessageCreateParams
         {
@@ -98,6 +125,8 @@ public sealed class SubtitleLog(AnthropicClient client, string model, ModConnect
         if (response.StopReason != "end_turn") return null;
         var json = string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(t => t.Text));
         using var doc = JsonDocument.Parse(json);
-        return (doc.RootElement.GetProperty("text").GetString()?.Trim() ?? "", doc.RootElement.GetProperty("colour").GetString() ?? "andere");
+        var r = doc.RootElement;
+        return (r.GetProperty("kind").GetString() ?? "keiner", r.GetProperty("text").GetString()?.Trim() ?? "",
+            r.GetProperty("colour").GetString() ?? "andere", r.GetProperty("action").GetString() ?? "andere");
     }
 }
