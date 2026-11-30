@@ -893,6 +893,19 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
 
 /// Without a command the figure never stands still: it drives on or strolls around (concept, section 4a).
 void Game::defaultBehavior() {
+    // Journal 30.11.: 30 minutes sitting in a wrecked car ("vehicle_destroyed" on every command). Get out of it.
+    if (mode_ == "autopilot" && unsafeReason().empty()) {
+        Ped me = nat::PLAYER_PED_ID();
+        Vehicle wreck = currentVehicle(me);
+        if (wreck && (nat::IS_ENTITY_DEAD(wreck, FALSE) || !nat::IS_VEHICLE_DRIVEABLE(wreck, FALSE)) && nowMs() - lastWreckExit_ > 10000) {
+            lastWreckExit_ = nowMs();
+            if (task_.active) endTask("failed", "vehicle_destroyed");
+            nat::TASK_LEAVE_VEHICLE(me, wreck, 0);
+            defaultActive_ = false;
+            logLine("Auto kaputt: steigt aus");
+            return;
+        }
+    }
     if (mode_ != "autopilot" || task_.active || nowMs() < holdDefaultUntil_) return;
     if (defendAgainst_ && nowMs() < defendUntil_ && nat::DOES_ENTITY_EXIST(defendAgainst_) &&
         !nat::IS_PED_DEAD_OR_DYING(defendAgainst_, TRUE)) return;   // still fighting back
