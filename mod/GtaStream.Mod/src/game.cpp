@@ -740,6 +740,9 @@ void Game::defend() {
                 if (d < bestP && std::fabs(p.z - pos.z) < 4.f) { bestP = d; target = p; found = true; }
             }
             if (found) {
+                // Crouched behind cover the figure ignored the walk task (30.11.): clear first.
+                if (dist2d(pos, lastPickupX_, lastPickupY_) < 0.5f) nat::CLEAR_PED_TASKS(ped);
+                lastPickupX_ = pos.x; lastPickupY_ = pos.y;
                 nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, target.x, target.y, target.z, 3.f, -1, 0.3f, 0, 40000.f);
                 holdDefaultUntil_ = now + 4500;
                 defaultActive_ = false;

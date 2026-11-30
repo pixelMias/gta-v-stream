@@ -141,7 +141,7 @@ private:
     int probeIdx_ = 0;
     bool noControlLogged_ = false;
     uint64_t unarmedLogged_ = 0, lastDefendScan_ = 0, watchSince_ = 0, lastControlFix_ = 0;
-    float watchX_ = 0, watchY_ = 0;
+    float watchX_ = 0, watchY_ = 0, lastPickupX_ = 0, lastPickupY_ = 0;
     bool hintDone_ = false;
     void fleeFromPolice(Ped ped, Vehicle veh);
     int defendAgainst_ = 0;
