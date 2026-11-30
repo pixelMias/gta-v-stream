@@ -29,8 +29,8 @@
     "steps": [
       "Mit Lamar zum Vespucci Beach fahren (eigenes Auto oder eines vor dem Autohaus).",
       "Lamar zu Fuß folgen, über den Zaun, durch die Gasse.",
-      "Garagen durchsuchen (größte Garage zuerst geht am schnellsten).",
-      "Pistole aufheben (falls keine Waffe) und alle Vagos (rot) erschießen.",
+      "Garagen durchsuchen: die erste öffnen und hineingehen, dann die Garage auf der anderen Seite öffnen und hineingehen.",
+      "Dann tauchen bewaffnete Vagos auf und schießen auf Viktor und Lamar: Pistole vom Boden aufheben, in Deckung gehen, zielen und alle erschießen.",
       "Biker vom Motorrad schießen bzw. verfolgen, dann aufs Motorrad steigen.",
       "Mit dem Motorrad zur Waschanlage in Strawberry fahren."
     ],
@@ -38,7 +38,8 @@
       "In der Gasse keinen Lärm machen, Tor nicht rammen, nicht vor der Schießerei schießen.",
       "Lamar nicht zurücklassen; bei 'Kehr zu Lamar zurück' sofort umdrehen.",
       "Biker nicht entkommen lassen; Motorrad nicht zerstören oder stehen lassen.",
-      "Beim Schusswechsel in Deckung bleiben, Gegner mit Schrotflinte zuerst."
+      "Beim Schusswechsel in Deckung bleiben, Gegner mit Schrotflinte zuerst.",
+      "Die Steuerung nicht unterbrechen, während Franklin ein Tor anhebt (sonst hängt das Spiel)."
     ],
     "source": "https://gta.fandom.com/wiki/Repossession"
   },

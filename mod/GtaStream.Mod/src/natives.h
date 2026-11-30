@@ -194,6 +194,9 @@ inline BOOL IS_VEHICLE_DRIVEABLE(Vehicle vehicle_, BOOL isOnFireCheck_) { return
 inline BOOL IS_VEHICLE_STOPPED_AT_TRAFFIC_LIGHTS(Vehicle vehicle_) { return shv::invoke<BOOL>(0x2959F696AE390A99ULL, vehicle_); }
 // WEAPON
 inline void GIVE_WEAPON_TO_PED(Ped ped_, Hash weaponHash_, int ammoCount_, BOOL isHidden_, BOOL bForceInHand_) { return shv::invoke<void>(0xBF0FD6E56C964FCBULL, ped_, weaponHash_, ammoCount_, isHidden_, bForceInHand_); }
+inline BOOL IS_PED_ARMED(Ped ped_, int typeFlags_) { return shv::invoke<BOOL>(0x475768A975D5AD17ULL, ped_, typeFlags_); }
+inline void SET_CURRENT_PED_WEAPON(Ped ped_, Hash weaponHash_, BOOL bForceInHand_) { return shv::invoke<void>(0xADF692B254977C0CULL, ped_, weaponHash_, bForceInHand_); }
+inline Hash GET_BEST_PED_WEAPON(Ped ped_, BOOL bIgnoreAmmoCheck_) { return shv::invoke<Hash>(0x8483E98E8B888AE2ULL, ped_, bIgnoreAmmoCheck_); }
 // ZONE
 inline const char* GET_NAME_OF_ZONE(float x_, float y_, float z_) { return shv::invoke<const char*>(0xCD90657D4C30E1CAULL, x_, y_, z_); }
 }  // namespace nat

@@ -701,19 +701,41 @@ void Game::defend() {
     if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
     // In a car the answer is driving away, not climbing out to fight (journal: 12 deaths that way).
     if (nat::IS_PED_IN_ANY_VEHICLE(ped, FALSE)) return;
+    bool mission = nat::GET_MISSION_FLAG() != 0;
+    Ped buddy = (followPerson_ && nat::DOES_ENTITY_EXIST(followPerson_)) ? followPerson_ : 0;
     static int peds[256];
     int n = shv::api().worldGetAllPeds(peds, 256);
     Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
     Ped attacker = 0;
-    float best = 25.f;
+    // Mission shoot-outs happen at range, and the gangsters may shoot at Lamar first (Rückführung, Matthias 30.11.).
+    float best = mission ? 60.f : 25.f;
     for (int i = 0; i < n; i++) {
-        if (peds[i] == ped || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE) || !nat::IS_PED_IN_COMBAT(peds[i], ped)) continue;
+        if (peds[i] == ped || peds[i] == buddy || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE)) continue;
+        if (!nat::IS_PED_IN_COMBAT(peds[i], ped) && !(mission && buddy && nat::IS_PED_IN_COMBAT(peds[i], buddy))) continue;
         int type = nat::GET_PED_TYPE(peds[i]);
         if (type == 6 || type == 27 || type == 29) continue;   // cop, SWAT, army: fighting them only ends in death
         float d = dist2d(nat::GET_ENTITY_COORDS(peds[i], TRUE), pos.x, pos.y);
         if (d < best) { best = d; attacker = peds[i]; }
     }
     if (!attacker || (attacker == defendAgainst_ && nowMs() < defendUntil_)) return;
+    if (mission) {
+        // A story shoot-out is the objective itself: no running away. Without a gun, the objective marker usually
+        // is the pistol on the floor ("Nimm die Waffe"), so the mission default walks there first.
+        if (!nat::IS_PED_ARMED(ped, 6)) {
+            if (nowMs() - unarmedLogged_ > 30000) { logLine("Schießerei ohne Waffe: holt sich erst eine"); unarmedLogged_ = nowMs(); }
+            return;   // the mission default keeps walking to the objective (the gun)
+        }
+        defendAgainst_ = attacker;
+        defendUntil_ = nowMs() + 30000;
+        nat::SET_CURRENT_PED_WEAPON(ped, nat::GET_BEST_PED_WEAPON(ped, FALSE), TRUE);
+        nat::SET_PED_COMBAT_ATTRIBUTES(ped, 0, TRUE);    // use cover
+        nat::SET_PED_COMBAT_ATTRIBUTES(ped, 46, TRUE);   // always fight
+        nat::TASK_COMBAT_HATED_TARGETS_AROUND_PED(ped, 60.f, 0);
+        defaultActive_ = false;
+        logLine("Schießerei in der Mission: Deckung, zielen, schießen");
+        event("defending");
+        return;
+    }
     defendAgainst_ = attacker;
     defendUntil_ = nowMs() + 20000;
     // Journal (night 29.11.): 7 deaths on foot, fist-fighting after jacking a car. Hurt: run instead of fighting.

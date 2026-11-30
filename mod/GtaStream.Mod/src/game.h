@@ -140,6 +140,7 @@ private:
     uint64_t hintUntil_ = 0, markerNearSince_ = 0, probeAt_ = 0;
     int probeIdx_ = 0;
     bool noControlLogged_ = false;
+    uint64_t unarmedLogged_ = 0;
     bool hintDone_ = false;
     void fleeFromPolice(Ped ped, Vehicle veh);
     int defendAgainst_ = 0;
