@@ -8,7 +8,11 @@
 inline void logLine(const std::string& text) {
     static std::mutex m;
     std::lock_guard<std::mutex> lock(m);
+#ifdef GTASTREAM_CORE
+    static FILE* f = std::fopen("GtaStream.log", "a");   // the loader started the file; the core appends
+#else
     static FILE* f = std::fopen("GtaStream.log", "w");
+#endif
     if (!f) return;
     std::time_t t = std::time(nullptr);
     char stamp[32];

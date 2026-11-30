@@ -15,6 +15,8 @@ public:
     explicit Game(Server& server) : server_(server) {}
     /// Called when Script Hook V (re)starts the script, e.g. after loading a save: forget all game handles.
     void reset();
+    /// Before the core DLL is unloaded: revert effects and remove what the mod spawned.
+    void shutdown();
     /// One frame.
     void tick();
 

@@ -1577,6 +1577,11 @@ void Game::answerPhone() {
     logLine("Anruf: Abnehmen gedrückt (Pfeil hoch, 172)");
 }
 
+void Game::shutdown() {
+    stopAllEffects("unload");
+    if (task_.active) endTask("cancelled", "reload");
+}
+
 void Game::reset() {
     task_ = Task{};
     effects_.clear();

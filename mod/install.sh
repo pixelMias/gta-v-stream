@@ -10,7 +10,7 @@ REPO="pixelMias/gta-v-stream"
 
 if [ ! -f "$GTA/GTA5.exe" ]; then echo "GTA5.exe nicht gefunden in: $GTA (GTA_DIR setzen)"; exit 1; fi
 if [ "${1:-}" = "--remove" ]; then
-  rm -v "$GTA/GtaStream.asi" "$GTA/GtaStream.log" 2>/dev/null || true
+  rm -v "$GTA/GtaStream.asi" "$GTA"/GtaStreamCore*.dll "$GTA/GtaStream.log" "$GTA/GtaStream.seen.txt" 2>/dev/null || true
   echo "GtaStream entfernt. ScriptHook V bleibt (Rückbau: ~/Dokumente/gta/scripthookv/uninstall.sh)."
   exit 0
 fi
@@ -27,7 +27,10 @@ else
   if [ -z "$RUN" ]; then echo "Kein erfolgreicher Mod-Build auf ${BRANCH:-main} gefunden."; exit 1; fi
   gh run download "$RUN" --repo "$REPO" -n GtaStream-asi -D "$TMP"
   SRC="$TMP/GtaStream.asi"
+  CORE="$TMP/GtaStreamCore.dll"
   echo "Build $RUN geladen"
 fi
-cp -v "$SRC" "$GTA/GtaStream.asi"
+# The core is swapped by the running loader within 2 s (no GTA restart). The loader itself only changes with a restart.
+if [ -n "${CORE:-}" ] && [ -f "$CORE" ]; then cp -v "$CORE" "$GTA/GtaStreamCore.dll"; fi
+if ! cmp -s "$SRC" "$GTA/GtaStream.asi"; then cp -v "$SRC" "$GTA/GtaStream.asi"; echo "Lader geändert: wirkt erst nach GTA-Neustart"; fi
 echo "Fertig. Spiel starten (Story-Modus); Log: $GTA/GtaStream.log"
