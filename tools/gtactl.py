@@ -151,6 +151,26 @@ def crop(fx, fy, fw, fh, path):
     return r.returncode == 0
 
 
+def _pixels(fx, fy, fw, fh):
+    geo = window_geometry()
+    if not geo:
+        return b""
+    x, y, w, h = geo
+    cx, cy, cw, ch = x + int(w * fx), y + int(h * fy), max(4, int(w * fw)), max(4, int(h * fh))
+    return subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "x11grab", "-video_size", f"{cw}x{ch}", "-i", f":0+{cx},{cy}",
+                           "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+
+
+def incoming_call():
+    """True while the phone shows an incoming call: green accept and red decline button bottom right (Matthias
+    30.11.: visible ~10 s, then ~15 s gone, Enter takes the call)."""
+    g = _pixels(0.88, 0.925, 0.04, 0.05)
+    r = _pixels(0.93, 0.925, 0.04, 0.05)
+    green = sum(1 for i in range(0, len(g) - 2, 3) if g[i + 1] > 150 and g[i] < 120 and g[i + 2] < 120)
+    red = sum(1 for i in range(0, len(r) - 2, 3) if r[i] > 150 and r[i + 1] < 90 and r[i + 2] < 90)
+    return green > 10 and red > 10
+
+
 def savescreen():
     """True for the yellow "achtung" question whether to overwrite the autosave slot (black with yellow title)."""
     dark, _, yellow = screen_colours()
@@ -306,6 +326,10 @@ if __name__ == "__main__":
         sys.exit(0 if hit else 1)
     elif cmd == "story":
         story()
+    elif cmd == "incomingcall":
+        hit = incoming_call()
+        print("Anruf" if hit else "kein Anruf")
+        sys.exit(0 if hit else 1)
     elif cmd == "crop":
         ok = crop(float(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5]), sys.argv[6])
         sys.exit(0 if ok else 1)

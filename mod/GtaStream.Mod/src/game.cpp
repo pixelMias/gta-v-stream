@@ -1526,7 +1526,7 @@ void Game::tick() {
     detectTakeover();
     effectFrame();
     cutsceneSkipper();
-    answerPhone();
+    // answerPhone() stays unused: injected controls did not take calls; the studio host presses Enter instead.
 
     if (now - lastState_ >= 500) {
         lastState_ = now;

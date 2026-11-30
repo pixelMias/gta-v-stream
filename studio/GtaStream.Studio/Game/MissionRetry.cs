@@ -33,7 +33,15 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
                 continue;
             }
             // Incoming call while the AI plays: answer it (Enter is the green button). Story calls start missions.
-            // Incoming calls are answered by the mod itself (SET_CONTROL_VALUE_NEXT_FRAME), not here.
+            // Incoming call: green and red button on the phone, Enter takes it (Matthias 30.11.; the in-game control
+            // injection of the mod did not work). Once per call, then 20 s quiet.
+            if (await Run("incomingcall") == 0)
+            {
+                Console.WriteLine("[spiel] Anruf: abnehmen (Enter)");
+                await Run("key Return");
+                try { await Task.Delay(TimeSpan.FromSeconds(20), stop); } catch (OperationCanceledException) { return; }
+                continue;
+            }
             // The question whether to overwrite the autosave slot: Matthias said yes is always right.
             if (await Run("savescreen") == 0)
             {
