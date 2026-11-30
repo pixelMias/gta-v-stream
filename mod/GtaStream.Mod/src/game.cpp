@@ -417,7 +417,8 @@ std::string Game::startTask(const std::string& id, const json::Value& body) {
         if (!t.timeoutMs) t.timeoutMs = 600000;
     } else if (t.cmd == "enter_vehicle") {
         if (veh) return "already_in_vehicle";
-        if (!t.timeoutMs) t.timeoutMs = 20000;
+        // Journal 30.11.: walking up to a car 60 m away took longer than 20 s. Sprint, and allow 40 s.
+        if (!t.timeoutMs) t.timeoutMs = 40000;
     } else if (t.cmd == "exit_vehicle") {
         if (!veh) return "not_in_vehicle";
         if (!t.timeoutMs) t.timeoutMs = 10000;
@@ -479,7 +480,7 @@ void Game::applyTask() {
             if (d < bestDist && std::fabs(vp.z - pos.z) < 5.f) { best = handles[i]; bestDist = d; }
         }
         if (!best) { endTask("failed", "no_vehicle_near"); return; }
-        nat::TASK_ENTER_VEHICLE(ped, best, 15000, -1, 2.f, 1, nullptr);
+        nat::TASK_ENTER_VEHICLE(ped, best, 35000, -1, 3.f, 1, nullptr);
     } else if (t.cmd == "exit_vehicle") {
         nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
     } else if (t.cmd == "wander") {
