@@ -743,7 +743,10 @@ void Game::defend() {
                 nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, target.x, target.y, target.z, 3.f, -1, 0.3f, 0, 40000.f);
                 holdDefaultUntil_ = now + 4500;
                 defaultActive_ = false;
-                logLine("Schießerei ohne Waffe: rennt zur Waffe am Boden (" + std::to_string((int)bestP) + " m)");
+                logLine("Schießerei ohne Waffe: rennt zur Waffe am Boden (" + std::to_string((int)bestP) + " m, Steuerung " +
+                        (nat::IS_PLAYER_CONTROL_ON(nat::PLAYER_ID()) ? "an" : "aus") + ", Ziel " + std::to_string((int)target.x) + "/" +
+                        std::to_string((int)target.y) + "/" + std::to_string((int)target.z) + ", ich " + std::to_string((int)pos.x) + "/" +
+                        std::to_string((int)pos.y) + "/" + std::to_string((int)pos.z) + ")");
             } else {
                 logLine("Schießerei ohne Waffe: keine Waffe in der Nähe, bleibt beim Ziel");
             }
