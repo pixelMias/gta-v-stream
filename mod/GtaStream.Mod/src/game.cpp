@@ -724,7 +724,10 @@ void Game::defend() {
     if (mission) {
         // A story shoot-out is the objective itself: no running away. Without a gun, the objective marker usually
         // is the pistol on the floor ("Nimm die Waffe"), so the mission default walks there first.
-        if (!nat::IS_PED_ARMED(ped, 6)) {
+        // IS_PED_ARMED only looks at the weapon in hand: after a control reset Franklin held his fists and ran for
+        // pickups although a pistol was in his pocket (22:2x). Ask for the best weapon he carries instead.
+        Hash bestWeapon = nat::GET_BEST_PED_WEAPON(ped, FALSE);
+        if (bestWeapon == 0xA2719263u /* WEAPON_UNARMED */ || bestWeapon == 0) {
             uint64_t now = nowMs();
             if (now - unarmedLogged_ < 4000) return;
             unarmedLogged_ = now;
@@ -737,11 +740,19 @@ void Game::defend() {
             for (int i = 0; i < np; i++) {
                 Vector3 p = nat::GET_ENTITY_COORDS(pickups[i], TRUE);
                 float d = dist2d(p, pos.x, pos.y);
-                if (d < bestP && std::fabs(p.z - pos.z) < 4.f) { bestP = d; target = p; found = true; }
+                bool skip = false;
+                for (auto& u : badPickups_) if (dist2d(p, u.first, u.second) < 1.f) skip = true;
+                if (!skip && d < bestP && std::fabs(p.z - pos.z) < 4.f) { bestP = d; target = p; found = true; }
             }
             if (found) {
-                // Crouched behind cover the figure ignored the walk task (30.11.): clear first.
-                if (dist2d(pos, lastPickupX_, lastPickupY_) < 0.5f) nat::CLEAR_PED_TASKS(ped);
+                // Crouched behind cover the figure ignored the walk task (30.11.): clear first. Still not one step
+                // closer after three tries: that pickup cannot be reached (behind a fence), forget it.
+                if (dist2d(pos, lastPickupX_, lastPickupY_) < 0.5f) {
+                    nat::CLEAR_PED_TASKS(ped);
+                    if (++pickupTries_ >= 3) { badPickups_.push_back({target.x, target.y}); pickupTries_ = 0; logLine("Waffe nicht erreichbar, nächste"); }
+                } else {
+                    pickupTries_ = 0;
+                }
                 lastPickupX_ = pos.x; lastPickupY_ = pos.y;
                 nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, target.x, target.y, target.z, 3.f, -1, 0.3f, 0, 40000.f);
                 holdDefaultUntil_ = now + 4500;
@@ -757,7 +768,7 @@ void Game::defend() {
         }
         defendAgainst_ = attacker;
         defendUntil_ = nowMs() + 30000;
-        nat::SET_CURRENT_PED_WEAPON(ped, nat::GET_BEST_PED_WEAPON(ped, FALSE), TRUE);
+        nat::SET_CURRENT_PED_WEAPON(ped, bestWeapon, TRUE);
         nat::SET_PED_COMBAT_ATTRIBUTES(ped, 0, TRUE);    // use cover
         nat::SET_PED_COMBAT_ATTRIBUTES(ped, 46, TRUE);   // always fight
         nat::TASK_COMBAT_HATED_TARGETS_AROUND_PED(ped, 60.f, 0);
@@ -1171,7 +1182,9 @@ void Game::defaultBehavior() {
         Ped me = nat::PLAYER_PED_ID();
         uint64_t now = nowMs();
         Vector3 p = nat::GET_ENTITY_COORDS(me, TRUE);
-        if (currentVehicle(me) || dist2d(p, watchX_, watchY_) > 1.f) { watchX_ = p.x; watchY_ = p.y; watchSince_ = now; }
+        // Holding a position in cover during a shoot-out is no hang.
+        bool fighting = (defendAgainst_ && now < defendUntil_) || nat::IS_PED_IN_COMBAT(me, 0);
+        if (fighting || currentVehicle(me) || dist2d(p, watchX_, watchY_) > 1.f) { watchX_ = p.x; watchY_ = p.y; watchSince_ = now; }
         else if (now - watchSince_ > 40000 && now - lastControlFix_ > 120000) {
             lastControlFix_ = now;
             watchSince_ = now;
@@ -1677,7 +1690,7 @@ void Game::detectEvents() {
             defaultActive_ = false;
         }
         if (s.cutscene != prev_.cutscene) event(s.cutscene ? "cutscene_started" : "cutscene_ended");
-        if (s.mission != prev_.mission) event(s.mission ? "mission_started" : "mission_ended");
+        if (s.mission != prev_.mission) { event(s.mission ? "mission_started" : "mission_ended"); badPickups_.clear(); }
         if (s.model != prev_.model) {
             json::Value d = json::Value::object();
             d.set("character", character(s.model));
