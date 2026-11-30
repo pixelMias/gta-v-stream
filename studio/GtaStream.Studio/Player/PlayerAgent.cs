@@ -106,8 +106,10 @@ public sealed class PlayerAgent
     /// <summary>The mod's places, plus the mission objective while the map shows one.</summary>
     private IReadOnlyList<(string Id, string Name)> Places(ModHello hello)
     {
-        if (_mod.State?["objective"] is not System.Text.Json.Nodes.JsonObject) return hello.Places;
-        var places = new List<(string Id, string Name)> { ("objective", "aktuelles Missionsziel auf der Karte") };
+        var places = new List<(string Id, string Name)>();
+        if (_mod.State?["objective"] is System.Text.Json.Nodes.JsonObject) places.Add(("objective", "aktuelles Missionsziel auf der Karte"));
+        if (_mod.State?["nextMission"] is System.Text.Json.Nodes.JsonObject) places.Add(("next_mission", "Start der nächsten Story-Mission"));
+        if (places.Count == 0) return hello.Places;
         places.AddRange(hello.Places);
         return places;
     }

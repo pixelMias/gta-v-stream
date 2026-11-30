@@ -114,6 +114,7 @@ private:
     std::vector<int> empVehicles_;
     Snapshot prev_;
     Objective objective_;
+    Objective nextMission_;   // free roam: start blip of the next story mission (character colours 42/43/44)
     float defaultX_ = 0, defaultY_ = 0;
     std::string defaultKind_;
     uint64_t lastBlipDump_ = 0, objectiveSeen_ = 0;

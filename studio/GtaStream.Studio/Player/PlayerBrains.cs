@@ -32,7 +32,8 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
         - wander: herumfahren oder herumlaufen, flee: fliehen (bei Polizei), fight: dich wehren,
           enter_vehicle: ins nächste Auto steigen, exit_vehicle: aussteigen, idle: kurz Pause (seconds), stop: anhalten
         - none: weitermachen wie bisher
-        Wähle selbst Ziele mit kleinen Geschichten ("Ich will zum Pier, Sonnenuntergang gucken").
+        Wähle selbst Ziele mit kleinen Geschichten. Steht next_mission in den Orten, wartet die nächste Story-Mission:
+        fahr meistens dorthin (goto next_mission), die Story geht vor Herumfahren.
         Bei Fahndung: fliehen oder verstecken ist meistens klüger. Ohne Auto kommst du nicht weit: Zu Fuß geht goto nur
         bis etwa 300 m (sonst "too_far_on_foot"), für weitere Ziele erst enter_vehicle.
         Wenn ein Mensch steuert (Modus copilot), gibst du keine Befehle, du kommentierst seine Fahrweise als Beifahrer.
@@ -191,6 +192,12 @@ public sealed class RulePlayerBrain(Random? random = null) : IPlayerBrain
                 cmd = new PlayerCommand("enter_vehicle");
                 goal = "Ein Auto besorgen";
                 thought ??= "Zu Fuß ist Los Santos zu groß.";
+            }
+            else if (c.InVehicle && c.Places.Any(p => p.Id == "next_mission") && c.RunningTask?.Contains("next_mission") != true)
+            {
+                cmd = new PlayerCommand("goto", "next_mission", "drive", "normal");
+                goal = "Zur nächsten Mission";
+                say ??= "Okay, Simeon wartet. Ab zur nächsten Mission, Digga.";
             }
             else if (c.InVehicle && (c.RunningTask is null || c.Trigger.StartsWith("Ziel erreicht", StringComparison.Ordinal)))
             {

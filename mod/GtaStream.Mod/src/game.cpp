@@ -264,6 +264,13 @@ void Game::sendState() {
     }
     b.set("effects", eff);
 
+    if (nextMission_.valid) {
+        json::Value n = json::Value::object();
+        n.set("distM", std::round(dist2d(pos, nextMission_.x, nextMission_.y)));
+        b.set("nextMission", n);
+    } else {
+        b.set("nextMission", nullptr);
+    }
     if (objective_.valid) {
         json::Value o = json::Value::object();
         o.set("kind", objective_.kind);
@@ -391,6 +398,9 @@ std::string Game::startTask(const std::string& id, const json::Value& body) {
             t.x = w.x; t.y = w.y; t.z = w.z;
             float gz = 0;
             if (nat::GET_GROUND_Z_FOR_3D_COORD(w.x, w.y, 1000.f, &gz, FALSE, FALSE)) t.z = gz;
+        } else if (place == "next_mission") {
+            if (!nextMission_.valid) return "no_next_mission";
+            t.x = nextMission_.x; t.y = nextMission_.y; t.z = nextMission_.z;
         } else if (place == "objective") {
             if (!objective_.valid) return "no_objective";
             t.x = objective_.x; t.y = objective_.y; t.z = objective_.z;
@@ -409,11 +419,11 @@ std::string Game::startTask(const std::string& id, const json::Value& body) {
         if (t.mode == "drive" && !veh) return "not_in_vehicle";
         if (t.mode != "drive" && veh) t.mode = "drive";   // walking from inside a car makes no sense: drive
         // Journal: walking 2 km across town fails (the nav mesh only reaches a few hundred metres). Get a car first.
-        if (!veh && place != "objective") {
+        if (!veh && place != "objective" && !(place == "next_mission" && dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), t.x, t.y) < 300.f)) {
             Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
             if (dist2d(here, t.x, t.y) > 300.f) return "too_far_on_foot";
         }
-        t.arriveDist = place == "objective" ? (t.mode == "drive" ? 10.f : 2.5f) : t.mode == "drive" ? 30.f : 4.f;
+        t.arriveDist = place == "next_mission" ? (t.mode == "drive" ? 8.f : 2.f) : place == "objective" ? (t.mode == "drive" ? 10.f : 2.5f) : t.mode == "drive" ? 30.f : 4.f;
         if (place == "objective" && t.mode == "walk") t.mode = "run";
         if (!t.timeoutMs) t.timeoutMs = 600000;
     } else if (t.cmd == "enter_vehicle") {
@@ -702,9 +712,9 @@ void Game::fleeFromPolice(Ped ped, Vehicle veh) {
 /// the standard dot). Rank: GPS route, then yellow, blue, green, then the waypoint; nearest within a rank. Blips on the
 /// player or the player's own car do not count. In a mission without a result, the visible blips go to the log.
 void Game::findObjective() {
-    Objective best;
+    Objective best, nextBest;
     int bestRank = 99;
-    float bestDist = 1e9f;
+    float bestDist = 1e9f, nextBestDist = 1e9f;
     Ped ped = nat::PLAYER_PED_ID();
     Vehicle own = currentVehicle(ped);
     Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
@@ -731,6 +741,16 @@ void Game::findObjective() {
                 seen += " [s" + std::to_string(sprite) + " c" + std::to_string(colour) + (route ? " route" : "") +
                         " t" + std::to_string(type) + " " + std::to_string(static_cast<int>(d)) + "m]";
                 seenCount++;
+            }
+            // Free roam: story-mission starts are coordinate blips in the characters' colours (42 Michael, 43 Franklin,
+            // 44 Trevor; seen 30.11.: Simeon's call added sprite 293 in colour 43). Shops are plain white (0).
+            if (!mission && type == 4 && (colour == 42 || colour == 43 || colour == 44) && sprite != 8 &&
+                (!nextBest.valid || d < nextBestDist)) {
+                nextBest = Objective{};
+                nextBest.valid = true;
+                nextBest.x = c.x; nextBest.y = c.y; nextBest.z = c.z;
+                nextBest.kind = "mission_start";
+                nextBestDist = d;
             }
             // Blip colours: 5/60/66 yellow (go here), 3/38/42/54 blue (vehicle, person to reach), 2/25 green (ally).
             int rank = route ? 0
@@ -817,6 +837,7 @@ void Game::findObjective() {
         logLine(std::string(mission ? "Mission, kein Ziel erkannt" : "Freies Spiel") + ". Blips in 3 km:" + (seen.empty() ? std::string(" keine") : seen));
     }
     objective_ = best;
+    nextMission_ = nextBest;
 }
 
 /// In a story mission: follow the objective like a player would. Returns false if there is none (dialogue, cutscene).
