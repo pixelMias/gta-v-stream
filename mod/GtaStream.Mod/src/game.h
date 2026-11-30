@@ -139,6 +139,7 @@ private:
     std::string hint_;          // from the objective line on screen ("wait", "exit"), read by the studio
     uint64_t hintUntil_ = 0, markerNearSince_ = 0, probeAt_ = 0;
     int probeIdx_ = 0;
+    bool noControlLogged_ = false;
     bool hintDone_ = false;
     void fleeFromPolice(Ped ped, Vehicle veh);
     int defendAgainst_ = 0;

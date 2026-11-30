@@ -135,6 +135,8 @@ inline void CLEAR_PLAYER_WANTED_LEVEL(Player player_) { return shv::invoke<void>
 inline BOOL IS_PLAYER_DEAD(Player player_) { return shv::invoke<BOOL>(0x424D4687FA1E5652ULL, player_); }
 inline BOOL IS_PLAYER_BEING_ARRESTED(Player player_, BOOL atArresting_) { return shv::invoke<BOOL>(0x388A47C51ABDAC8EULL, player_, atArresting_); }
 inline BOOL IS_PLAYER_PLAYING(Player player_) { return shv::invoke<BOOL>(0x5E9564D8246B909AULL, player_); }
+inline BOOL IS_PLAYER_CONTROL_ON(Player player_) { return shv::invoke<BOOL>(0x49C32D60007AFA47ULL, player_); }
+inline void SET_PLAYER_CONTROL(Player player_, BOOL bHasControl_, int flags_) { return shv::invoke<void>(0x8D32347D6D4C40A2ULL, player_, bHasControl_, flags_); }
 // SCRIPT
 inline int GET_NUMBER_OF_THREADS_RUNNING_THE_SCRIPT_WITH_THIS_HASH(Hash scriptHash_) { return shv::invoke<int>(0x2C83A9DA6BFFC4F9ULL, scriptHash_); }
 // STREAMING

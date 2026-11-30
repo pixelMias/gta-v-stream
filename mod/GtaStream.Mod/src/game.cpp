@@ -247,7 +247,8 @@ void Game::sendState() {
     f.set("mission", nat::GET_MISSION_FLAG() != 0);
     f.set("paused", nat::IS_PAUSE_MENU_ACTIVE() != 0);
     f.set("missionFailed", prev_.failed);
-    f.set("help", nat::IS_HELP_MESSAGE_BEING_DISPLAYED() != 0);   // tutorial/help box top left; the studio host reads it
+    f.set("help", nat::IS_HELP_MESSAGE_BEING_DISPLAYED() != 0);
+    f.set("control", nat::IS_PLAYER_CONTROL_ON(nat::PLAYER_ID()) != 0);   // false: a mission script moves the figure   // tutorial/help box top left; the studio host reads it
     // Phone on screen without a call running: someone is calling (the AI never opens the phone itself).
     f.set("phoneRinging", nat::IS_PED_RINGTONE_PLAYING(nat::PLAYER_PED_ID()) != 0 && nat::IS_MOBILE_PHONE_CALL_ONGOING() == 0);
     b.set("flags", f);
@@ -364,6 +365,14 @@ void Game::command(const std::string& id, const json::Value& body) {
         hintUntil_ = nowMs() + (uint64_t)(std::min(std::max(secs, 3.0), 45.0) * 1000);
         hintDone_ = false;
         logLine("Hinweis aus der Zielzeile: " + action);
+        result(id, "done");
+        return;
+    }
+    // Emergency: a mission script took the controls and never gave them back (Matthias 30.11.: no key works).
+    if (cmd == "player.control_on") {
+        ack(id, true);
+        nat::SET_PLAYER_CONTROL(nat::PLAYER_ID(), TRUE, 0);
+        logLine("Steuerung zurückgegeben (Studio)");
         result(id, "done");
         return;
     }
@@ -1121,6 +1130,14 @@ void Game::defaultBehavior() {
         !nat::IS_PED_DEAD_OR_DYING(defendAgainst_, TRUE)) return;   // still fighting back
     if (defendAgainst_) { defendAgainst_ = 0; defaultActive_ = false; }
     if (!unsafeReason().empty()) { defaultActive_ = false; return; }
+    // The mission script has taken the controls (Franklin lifting a garage door, 30.11.): hands off, a task of ours
+    // would break its animation and leave the game waiting for it forever.
+    if (!nat::IS_PLAYER_CONTROL_ON(nat::PLAYER_ID())) {
+        if (!noControlLogged_) { logLine("Spiel steuert die Figur selbst: KI wartet"); noControlLogged_ = true; }
+        defaultActive_ = false;
+        return;
+    }
+    noControlLogged_ = false;
     Ped ped = nat::PLAYER_PED_ID();
     Vehicle veh = currentVehicle(ped);
     if (nat::GET_MISSION_FLAG()) {   // story mission: follow its objective instead of cruising around
