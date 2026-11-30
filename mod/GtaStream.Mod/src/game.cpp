@@ -492,6 +492,7 @@ void Game::applyTask() {
             // Journal 30.11.: jacking cars waiting at lights ended in fights with the owner (2 deaths). Empty only.
             if (nat::GET_PED_IN_VEHICLE_SEAT(handles[i], -1, FALSE) != 0) continue;
             if (handles[i] == abandoned_) continue;   // the car that got trapped
+            if (nat::GET_INTERIOR_FROM_ENTITY(handles[i]) != 0) continue;   // showroom cars cannot leave the building
             Vector3 vp = nat::GET_ENTITY_COORDS(handles[i], TRUE);
             float d = dist2d(vp, pos.x, pos.y);
             if (d < bestDist && std::fabs(vp.z - pos.z) < 5.f) { best = handles[i]; bestDist = d; }
@@ -873,6 +874,16 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
                   (o.kind == "marker" || dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), o.x, o.y) > 15.f);
         if (stalled) {
             stallSince_ = now;
+            Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
+            if (dist2d(here, trapX_, trapY_) < 60.f) trapCount_++; else { trapCount_ = 1; trapX_ = here.x; trapY_ = here.y; }
+            if (trapCount_ >= 5) {   // 20 minutes in a showroom (30.11.): this car goes nowhere, leave it
+                trapCount_ = 0;
+                abandoned_ = veh;
+                nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
+                defaultActive_ = false;
+                logLine("Mission: Auto sitzt fest, steigt aus");
+                return true;
+            }
             // Wedged into a gap that is too narrow: reverse first (straight, then with a turn), then drive on.
             nat::TASK_VEHICLE_TEMP_ACTION(ped, veh, (stallCount_++ % 2) ? 13 : 28, 2000);
             reverseUntil_ = now + 1800;
@@ -946,6 +957,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             for (int i = 0; i < n; i++) {
                 if (handles[i] == abandoned_ || !nat::IS_VEHICLE_DRIVEABLE(handles[i], FALSE)) continue;
                 if (nat::GET_ENTITY_SPEED(handles[i]) > 2.f || nat::GET_PED_IN_VEHICLE_SEAT(handles[i], -1, FALSE) != 0) continue;
+                if (nat::GET_INTERIOR_FROM_ENTITY(handles[i]) != 0) continue;   // showroom cars (Simeon's, 30.11.)
                 float d = dist2d(nat::GET_ENTITY_COORDS(handles[i], TRUE), here.x, here.y);
                 if (d < bestDist) { bestDist = d; car = handles[i]; }
             }
