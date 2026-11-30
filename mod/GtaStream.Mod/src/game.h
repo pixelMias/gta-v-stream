@@ -121,6 +121,8 @@ private:
     uint64_t cutsceneSince_ = 0;
     bool cutsceneSkipRequested_ = false, cutsceneSkipped_ = false;
     uint64_t lastWreckExit_ = 0;
+    float trapX_ = 0, trapY_ = 0;
+    int trapCount_ = 0, abandoned_ = 0;
     uint64_t missionEndedAt_ = 0, defendUntil_ = 0, reverseUntil_ = 0;
     int stallCount_ = 0;
     uint64_t fleePicked_ = 0;

@@ -480,6 +480,7 @@ void Game::applyTask() {
             if (nat::GET_ENTITY_SPEED(handles[i]) > 2.f) continue;
             // Journal 30.11.: jacking cars waiting at lights ended in fights with the owner (2 deaths). Empty only.
             if (nat::GET_PED_IN_VEHICLE_SEAT(handles[i], -1, FALSE) != 0) continue;
+            if (handles[i] == abandoned_) continue;   // the car that got trapped
             Vector3 vp = nat::GET_ENTITY_COORDS(handles[i], TRUE);
             float d = dist2d(vp, pos.x, pos.y);
             if (d < bestDist && std::fabs(vp.z - pos.z) < 5.f) { best = handles[i]; bestDist = d; }
@@ -585,6 +586,20 @@ void Game::taskProgress() {
     d.set("ref", task_.id);
     d.set("cmd", c);
     event("stuck", d);
+    // Journal 30.11. morning: 30 minutes stuck at the same spot in a fenced yard. Three times stuck within 60 m:
+    // leave this car, walk off, and never take it again.
+    Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
+    if (dist2d(here, trapX_, trapY_) < 60.f) trapCount_++; else { trapCount_ = 1; trapX_ = here.x; trapY_ = here.y; }
+    if (veh && trapCount_ >= 3) {
+        trapCount_ = 0;
+        abandoned_ = veh;
+        endTask("failed", "trapped");
+        nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
+        holdDefaultUntil_ = nowMs() + 4000;
+        defaultActive_ = false;
+        logLine("Sitzt in der Falle: lässt das Auto stehen");
+        return;
+    }
     if (task_.stuckCount >= 2) { endTask("failed", "stuck"); return; }
     task_.longRoute = false;
     task_.hopSeconds = 0;
