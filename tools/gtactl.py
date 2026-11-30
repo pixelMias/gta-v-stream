@@ -71,11 +71,17 @@ def shot(path):
 
 
 def window_geometry():
-    for line in subprocess.run(["wmctrl", "-lG"], capture_output=True, text=True).stdout.splitlines():
-        if line.rstrip().endswith(WINDOW):
-            parts = line.split()
-            return tuple(int(v) for v in parts[2:6])   # x, y, w, h
-    return None
+    """x, y, width, height of the GTA window content. xwininfo, not wmctrl: wmctrl's y is off by the title bar."""
+    out = subprocess.run(["xwininfo", "-name", WINDOW], capture_output=True, text=True).stdout
+    vals = {}
+    for line in out.splitlines():
+        line = line.strip()
+        for key in ("Absolute upper-left X", "Absolute upper-left Y", "Width", "Height"):
+            if line.startswith(key + ":"):
+                vals[key] = int(line.split(":")[1])
+    if len(vals) < 4:
+        return None
+    return vals["Absolute upper-left X"], vals["Absolute upper-left Y"], vals["Width"], vals["Height"]
 
 
 def screen_colours():
@@ -223,7 +229,7 @@ def story(timeout=300):
             xlib.XDefaultScreen.argtypes = [ctypes.c_void_p]
             xlib.XDisplayWidth.argtypes = [ctypes.c_void_p, ctypes.c_int]
             sx = 960 / xlib.XDisplayWidth(d, xlib.XDefaultScreen(d))   # click() takes screenshot coordinates
-            click((x + 0.913 * w) * sx, (y + 0.91 * h) * sx)   # bottom right: STORY-MODUS
+            click((x + 0.914 * w) * sx, (y + 0.95 * h) * sx)   # bottom right: STORY-MODUS
             print("STORY-MODUS geklickt")
             time.sleep(20)
             continue
