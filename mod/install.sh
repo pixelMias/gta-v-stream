@@ -23,7 +23,8 @@ if [ -n "${1:-}" ]; then
 else
   TMP=$(mktemp -d)
   trap 'rm -rf "$TMP"' EXIT
-  RUN=$(gh run list --repo "$REPO" --workflow mod.yml --branch "${BRANCH:-main}" --status success --limit 1 --json databaseId -q '.[0].databaseId')
+  # RUN=<id> picks a specific build (right after a push the list can still show the previous one).
+  RUN=${RUN:-$(gh run list --repo "$REPO" --workflow mod.yml --branch "${BRANCH:-main}" --status success --limit 1 --json databaseId -q '.[0].databaseId')}
   if [ -z "$RUN" ]; then echo "Kein erfolgreicher Mod-Build auf ${BRANCH:-main} gefunden."; exit 1; fi
   gh run download "$RUN" --repo "$REPO" -n GtaStream-asi -D "$TMP"
   SRC="$TMP/GtaStream.asi"
