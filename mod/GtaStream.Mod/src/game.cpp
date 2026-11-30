@@ -725,8 +725,29 @@ void Game::defend() {
         // A story shoot-out is the objective itself: no running away. Without a gun, the objective marker usually
         // is the pistol on the floor ("Nimm die Waffe"), so the mission default walks there first.
         if (!nat::IS_PED_ARMED(ped, 6)) {
-            if (nowMs() - unarmedLogged_ > 30000) { logLine("Schießerei ohne Waffe: holt sich erst eine"); unarmedLogged_ = nowMs(); }
-            return;   // the mission default keeps walking to the objective (the gun)
+            uint64_t now = nowMs();
+            if (now - unarmedLogged_ < 4000) return;
+            unarmedLogged_ = now;
+            // The gun on the floor is a pickup without a blip: run to the nearest one (dead gunmen drop theirs too).
+            static int pickups[128];
+            int np = shv::api().worldGetAllPickups ? shv::api().worldGetAllPickups(pickups, 128) : 0;
+            float bestP = 35.f;
+            Vector3 target{};
+            bool found = false;
+            for (int i = 0; i < np; i++) {
+                Vector3 p = nat::GET_ENTITY_COORDS(pickups[i], TRUE);
+                float d = dist2d(p, pos.x, pos.y);
+                if (d < bestP && std::fabs(p.z - pos.z) < 4.f) { bestP = d; target = p; found = true; }
+            }
+            if (found) {
+                nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, target.x, target.y, target.z, 3.f, -1, 0.3f, 0, 40000.f);
+                holdDefaultUntil_ = now + 4500;
+                defaultActive_ = false;
+                logLine("Schießerei ohne Waffe: rennt zur Waffe am Boden (" + std::to_string((int)bestP) + " m)");
+            } else {
+                logLine("Schießerei ohne Waffe: keine Waffe in der Nähe, bleibt beim Ziel");
+            }
+            return;
         }
         defendAgainst_ = attacker;
         defendUntil_ = nowMs() + 30000;

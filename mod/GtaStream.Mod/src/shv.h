@@ -52,6 +52,7 @@ struct Api {
     uint64_t* (*nativeCall)() = nullptr;
     int (*worldGetAllVehicles)(int*, int) = nullptr;
     int (*worldGetAllPeds)(int*, int) = nullptr;
+    int (*worldGetAllPickups)(int*, int) = nullptr;   // optional
     int (*getGameVersion)() = nullptr;
     bool ok = false;
 };
@@ -81,6 +82,7 @@ inline bool load() {
         && bind(m, a.worldGetAllVehicles, "?worldGetAllVehicles@@YAHPEAHH@Z")
         && bind(m, a.worldGetAllPeds, "?worldGetAllPeds@@YAHPEAHH@Z");
     bind(m, a.getGameVersion, "?getGameVersion@@YA?AW4eGameVersion@@XZ");
+    bind(m, a.worldGetAllPickups, "?worldGetAllPickups@@YAHPEAHH@Z");
     return a.ok;
 }
 #endif
