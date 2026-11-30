@@ -475,6 +475,8 @@ void Game::applyTask() {
             if (nat::IS_ENTITY_DEAD(handles[i], FALSE)) continue;
             // Journal 30.11.: chasing cars that drive away ended in timeouts. Only parked or standing ones.
             if (nat::GET_ENTITY_SPEED(handles[i]) > 2.f) continue;
+            // Journal 30.11.: jacking cars waiting at lights ended in fights with the owner (2 deaths). Empty only.
+            if (nat::GET_PED_IN_VEHICLE_SEAT(handles[i], -1, FALSE) != 0) continue;
             Vector3 vp = nat::GET_ENTITY_COORDS(handles[i], TRUE);
             float d = dist2d(vp, pos.x, pos.y);
             if (d < bestDist && std::fabs(vp.z - pos.z) < 5.f) { best = handles[i]; bestDist = d; }
