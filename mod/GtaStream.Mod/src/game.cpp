@@ -1161,6 +1161,24 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
 
 /// Without a command the figure never stands still: it drives on or strolls around (concept, section 4a).
 void Game::defaultBehavior() {
+    // Watchdog (30.11. evening, twice): in a story mission the figure stood for minutes and neither our tasks nor
+    // keys moved it, until SET_PLAYER_CONTROL(TRUE) freed it. On foot, autopilot, no cutscene, not moved 1 m in
+    // 40 s: give the controls back, at most every 2 minutes.
+    if (mode_ == "autopilot" && nat::GET_MISSION_FLAG() && unsafeReason().empty()) {
+        Ped me = nat::PLAYER_PED_ID();
+        uint64_t now = nowMs();
+        Vector3 p = nat::GET_ENTITY_COORDS(me, TRUE);
+        if (currentVehicle(me) || dist2d(p, watchX_, watchY_) > 1.f) { watchX_ = p.x; watchY_ = p.y; watchSince_ = now; }
+        else if (now - watchSince_ > 40000 && now - lastControlFix_ > 120000) {
+            lastControlFix_ = now;
+            watchSince_ = now;
+            nat::SET_PLAYER_CONTROL(nat::PLAYER_ID(), TRUE, 0);
+            defaultActive_ = false;
+            logLine("Figur hängt seit 40 s: Steuerung zurückgesetzt");
+        }
+    } else {
+        watchSince_ = nowMs();
+    }
     // Journal 30.11.: 30 minutes sitting in a wrecked car ("vehicle_destroyed" on every command). Get out of it.
     if (mode_ == "autopilot" && unsafeReason().empty()) {
         Ped me = nat::PLAYER_PED_ID();
