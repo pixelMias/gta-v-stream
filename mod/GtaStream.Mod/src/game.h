@@ -25,6 +25,8 @@ private:
         float arriveDist = 0;
         uint64_t started = 0, timeoutMs = 0, stillSince = 0;
         int stuckCount = 0, hopSeconds = 0;
+        bool longRoute = false;
+        float hopX = 0, hopY = 0;   // false: short 400 m hops first (long routes often never started, journal 30.11.)
         bool active = false;
         int startWanted = 0;
     };

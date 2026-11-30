@@ -444,7 +444,7 @@ void Game::applyTask() {
     Vehicle veh = currentVehicle(ped);
     const Task& t = task_;
     if (t.cmd == "goto") {
-        if (veh && t.stuckCount > 0) {
+        if (veh && !t.longRoute) {
             // Journal: long-range routes often never got going (0 km/h right after getting in). After being stuck,
             // drive a short hop of 400 m towards the target on the nearest road, then the long route again.
             Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
@@ -454,6 +454,8 @@ void Game::applyTask() {
             float heading = 0;
             if (nat::GET_CLOSEST_VEHICLE_NODE_WITH_HEADING(hx, hy, here.z, &node, &heading, 1, 3.f, 0.f)) { hx = node.x; hy = node.y; }
             nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, hx, hy, node.z, cruiseSpeed(t.style), 0, 0, drivingStyle(t.style), 15.f, 0.f);
+            task_.hopX = hx;
+            task_.hopY = hy;
         }
         else if (veh) nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, t.x, t.y, t.z, cruiseSpeed(t.style), drivingStyle(t.style), 20.f);
         else nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, t.x, t.y, t.z, t.mode == "run" ? 2.f : 1.f, -1, 2.f, 0, 40000.f);
@@ -470,6 +472,8 @@ void Game::applyTask() {
         for (int i = 0; i < n && !missionCar; i++) {
             if (!nat::IS_VEHICLE_DRIVEABLE(handles[i], FALSE)) continue;
             if (nat::IS_ENTITY_DEAD(handles[i], FALSE)) continue;
+            // Journal 30.11.: chasing cars that drive away ended in timeouts. Only parked or standing ones.
+            if (nat::GET_ENTITY_SPEED(handles[i]) > 2.f) continue;
             Vector3 vp = nat::GET_ENTITY_COORDS(handles[i], TRUE);
             float d = dist2d(vp, pos.x, pos.y);
             if (d < bestDist && std::fabs(vp.z - pos.z) < 5.f) { best = handles[i]; bestDist = d; }
@@ -554,9 +558,16 @@ void Game::taskProgress() {
     bool moving = c == "goto" || (c == "wander" && veh) || (c == "flee" && veh);
     if (!moving) return;
     float speed = nat::GET_ENTITY_SPEED(veh ? veh : ped);
+    // A hop reached before the switch: the next hop, not a "stuck".
+    if (c == "goto" && !task_.longRoute && veh && task_.hopX != 0 && dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), task_.hopX, task_.hopY) < 40.f) {
+        task_.stillSince = 0;
+        applyTask();
+        return;
+    }
     if (speed > 1.f) {
         task_.stillSince = 0;
-        if (task_.stuckCount > 0 && veh && ++task_.hopSeconds > 30) { task_.stuckCount = 0; task_.hopSeconds = 0; applyTask(); }
+        // After 20 s of driving on hops, switch to the long route (it knows the way better).
+        if (c == "goto" && !task_.longRoute && veh && ++task_.hopSeconds > 20) { task_.longRoute = true; task_.hopSeconds = 0; applyTask(); }
         return;
     }
     if (!task_.stillSince) { task_.stillSince = now; return; }
@@ -568,6 +579,8 @@ void Game::taskProgress() {
     d.set("cmd", c);
     event("stuck", d);
     if (task_.stuckCount >= 2) { endTask("failed", "stuck"); return; }
+    task_.longRoute = false;
+    task_.hopSeconds = 0;
     // Journal (night 29.11.): parked cars and driveways kept the drive task at 0 km/h. Back out first, then retry.
     if (veh) {
         nat::TASK_VEHICLE_TEMP_ACTION(ped, veh, 28, 1500);
