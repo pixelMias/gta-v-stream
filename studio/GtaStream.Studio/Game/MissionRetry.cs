@@ -14,7 +14,6 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
     {
         var hits = 0;
         var pausedFor = 0;
-        var phoneTries = 0;
         while (!stop.IsCancellationRequested)
         {
             // Every 2 s: a ringing phone only rings for a few seconds, so it must be caught quickly.
@@ -34,20 +33,7 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
                 continue;
             }
             // Incoming call while the AI plays: answer it (Enter is the green button). Story calls start missions.
-            // Night 29./30.11.: Enter alone did not take the call, 584 presses. Try Enter and Up in turn, at most 4
-            // times per ringing, then leave the phone alone until it is gone.
-            var ringing = (bool?)mod.State?["flags"]?["phoneRinging"] == true;
-            if (!ringing) phoneTries = 0;
-            if (ringing && phoneTries < 4)
-            {
-                // Up opened the contacts list (morning 30.11.), so only Enter, held longer than a tap: the phone
-                // reads its select button per frame and a 80 ms tap was missed.
-                phoneTries++;
-                Console.WriteLine("[spiel] Anruf: abnehmen (Enter gehalten)");
-                await Run("hold Return 0.3");
-                try { await Task.Delay(TimeSpan.FromSeconds(5), stop); } catch (OperationCanceledException) { return; }
-                continue;
-            }
+            // Incoming calls are answered by the mod itself (SET_CONTROL_VALUE_NEXT_FRAME), not here.
             // The question whether to overwrite the autosave slot: Matthias said yes is always right.
             if (await Run("savescreen") == 0)
             {

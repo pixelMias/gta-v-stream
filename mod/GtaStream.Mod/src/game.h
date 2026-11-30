@@ -99,6 +99,8 @@ private:
 
     void detectEvents();
     void cutsceneSkipper();
+    void answerPhone();
+    int phoneFrames_ = 0, phonePresses_ = 0;
 
     Server& server_;
     int seq_ = 0;

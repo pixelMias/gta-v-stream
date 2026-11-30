@@ -96,6 +96,7 @@ inline BOOL GET_GROUND_Z_FOR_3D_COORD(float x_, float y_, float z_, float* groun
 inline Object CREATE_OBJECT(Hash modelHash_, float x_, float y_, float z_, BOOL isNetwork_, BOOL bScriptHostObj_, BOOL dynamic_) { return shv::invoke<Object>(0x509D5878EB39E842ULL, modelHash_, x_, y_, z_, isNetwork_, bScriptHostObj_, dynamic_); }
 // PAD
 inline float GET_DISABLED_CONTROL_NORMAL(int control_, int action_) { return shv::invoke<float>(0x11E65974A982637CULL, control_, action_); }
+inline BOOL SET_CONTROL_VALUE_NEXT_FRAME(int control_, int action_, float value_) { return shv::invoke<BOOL>(0xE8A25867FBA3B05EULL, control_, action_, value_); }
 // PATH
 inline void GET_STREET_NAME_AT_COORD(float x_, float y_, float z_, Hash* streetName_, Hash* crossingRoad_) { return shv::invoke<void>(0x2EB41072B4C1E4C0ULL, x_, y_, z_, streetName_, crossingRoad_); }
 inline BOOL GET_NTH_CLOSEST_VEHICLE_NODE(float x_, float y_, float z_, int nthClosest_, Vector3* outPosition_, int nodeFlags_, float unknown1_, float unknown2_) { return shv::invoke<BOOL>(0xE50E52416CCF948BULL, x_, y_, z_, nthClosest_, outPosition_, nodeFlags_, unknown1_, unknown2_); }

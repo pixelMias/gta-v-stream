@@ -1471,6 +1471,23 @@ void Game::cutsceneSkipper() {
     }
 }
 
+/// Incoming call while the AI plays: press the phone's select button from inside the game (X11 key presses do not
+/// reach in-game controls, journal 30.11.). Pressed for 6 frames, released for 6, at most 4 times per ringing.
+void Game::answerPhone() {
+    bool ringing = mode_ == "autopilot" && nat::CAN_PHONE_BE_SEEN_ON_SCREEN() && !nat::IS_MOBILE_PHONE_CALL_ONGOING();
+    if (!ringing) { phoneFrames_ = 0; phonePresses_ = 0; return; }
+    if (phonePresses_ >= 4) return;
+    int phase = phoneFrames_++ % 12;
+    if (phase < 6) {
+        nat::SET_CONTROL_VALUE_NEXT_FRAME(0, 176, 1.f);   // INPUT_CELLPHONE_SELECT
+        nat::SET_CONTROL_VALUE_NEXT_FRAME(2, 176, 1.f);
+    }
+    if (phase == 11) {
+        phonePresses_++;
+        logLine("Anruf: Abnehmen gedrückt");
+    }
+}
+
 void Game::reset() {
     task_ = Task{};
     effects_.clear();
@@ -1498,6 +1515,7 @@ void Game::tick() {
     detectTakeover();
     effectFrame();
     cutsceneSkipper();
+    answerPhone();
 
     if (now - lastState_ >= 500) {
         lastState_ = now;

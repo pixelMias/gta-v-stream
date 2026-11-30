@@ -238,6 +238,27 @@ def story(timeout=300):
     return False
 
 
+USER_REG = os.path.expanduser("~/.local/share/Steam/steamapps/compatdata/271590/pfx/user.reg")
+
+
+def free_mouse():
+    """Wine setting for the GTA prefix (only while GTA is closed, Wine rewrites the file on exit): do not grab the
+    pointer, so the mouse can leave the GTA window. Backup next to it: user.reg.gtastream-backup."""
+    try:
+        text = open(USER_REG, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return
+    if "[Software\\\\Wine\\\\X11 Driver]" in text and '"GrabPointer"="N"' in text:
+        return
+    backup = USER_REG + ".gtastream-backup"
+    if not os.path.exists(backup):
+        open(backup, "w", encoding="utf-8").write(text)
+    stamp = int(time.time())
+    block = f'\n[Software\\\\Wine\\\\X11 Driver] {stamp}\n"GrabFullscreen"="N"\n"GrabPointer"="N"\n'
+    open(USER_REG, "a", encoding="utf-8").write(block)
+    print("Wine: Maus wird nicht mehr im GTA-Fenster gefangen")
+
+
 def restart():
     if running() or launch_chain_alive():
         subprocess.run(["pkill", "-f", "GTA5.exe"])
@@ -250,6 +271,7 @@ def restart():
             subprocess.run(["pkill", "-f", "PlayGTAV.exe"])
             time.sleep(5)
         time.sleep(3)
+    free_mouse()
     for attempt in range(3):
         subprocess.Popen(["steam", "-applaunch", APP_ID], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
