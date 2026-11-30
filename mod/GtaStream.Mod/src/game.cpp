@@ -936,7 +936,28 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
         nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, o.x, o.y, o.z, 30.f, drivingStyle("reckless"), 8.f);
     } else {
-        nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, o.x, o.y, o.z, 2.f, -1, o.kind == "person" ? 2.5f : 1.f, 0, 40000.f);
+        // Far marker on foot (Rückführung: 1.2 km from the dealership, Franklin ran into a wall): take a car first.
+        Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
+        if (o.kind == "marker" && dist2d(here, o.x, o.y) > 250.f) {
+            static int handles[256];
+            int n = shv::api().worldGetAllVehicles(handles, 256);
+            Vehicle car = 0;
+            float bestDist = 120.f;
+            for (int i = 0; i < n; i++) {
+                if (handles[i] == abandoned_ || !nat::IS_VEHICLE_DRIVEABLE(handles[i], FALSE)) continue;
+                if (nat::GET_ENTITY_SPEED(handles[i]) > 2.f || nat::GET_PED_IN_VEHICLE_SEAT(handles[i], -1, FALSE) != 0) continue;
+                float d = dist2d(nat::GET_ENTITY_COORDS(handles[i], TRUE), here.x, here.y);
+                if (d < bestDist) { bestDist = d; car = handles[i]; }
+            }
+            if (car) {
+                nat::TASK_ENTER_VEHICLE(ped, car, 30000, -1, 3.f, 1, nullptr);
+                logLine("Missionsziel weit weg: holt sich ein Auto");
+            } else {
+                nat::TASK_WANDER_STANDARD(ped, 10.f, 10);   // out onto the street, cars come there
+            }
+        } else {
+            nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, o.x, o.y, o.z, 2.f, -1, o.kind == "person" ? 2.5f : 1.f, 0, 40000.f);
+        }
     }
     if (!defaultActive_ || defaultKind_ != o.kind) logLine("Missionsziel: " + o.kind + (o.route ? " mit Route" : ""));
     defaultActive_ = true;
