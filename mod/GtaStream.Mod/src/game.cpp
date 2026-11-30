@@ -567,10 +567,17 @@ void Game::taskProgress() {
     if (!moving) return;
     float speed = nat::GET_ENTITY_SPEED(veh ? veh : ped);
     // A hop reached before the switch: the next hop, not a "stuck".
+    // Journal 30.11. noon: at the port the next hop landed where the car already stood, and the endless re-hops
+    // hid the standstill for 10 minutes. Hops "reached" while standing count; three of them = stuck.
     if (c == "goto" && !task_.longRoute && veh && task_.hopX != 0 && dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), task_.hopX, task_.hopY) < 40.f) {
-        task_.stillSince = 0;
-        applyTask();
-        return;
+        if (speed < 1.f) task_.emptyHops++; else task_.emptyHops = 0;
+        if (task_.emptyHops < 3) {
+            task_.stillSince = 0;
+            applyTask();
+            return;
+        }
+        task_.emptyHops = 0;
+        task_.stillSince = now - 30000;   // fall through to the stuck handling right away
     }
     if (speed > 1.f) {
         task_.stillSince = 0;
