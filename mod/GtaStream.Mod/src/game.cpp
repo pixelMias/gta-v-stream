@@ -917,6 +917,20 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         logLine("Missionsziel: sitzt im Auto, steige ins zweite Auto");
         defaultActive_ = true; defaultInVehicle_ = false; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
         return true;
+    } else if (o.kind == "person" && o.entity && !nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE) &&
+               dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), o.x, o.y) < (inVehicle ? 60.f : 1e9f)) {
+        // Someone to follow who walks (Lamar over the fence in "Rückführung", Matthias 30.11.): out of the car,
+        // and on foot right behind them; the engine's follow task climbs fences where the person climbs.
+        if (inVehicle) {
+            nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
+            defaultActive_ = false;
+            logLine("Missionsziel geht zu Fuß: aussteigen und folgen");
+            return true;
+        }
+        if (defaultActive_ && defaultEntity_ == o.entity && !defaultInVehicle_) return true;
+        nat::TASK_FOLLOW_TO_OFFSET_OF_ENTITY(ped, o.entity, 0.f, -1.5f, 0.f, 2.5f, -1, 1.5f, TRUE);
+        defaultEntity_ = o.entity;
+        logLine("Missionsziel: folgt zu Fuß");
     } else if (o.kind == "vehicle" && !inVehicle && nat::IS_VEHICLE_DRIVEABLE(o.entity, FALSE)) {
         nat::TASK_ENTER_VEHICLE(ped, o.entity, 20000, -1, 2.f, 1, nullptr);
     } else if (inVehicle) {
