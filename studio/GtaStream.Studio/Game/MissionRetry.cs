@@ -40,9 +40,11 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
             if (!ringing) phoneTries = 0;
             if (ringing && phoneTries < 4)
             {
-                var key = phoneTries++ % 2 == 0 ? "Return" : "Up";
-                Console.WriteLine($"[spiel] Anruf: abnehmen ({key})");
-                await Run($"key {key}");
+                // Up opened the contacts list (morning 30.11.), so only Enter, held longer than a tap: the phone
+                // reads its select button per frame and a 80 ms tap was missed.
+                phoneTries++;
+                Console.WriteLine("[spiel] Anruf: abnehmen (Enter gehalten)");
+                await Run("hold Return 0.3");
                 try { await Task.Delay(TimeSpan.FromSeconds(5), stop); } catch (OperationCanceledException) { return; }
                 continue;
             }
