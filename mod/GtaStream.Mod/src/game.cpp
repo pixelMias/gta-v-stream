@@ -1478,19 +1478,18 @@ void Game::answerPhone() {
     // opened the contacts and dialled the airship rental (10:00).
     bool ringing = mode_ == "autopilot" && nat::IS_PED_RINGTONE_PLAYING(nat::PLAYER_PED_ID()) && !nat::IS_MOBILE_PHONE_CALL_ONGOING();
     if (!ringing) { phoneFrames_ = 0; phonePresses_ = 0; return; }
-    if (phonePresses_ >= 6) return;
-    // 30-frame cycles: pressed for 15, released for 15. Alternating INPUT_PHONE (27, arrow up: "take the call" on
-    // PC) and INPUT_CELLPHONE_SELECT (176), since a short 176 tap alone did not answer (09:53).
-    int phase = phoneFrames_++ % 30;
-    int action = (phonePresses_ % 2 == 0) ? 176 : 27;
-    if (phase < 15) {
-        nat::SET_CONTROL_VALUE_NEXT_FRAME(0, action, 1.f);
-        nat::SET_CONTROL_VALUE_NEXT_FRAME(2, action, 1.f);
+    // One try per call, at most every 60 s: INPUT_CELLPHONE_UP (172, arrow up) for 15 frames. Pressing on while the
+    // phone was up dialled the first contact (airship rental) twice this morning.
+    uint64_t now = nowMs();
+    if (phonePresses_ >= 1 || now - lastPhoneTry_ < 60000) return;
+    if (phoneFrames_++ < 15) {
+        nat::SET_CONTROL_VALUE_NEXT_FRAME(0, 172, 1.f);
+        nat::SET_CONTROL_VALUE_NEXT_FRAME(2, 172, 1.f);
+        return;
     }
-    if (phase == 29) {
-        phonePresses_++;
-        logLine("Anruf: Abnehmen gedrückt (Steuerung " + std::to_string(action) + ")");
-    }
+    phonePresses_ = 1;
+    lastPhoneTry_ = now;
+    logLine("Anruf: Abnehmen gedrückt (Pfeil hoch, 172)");
 }
 
 void Game::reset() {

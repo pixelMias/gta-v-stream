@@ -101,6 +101,7 @@ private:
     void cutsceneSkipper();
     void answerPhone();
     int phoneFrames_ = 0, phonePresses_ = 0;
+    uint64_t lastPhoneTry_ = 0;
 
     Server& server_;
     int seq_ = 0;
