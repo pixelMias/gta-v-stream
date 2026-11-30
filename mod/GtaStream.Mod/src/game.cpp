@@ -1476,15 +1476,18 @@ void Game::cutsceneSkipper() {
 void Game::answerPhone() {
     bool ringing = mode_ == "autopilot" && nat::CAN_PHONE_BE_SEEN_ON_SCREEN() && !nat::IS_MOBILE_PHONE_CALL_ONGOING();
     if (!ringing) { phoneFrames_ = 0; phonePresses_ = 0; return; }
-    if (phonePresses_ >= 4) return;
-    int phase = phoneFrames_++ % 12;
-    if (phase < 6) {
-        nat::SET_CONTROL_VALUE_NEXT_FRAME(0, 176, 1.f);   // INPUT_CELLPHONE_SELECT
-        nat::SET_CONTROL_VALUE_NEXT_FRAME(2, 176, 1.f);
+    if (phonePresses_ >= 6) return;
+    // 30-frame cycles: pressed for 15, released for 15. Alternating INPUT_PHONE (27, arrow up: "take the call" on
+    // PC) and INPUT_CELLPHONE_SELECT (176), since a short 176 tap alone did not answer (09:53).
+    int phase = phoneFrames_++ % 30;
+    int action = (phonePresses_ % 2 == 0) ? 27 : 176;
+    if (phase < 15) {
+        nat::SET_CONTROL_VALUE_NEXT_FRAME(0, action, 1.f);
+        nat::SET_CONTROL_VALUE_NEXT_FRAME(2, action, 1.f);
     }
-    if (phase == 11) {
+    if (phase == 29) {
         phonePresses_++;
-        logLine("Anruf: Abnehmen gedrückt");
+        logLine("Anruf: Abnehmen gedrückt (Steuerung " + std::to_string(action) + ")");
     }
 }
 
