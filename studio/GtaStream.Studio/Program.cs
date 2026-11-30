@@ -15,6 +15,7 @@ var envFile = EnvFile.Load();
 Console.WriteLine(envFile is null ? "[start] keine .env gefunden, nur Umgebungsvariablen" : $"[start] Einstellungen aus {envFile}");
 string? Env(string key) => Environment.GetEnvironmentVariable(key) is { Length: > 0 } v ? v : null;
 TeeLog.Install(Env("GTASTREAM_LOG") ?? "studio.log");
+CostMeter.Init(Env("GTASTREAM_COSTS") ?? "costs");
 
 var url = new Uri(Env("GTASTREAM_EBS") ?? "ws://127.0.0.1:5090/api/v1/studio");
 var token = Env("GTASTREAM_STUDIO_TOKEN");

@@ -39,6 +39,7 @@ public sealed class ClaudeSceneDescriber(AnthropicClient client, string model) :
                 },
             ],
         }, ct);
+        CostMeter.Claude("bild", model, response);
         if (response.StopReason != "end_turn") return null;
         var text = string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(t => t.Text)).Trim();
         return SceneWatcher.Clean(text);

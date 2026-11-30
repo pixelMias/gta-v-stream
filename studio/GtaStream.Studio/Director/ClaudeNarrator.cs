@@ -50,6 +50,7 @@ public sealed class ClaudeNarrator(AnthropicClient client, string model) : INarr
             OutputConfig = new OutputConfig { Effort = Effort.Low, Format = new JsonOutputFormat { Schema = Schema } },
             Messages = [new UserMessageParam { Content = prompt }],
         }, ct);
+        CostMeter.Claude("regie", model, response);
         if (response.StopReason != "end_turn") return null;   // refusal, max_tokens …
         var text = string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(t => t.Text));
         var n = CheckedNarrator.Parse(text, "llm");

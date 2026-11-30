@@ -17,3 +17,4 @@ studio.log
 incidents.jsonl
 .incidents-reviewed
 dialogues.jsonl
+costs/

@@ -94,6 +94,7 @@ public sealed class SubtitleLog(AnthropicClient client, string model, ModConnect
                 },
             ],
         }, ct);
+        CostMeter.Claude("dialog", model, response);
         if (response.StopReason != "end_turn") return null;
         var json = string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(t => t.Text));
         using var doc = JsonDocument.Parse(json);

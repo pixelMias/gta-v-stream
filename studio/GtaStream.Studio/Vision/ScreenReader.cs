@@ -89,6 +89,7 @@ public sealed class ScreenReader(AnthropicClient client, string model, ModConnec
                 },
             ],
         }, ct);
+        CostMeter.Claude("bildtext", model, response);
         if (response.StopReason != "end_turn") return null;
         var text = string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(t => t.Text)).Trim().Trim('"');
         if (text.Length > 300) text = text[..300];

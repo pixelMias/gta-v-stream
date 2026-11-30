@@ -41,6 +41,7 @@ public sealed class ElevenLabsTts(HttpClient http, string apiKey, IReadOnlyDicti
             Console.WriteLine($"[stimme] ElevenLabs HTTP {(int)res.StatusCode} ({model}): {detail[..Math.Min(detail.Length, 300)]}");
             return null;
         }
+        CostMeter.Tts("elevenlabs", text.Length);
         return new Speech(await res.Content.ReadAsByteArrayAsync(ct), "audio/mpeg", "elevenlabs");
     }
 

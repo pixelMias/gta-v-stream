@@ -117,6 +117,7 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
             },
             Messages = [new UserMessageParam { Content = prompt }],
         }, ct);
+        CostMeter.Claude("spieler", model, response);
         if (response.StopReason != "end_turn") return null;   // refusal, max_tokens …
         var text = string.Concat(response.Content.Select(b => b.Value).OfType<TextBlock>().Select(t => t.Text));
         return Parse(text);
