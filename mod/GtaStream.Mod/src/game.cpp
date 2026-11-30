@@ -607,6 +607,7 @@ void Game::taskProgress() {
         return;
     }
     if (!task_.stillSince) { task_.stillSince = now; return; }
+    if (waitingInTraffic(ped, veh)) { task_.stillSince = now; return; }   // queue or red light: just wait
     // In a car 25 s: lights and traffic jams often hold it 15 s (journal 30.11.: many "stuck" in normal traffic).
     if (now - task_.stillSince < (veh ? 25000u : 15000u)) return;
     task_.stillSince = now;
@@ -638,6 +639,34 @@ void Game::taskProgress() {
         shv::wait(1500);
     }
     applyTask();
+}
+
+/// Standing still for a reason: red light, or a car right in front (queue, jam). Then waiting is right and backing up
+/// makes no sense (Matthias 30.11.: "hinter einem Auto oder an der Ampel fährt er kurz rückwärts"). Pressed against
+/// something (wall, fence, a car it rammed) is no waiting, and a "queue" that has not moved for 25 s is a parked car.
+bool Game::waitingInTraffic(Ped ped, Vehicle veh) {
+    if (!veh) return false;
+    uint64_t now = nowMs();
+    bool reason = false;
+    if (nat::IS_VEHICLE_STOPPED_AT_TRAFFIC_LIGHTS(veh)) reason = true;
+    else if (!nat::HAS_ENTITY_COLLIDED_WITH_ANYTHING(veh)) {
+        Vector3 pos = nat::GET_ENTITY_COORDS(veh, TRUE);
+        Vector3 fwd = nat::GET_ENTITY_FORWARD_VECTOR(veh);
+        static int handles[256];
+        int n = shv::api().worldGetAllVehicles(handles, 256);
+        for (int i = 0; i < n && !reason; i++) {
+            if (handles[i] == veh) continue;
+            Vector3 p = nat::GET_ENTITY_COORDS(handles[i], TRUE);
+            float dx = p.x - pos.x, dy = p.y - pos.y;
+            float ahead = dx * fwd.x + dy * fwd.y;
+            float side = std::fabs(dx * fwd.y - dy * fwd.x);
+            if (ahead > 1.5f && ahead < 12.f && side < 2.5f && std::fabs(p.z - pos.z) < 3.f) reason = true;
+        }
+    }
+    (void)ped;
+    if (!reason) { trafficSince_ = 0; return false; }
+    if (!trafficSince_) trafficSince_ = now;
+    return now - trafficSince_ < 25000;
 }
 
 /// Hit back when someone attacks the figure (a car owner pulling it out, a gang member): only while the AI plays,
@@ -890,7 +919,8 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         if (now < reverseUntil_) return true;   // backing out of a dead end, the next task comes afterwards
         // Also right at a marker: a garage door only opens when the car rolls up to it again, so standing in front
         // of it means back off a little and drive up once more (Matthias, Franklin und Lamar).
-        stalled = stallSince_ && now - stallSince_ > 3000 &&
+        if (stallSince_ && waitingInTraffic(ped, veh)) stallSince_ = now;   // queue or red light: wait, no reversing
+        stalled = stallSince_ && now - stallSince_ > 5000 &&
                   (o.kind == "marker" || dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), o.x, o.y) > 15.f);
         if (stalled) {
             stallSince_ = now;
@@ -1048,7 +1078,8 @@ void Game::defaultBehavior() {
             if (now < reverseUntil_) return;
             if (nat::GET_ENTITY_SPEED(veh) >= 3.f) stallSince_ = 0;
             else if (!stallSince_) stallSince_ = now;
-            if (stallSince_ && now - stallSince_ > 3000) {
+            if (stallSince_ && waitingInTraffic(ped, veh)) stallSince_ = now;
+            if (stallSince_ && now - stallSince_ > 4000) {
                 stallSince_ = now;
                 {
                     // reverse, full throttle, then reverse with the wheel turned (tight spots, parking bays)

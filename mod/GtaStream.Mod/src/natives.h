@@ -48,6 +48,7 @@ inline BOOL IS_ENTITY_A_PED(Entity entity_) { return shv::invoke<BOOL>(0x524AC5E
 inline BOOL HAS_ENTITY_BEEN_DAMAGED_BY_ANY_PED(Entity entity_) { return shv::invoke<BOOL>(0x605F5A140F202491ULL, entity_); }
 inline void CLEAR_ENTITY_LAST_DAMAGE_ENTITY(Entity entity_) { return shv::invoke<void>(0xA72CD9CA74A5ECBAULL, entity_); }
 inline float GET_ENTITY_HEIGHT_ABOVE_GROUND(Entity entity_) { return shv::invoke<float>(0x1DD55701034110E5ULL, entity_); }
+inline BOOL HAS_ENTITY_COLLIDED_WITH_ANYTHING(Entity entity_) { return shv::invoke<BOOL>(0x8BAD02F0368D9E14ULL, entity_); }
 // GRAPHICS
 inline void ANIMPOSTFX_PLAY(const char* effectName_, int duration_, BOOL looped_) { return shv::invoke<void>(0x2206BF9A37B7F724ULL, effectName_, duration_, looped_); }
 inline void ANIMPOSTFX_STOP(const char* effectName_) { return shv::invoke<void>(0x068E835A1D0DC0E3ULL, effectName_); }
@@ -188,6 +189,7 @@ inline Vehicle GET_CLOSEST_VEHICLE(float x_, float y_, float z_, float radius_, 
 inline Vehicle CREATE_VEHICLE(Hash modelHash_, float x_, float y_, float z_, float heading_, BOOL isNetwork_, BOOL bScriptHostVeh_, BOOL p7_) { return shv::invoke<Vehicle>(0xAF35D0D2583051B0ULL, modelHash_, x_, y_, z_, heading_, isNetwork_, bScriptHostVeh_, p7_); }
 inline Ped GET_PED_IN_VEHICLE_SEAT(Vehicle vehicle_, int seatIndex_, BOOL p2_) { return shv::invoke<Ped>(0xBB40DD2270B65366ULL, vehicle_, seatIndex_, p2_); }
 inline BOOL IS_VEHICLE_DRIVEABLE(Vehicle vehicle_, BOOL isOnFireCheck_) { return shv::invoke<BOOL>(0x4C241E39B23DF959ULL, vehicle_, isOnFireCheck_); }
+inline BOOL IS_VEHICLE_STOPPED_AT_TRAFFIC_LIGHTS(Vehicle vehicle_) { return shv::invoke<BOOL>(0x2959F696AE390A99ULL, vehicle_); }
 // WEAPON
 inline void GIVE_WEAPON_TO_PED(Ped ped_, Hash weaponHash_, int ammoCount_, BOOL isHidden_, BOOL bForceInHand_) { return shv::invoke<void>(0xBF0FD6E56C964FCBULL, ped_, weaponHash_, ammoCount_, isHidden_, bForceInHand_); }
 // ZONE

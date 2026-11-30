@@ -81,6 +81,7 @@ private:
     void defaultBehavior();
     void findObjective();
     bool missionDefault(Ped ped, Vehicle veh);
+    bool waitingInTraffic(Ped ped, Vehicle veh);
     void applyTask();
 
     // effects
@@ -138,7 +139,7 @@ private:
     void fleeFromPolice(Ped ped, Vehicle veh);
     int defendAgainst_ = 0;
     void defend();
-    uint64_t defaultIssued_ = 0, slowSince_ = 0, stallSince_ = 0;
+    uint64_t defaultIssued_ = 0, slowSince_ = 0, stallSince_ = 0, trafficSince_ = 0;
     int objectiveTick_ = 0;
     uint64_t lastState_ = 0, lastSecond_ = 0, lastEmp_ = 0, lastAttacked_ = 0;
     uint64_t inputSince_ = 0, lastInput_ = 0, holdDefaultUntil_ = 0;
