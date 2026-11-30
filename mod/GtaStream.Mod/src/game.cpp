@@ -557,7 +557,17 @@ void Game::taskProgress() {
             }
         }
         if (dist2d(pos, task_.x, task_.y) <= task_.arriveDist) { endTask("done"); return; }
-        if (task_.mode == "drive" && !veh) { endTask("failed", "vehicle_lost"); return; }
+        // Mission starts sit on pavements or in yards (Simeon's dealership): the last 120 m on foot.
+        if (task_.place == "next_mission" && veh && dist2d(pos, task_.x, task_.y) < 120.f) {
+            nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
+            task_.mode = "run";
+            task_.arriveDist = 2.f;
+            logLine("Missionsstart nah: letzte Meter zu Fuß");
+            return;
+        }
+        if (task_.place == "next_mission" && !veh && task_.mode == "run") {
+            if (!nat::IS_PED_IN_ANY_VEHICLE(ped, TRUE) && task_.stillSince == 0) { applyTask(); task_.stillSince = now; }
+        } else if (task_.mode == "drive" && !veh) { endTask("failed", "vehicle_lost"); return; }
         if (veh && nat::IS_ENTITY_DEAD(veh, FALSE)) { endTask("failed", "vehicle_destroyed"); return; }
     } else if (c == "enter_vehicle") {
         if (veh) { endTask("done"); return; }
