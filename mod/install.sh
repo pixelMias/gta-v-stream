@@ -32,5 +32,6 @@ else
 fi
 # The core is swapped by the running loader within 2 s (no GTA restart). The loader itself only changes with a restart.
 if [ -n "${CORE:-}" ] && [ -f "$CORE" ]; then cp -v "$CORE" "$GTA/GtaStreamCore.dll"; fi
-if ! cmp -s "$SRC" "$GTA/GtaStream.asi"; then cp -v "$SRC" "$GTA/GtaStream.asi"; echo "Lader geändert: wirkt erst nach GTA-Neustart"; fi
+# Builds are never byte-identical, so the loader is only replaced when missing or on request (LOADER=1).
+if [ ! -f "$GTA/GtaStream.asi" ] || [ "${LOADER:-0}" = 1 ]; then cp -v "$SRC" "$GTA/GtaStream.asi"; echo "Lader ersetzt: wirkt erst nach GTA-Neustart"; fi
 echo "Fertig. Spiel starten (Story-Modus); Log: $GTA/GtaStream.log"
