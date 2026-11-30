@@ -1643,6 +1643,12 @@ void Game::detectEvents() {
         if (now - lastAttacked_ > 10000) { lastAttacked_ = now; event("attacked"); }
         defend();
     }
+    // In a story mission the shoot-out often starts on Lamar, or from afar without a hit yet (Rückführung, 30.11.:
+    // died without ever fighting back). Look for gunmen once a second, not only after taking damage.
+    else if (!s.dead && s.mission && now - lastDefendScan_ > 1000) {
+        lastDefendScan_ = now;
+        defend();
+    }
     // A jump: the car is airborne for more than 1.5 s, reported when it lands.
     if (veh && nat::GET_ENTITY_HEIGHT_ABOVE_GROUND(veh) > 3.f) airTicks_++;
     else {
