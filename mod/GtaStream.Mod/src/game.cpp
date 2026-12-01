@@ -744,7 +744,8 @@ void Game::defend() {
     if (attacker == defendAgainst_ && nowMs() < defendUntil_ && fighting) return;
     // Already fighting: a new nearest gunman must not restart the combat task (23:2x: re-issued every 2 s, which
     // pulled him out of cover each time; 36 deaths in an hour).
-    if (mission && defendAgainst_ && nowMs() < defendUntil_ && fighting) return;
+    if (mission && defendAgainst_ && nowMs() < defendUntil_ && fighting &&
+        nat::DOES_ENTITY_EXIST(defendAgainst_) && !nat::IS_PED_DEAD_OR_DYING(defendAgainst_, TRUE)) return;   // target down: next one
     if (mission) {
         // A story shoot-out is the objective itself: no running away. Without a gun, the objective marker usually
         // is the pistol on the floor ("Nimm die Waffe"), so the mission default walks there first.
@@ -828,9 +829,11 @@ void Game::defend() {
         nat::SET_PED_COMBAT_MOVEMENT(ped, 1);            // defensive: hold cover instead of charging
         nat::SET_PED_COMBAT_RANGE(ped, 1);               // medium range
         nat::SET_PED_ACCURACY(ped, 75);
-        nat::TASK_COMBAT_HATED_TARGETS_AROUND_PED(ped, 60.f, 0);
+        // A concrete target: "hated targets around" left the player ped without a real enemy, he aimed at the
+        // floor (Matthias 1.12.). The nearest gunman (red blip / in combat with us or Lamar) it is.
+        nat::TASK_COMBAT_PED(ped, attacker, 0, 16);
         defaultActive_ = false;
-        logLine("Schießerei in der Mission: Deckung, zielen, schießen");
+        logLine("Schießerei in der Mission: zielt auf den nächsten Gegner (" + std::to_string((int)best) + " m)");
         event("defending");
         return;
     }
