@@ -752,7 +752,7 @@ void Game::defend() {
                 // closer after three tries: that pickup cannot be reached (behind a fence), forget it.
                 if (dist2d(pos, lastPickupX_, lastPickupY_) < 0.5f) {
                     nat::CLEAR_PED_TASKS(ped);
-                    if (++pickupTries_ >= 3) { badPickups_.push_back({target.x, target.y}); pickupTries_ = 0; logLine("Waffe nicht erreichbar, nächste"); }
+                    if (++pickupTries_ >= 3) { if (badPickups_.empty()) badPickupsSince_ = now; badPickups_.push_back({target.x, target.y}); pickupTries_ = 0; logLine("Waffe nicht erreichbar, nächste"); }
                 } else {
                     pickupTries_ = 0;
                 }
@@ -765,7 +765,18 @@ void Game::defend() {
                         std::to_string((int)target.y) + "/" + std::to_string((int)target.z) + ", ich " + std::to_string((int)pos.x) + "/" +
                         std::to_string((int)pos.y) + "/" + std::to_string((int)pos.z) + ")");
             } else {
-                logLine("Schießerei ohne Waffe: keine Waffe in der Nähe, bleibt beim Ziel");
+                // 1.12. night: 40 minutes with an empty pistol and every pickup crossed off. Try them again every
+                // 2 minutes, and a gunman close by gets fists meanwhile.
+                if (!badPickups_.empty() && now - badPickupsSince_ > 120000) { badPickups_.clear(); logLine("Waffen am Boden: neuer Versuch"); }
+                if (best < 8.f) {
+                    defendAgainst_ = attacker;
+                    defendUntil_ = now + 10000;
+                    nat::TASK_COMBAT_PED(ped, attacker, 0, 16);
+                    defaultActive_ = false;
+                    logLine("Schießerei ohne Waffe: Gegner ganz nah, Fäuste");
+                } else {
+                    logLine("Schießerei ohne Waffe: keine Waffe in der Nähe, bleibt beim Ziel");
+                }
             }
             return;
         }

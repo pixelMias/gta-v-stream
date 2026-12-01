@@ -144,6 +144,7 @@ private:
     float watchX_ = 0, watchY_ = 0, lastPickupX_ = 0, lastPickupY_ = 0;
     int pickupTries_ = 0;
     std::vector<std::pair<float, float>> badPickups_;
+    uint64_t badPickupsSince_ = 0;
     bool hintDone_ = false;
     void fleeFromPolice(Ped ped, Vehicle veh);
     int defendAgainst_ = 0;
