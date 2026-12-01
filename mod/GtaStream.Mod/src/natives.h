@@ -49,6 +49,7 @@ inline BOOL HAS_ENTITY_BEEN_DAMAGED_BY_ANY_PED(Entity entity_) { return shv::inv
 inline void CLEAR_ENTITY_LAST_DAMAGE_ENTITY(Entity entity_) { return shv::invoke<void>(0xA72CD9CA74A5ECBAULL, entity_); }
 inline float GET_ENTITY_HEIGHT_ABOVE_GROUND(Entity entity_) { return shv::invoke<float>(0x1DD55701034110E5ULL, entity_); }
 inline BOOL HAS_ENTITY_COLLIDED_WITH_ANYTHING(Entity entity_) { return shv::invoke<BOOL>(0x8BAD02F0368D9E14ULL, entity_); }
+inline BOOL HAS_ENTITY_CLEAR_LOS_TO_ENTITY(Entity entity1_, Entity entity2_, int traceType_) { return shv::invoke<BOOL>(0xFCDFF7B72D23A1ACULL, entity1_, entity2_, traceType_); }
 // GRAPHICS
 inline void ANIMPOSTFX_PLAY(const char* effectName_, int duration_, BOOL looped_) { return shv::invoke<void>(0x2206BF9A37B7F724ULL, effectName_, duration_, looped_); }
 inline void ANIMPOSTFX_STOP(const char* effectName_) { return shv::invoke<void>(0x068E835A1D0DC0E3ULL, effectName_); }
@@ -129,6 +130,9 @@ inline void SET_PED_COMBAT_ABILITY(Ped ped_, int abilityLevel_) { return shv::in
 inline void SET_PED_COMBAT_MOVEMENT(Ped ped_, int combatMovement_) { return shv::invoke<void>(0x4D9CA1009AFBD057ULL, ped_, combatMovement_); }
 inline void SET_PED_COMBAT_RANGE(Ped ped_, int combatRange_) { return shv::invoke<void>(0x3C606747B23E497BULL, ped_, combatRange_); }
 inline BOOL IS_PED_INJURED(Ped ped_) { return shv::invoke<BOOL>(0x84A2DD9AC37C35C1ULL, ped_); }
+inline BOOL IS_PED_SHOOTING(Ped ped_) { return shv::invoke<BOOL>(0x34616828CD07F1A1ULL, ped_); }
+inline Entity GET_PED_TARGET_FROM_COMBAT_PED(Ped ped_, int p1_) { return shv::invoke<Entity>(0x32C27A11307B01CCULL, ped_, p1_); }
+inline BOOL IS_PED_IN_COVER(Ped ped_, BOOL exceptUseWeapon_) { return shv::invoke<BOOL>(0x60DFD0691A170B88ULL, ped_, exceptUseWeapon_); }
 // PLAYER
 inline Ped PLAYER_PED_ID() { return shv::invoke<Ped>(0xD80958FC74E988A6ULL); }
 inline Player PLAYER_ID() { return shv::invoke<Player>(0x4F8644AF03D0E0D6ULL); }

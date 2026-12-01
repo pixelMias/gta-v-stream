@@ -143,7 +143,7 @@ private:
     uint64_t unarmedLogged_ = 0, lastDefendScan_ = 0, watchSince_ = 0, lastControlFix_ = 0;
     float watchX_ = 0, watchY_ = 0, lastPickupX_ = 0, lastPickupY_ = 0;
     // Combat and chase watchdog (6 s instead of waiting for the 15 s control reset)
-    uint64_t combatWatchSince_ = 0, chaseProgressAt_ = 0, advanceUntil_ = 0;
+    uint64_t combatWatchSince_ = 0, chaseProgressAt_ = 0, advanceUntil_ = 0, lastCombatTrace_ = 0;
     float combatWatchX_ = 0, combatWatchY_ = 0, chaseLastDist_ = 1e9f;
     int pickupTries_ = 0;
     std::vector<std::pair<float, float>> badPickups_;

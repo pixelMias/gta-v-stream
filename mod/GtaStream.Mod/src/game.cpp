@@ -1314,6 +1314,40 @@ void Game::defaultBehavior() {
         bool enemyObjective = objective_.valid && objective_.kind == "person" && hostilePed(objective_.entity, me);
         // Fast combat watchdog (leitfaden 1.12.): in a fight on foot and not 1.5 m moved for 6 s, while the target
         // is still up: push towards it (offensive when far) instead of waiting 15 s for the control reset.
+        // Combat trace every 2 s (Matthias 1.12.: "zielt ins Leere, schießt in die Luft"): whom we ordered him to
+        // fight, whom the engine actually targets, line of sight, height, and how many enemies are visible at all.
+        if (fighting && !currentVehicle(me) && now - lastCombatTrace_ >= 2000) {
+            lastCombatTrace_ = now;
+            auto who = [&](Ped t) -> std::string {
+                if (!t || !nat::DOES_ENTITY_EXIST(t)) return "keiner";
+                Vector3 tp = nat::GET_ENTITY_COORDS(t, TRUE);
+                char buf[200];
+                std::snprintf(buf, sizeof buf, "#%d %dm hoehe%+.1f sicht=%s blip=%s gegenMich=%s gegenLamar=%s typ=%d hp=%d%s",
+                              t, (int)dist2d(p, tp.x, tp.y), tp.z - p.z,
+                              nat::HAS_ENTITY_CLEAR_LOS_TO_ENTITY(me, t, 17) ? "ja" : "nein",
+                              redBlipOf(t) ? "rot" : (nat::GET_BLIP_FROM_ENTITY(t) ? "andere" : "keiner"),
+                              nat::IS_PED_IN_COMBAT(t, me) ? "ja" : "nein",
+                              (followPerson_ && nat::IS_PED_IN_COMBAT(t, followPerson_)) ? "ja" : "nein",
+                              nat::GET_PED_TYPE(t), nat::GET_ENTITY_HEALTH(t),
+                              nat::IS_PED_INJURED(t) ? " VERLETZT" : "");
+                return buf;
+            };
+            Entity engineTarget = nat::GET_PED_TARGET_FROM_COMBAT_PED(me, 0);
+            static int tracePeds[256];
+            int tn = shv::api().worldGetAllPeds(tracePeds, 256), reds = 0, visible = 0;
+            for (int i = 0; i < tn; i++) {
+                if (tracePeds[i] == me || nat::IS_PED_DEAD_OR_DYING(tracePeds[i], TRUE) || !redBlipOf(tracePeds[i])) continue;
+                reds++;
+                if (nat::HAS_ENTITY_CLEAR_LOS_TO_ENTITY(me, tracePeds[i], 17)) visible++;
+            }
+            char mine[160];
+            std::snprintf(mine, sizeof mine, "ich: kampf=%s schiesst=%s deckung=%s waffe=%08X tempo=%.1f vorruecken=%s rote=%d sichtbar=%d",
+                          nat::IS_PED_IN_COMBAT(me, 0) ? "ja" : "nein", nat::IS_PED_SHOOTING(me) ? "ja" : "nein",
+                          nat::IS_PED_IN_COVER(me, FALSE) ? "ja" : "nein", (unsigned)nat::GET_SELECTED_PED_WEAPON(me),
+                          nat::GET_ENTITY_SPEED(me), now < advanceUntil_ ? "ja" : "nein", reds, visible);
+            logLine(std::string("Kampf-Spur: befohlen ") + who(defendAgainst_) + " | Engine-Ziel " +
+                    (engineTarget == defendAgainst_ ? "gleich" : who(engineTarget)) + " | " + mine);
+        }
         if ((fighting || enemyObjective) && !currentVehicle(me)) {
             if (dist2d(p, combatWatchX_, combatWatchY_) > 1.5f) { combatWatchX_ = p.x; combatWatchY_ = p.y; combatWatchSince_ = now; }
             else if (now - combatWatchSince_ > 6000) {
