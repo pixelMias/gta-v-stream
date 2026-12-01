@@ -182,6 +182,7 @@ inline void TASK_SMART_FLEE_PED(Ped ped_, Ped fleeTarget_, float safeDistance_, 
 inline void TASK_VEHICLE_TEMP_ACTION(Ped driver_, Vehicle vehicle_, int action_, int time_) { return shv::invoke<void>(0xC429DCEEB339E129ULL, driver_, vehicle_, action_, time_); }
 inline void TASK_VEHICLE_ESCORT(Ped ped_, Vehicle vehicle_, Vehicle targetVehicle_, int mode_, float speed_, int drivingStyle_, float minDistance_, int minHeightAboveTerrain_, float noRoadsDistance_) { return shv::invoke<void>(0x0FA6E4B75F302400ULL, ped_, vehicle_, targetVehicle_, mode_, speed_, drivingStyle_, minDistance_, minHeightAboveTerrain_, noRoadsDistance_); }
 inline void TASK_VEHICLE_FOLLOW(Ped driver_, Vehicle vehicle_, Entity targetEntity_, float speed_, int drivingStyle_, int minDistance_) { return shv::invoke<void>(0xFC545A9F0626E3B6ULL, driver_, vehicle_, targetEntity_, speed_, drivingStyle_, minDistance_); }
+inline void TASK_SHOOT_AT_ENTITY(Entity entity_, Entity target_, int duration_, Hash firingPattern_) { return shv::invoke<void>(0x08DA95E8298AE772ULL, entity_, target_, duration_, firingPattern_); }
 // VEHICLE
 inline const char* GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(Hash modelHash_) { return shv::invoke<const char*>(0xB215AAC32D25D019ULL, modelHash_); }
 inline float GET_VEHICLE_ENGINE_HEALTH(Vehicle vehicle_) { return shv::invoke<float>(0xC45D23BAF168AAB8ULL, vehicle_); }
@@ -209,6 +210,7 @@ inline BOOL IS_PED_ARMED(Ped ped_, int typeFlags_) { return shv::invoke<BOOL>(0x
 inline void SET_CURRENT_PED_WEAPON(Ped ped_, Hash weaponHash_, BOOL bForceInHand_) { return shv::invoke<void>(0xADF692B254977C0CULL, ped_, weaponHash_, bForceInHand_); }
 inline Hash GET_BEST_PED_WEAPON(Ped ped_, BOOL bIgnoreAmmoCheck_) { return shv::invoke<Hash>(0x8483E98E8B888AE2ULL, ped_, bIgnoreAmmoCheck_); }
 inline Hash GET_SELECTED_PED_WEAPON(Ped ped_) { return shv::invoke<Hash>(0x0A6DB4965674D243ULL, ped_); }
+inline int GET_AMMO_IN_PED_WEAPON(Ped ped_, Hash weaponhash_) { return shv::invoke<int>(0x015A522136D7F951ULL, ped_, weaponhash_); }
 // ZONE
 inline const char* GET_NAME_OF_ZONE(float x_, float y_, float z_) { return shv::invoke<const char*>(0xCD90657D4C30E1CAULL, x_, y_, z_); }
 }  // namespace nat

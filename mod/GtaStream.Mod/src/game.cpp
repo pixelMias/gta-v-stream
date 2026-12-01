@@ -143,9 +143,14 @@ bool ensureBestWeaponEquipped(Ped ped) {
     return true;
 }
 
+/// Blip colours of enemies. 49 is the darker red of the Vagos in "Rückführung" (Kampf-Spur 1.12.): without it the
+/// gunman became the "person" objective and Viktor walked along beside him instead of shooting.
+bool enemyColour(int c) { return c == 1 || c == 6 || c == 49 || c == 59 || c == 75 || c == 76; }
+
 bool redBlipOf(Ped p) {
     Blip b = nat::GET_BLIP_FROM_ENTITY(p);
-    return b && nat::DOES_BLIP_EXIST(b) && nat::GET_BLIP_COLOUR(b) == 1;
+    if (!b || !nat::DOES_BLIP_EXIST(b)) return false;
+    return enemyColour(nat::GET_BLIP_COLOUR(b));
 }
 
 /// An enemy, not a companion: a person objective is often Lamar (blue blip, in combat with the Vagos too), so
@@ -749,6 +754,7 @@ void Game::defend() {
     if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
     // In a car the answer is driving away, not climbing out to fight (journal: 12 deaths that way).
     if (nat::IS_PED_IN_ANY_VEHICLE(ped, FALSE)) return;
+    if (nowMs() < shootUntil_) return;   // a direct shoot task runs (see defaultBehavior): do not cancel it
     Ped buddy = (followPerson_ && nat::DOES_ENTITY_EXIST(followPerson_)) ? followPerson_ : 0;
     static int peds[256];
     int n = shv::api().worldGetAllPeds(peds, 256);
@@ -761,7 +767,7 @@ void Game::defend() {
         if (peds[i] == ped || peds[i] == buddy || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE) || nat::IS_PED_INJURED(peds[i])) continue;
         // Enemies in a mission carry a red blip on the map right away (Matthias 30.11.), even before they shoot.
         Blip b = mission ? nat::GET_BLIP_FROM_ENTITY(peds[i]) : 0;
-        bool redBlip = b && nat::DOES_BLIP_EXIST(b) && nat::GET_BLIP_COLOUR(b) == 1;
+        bool redBlip = b && redBlipOf(peds[i]);
         if (!redBlip && !nat::IS_PED_IN_COMBAT(peds[i], ped) && !(mission && buddy && nat::IS_PED_IN_COMBAT(peds[i], buddy))) continue;
         int type = nat::GET_PED_TYPE(peds[i]);
         if (type == 6 || type == 27 || type == 29) continue;   // cop, SWAT, army: fighting them only ends in death
@@ -1025,7 +1031,7 @@ void Game::findObjective() {
             Blip b = nat::GET_BLIP_FROM_ENTITY(e);
             if (!b || !nat::DOES_BLIP_EXIST(b)) continue;
             int colour = nat::GET_BLIP_COLOUR(b);
-            if (colour == 1 || colour == 6 || colour == 59 || colour == 75 || colour == 76) continue;   // enemies
+            if (enemyColour(colour)) continue;   // enemies
             bool route = nat::DOES_BLIP_HAVE_GPS_ROUTE(b) != 0;
             int rank = route ? 0 : 2;
             Vector3 c = nat::GET_ENTITY_COORDS(e, TRUE);
@@ -1344,15 +1350,34 @@ void Game::defaultBehavior() {
                 reds++;
                 if (nat::HAS_ENTITY_CLEAR_LOS_TO_ENTITY(me, tracePeds[i], 17)) visible++;
             }
-            char mine[160];
-            std::snprintf(mine, sizeof mine, "ich: kampf=%s schiesst=%s deckung=%s waffe=%08X tempo=%.1f vorruecken=%s rote=%d sichtbar=%d",
+            char mine[200];
+            std::snprintf(mine, sizeof mine, "ich: kampf=%s schiesst=%s deckung=%s waffe=%08X muni=%d tempo=%.1f vorruecken=%s rote=%d sichtbar=%d",
                           nat::IS_PED_IN_COMBAT(me, 0) ? "ja" : "nein", nat::IS_PED_SHOOTING(me) ? "ja" : "nein",
                           nat::IS_PED_IN_COVER(me, FALSE) ? "ja" : "nein", (unsigned)nat::GET_SELECTED_PED_WEAPON(me),
+                          nat::GET_AMMO_IN_PED_WEAPON(me, nat::GET_SELECTED_PED_WEAPON(me)),
                           nat::GET_ENTITY_SPEED(me), now < advanceUntil_ ? "ja" : "nein", reds, visible);
             logLine(std::string("Kampf-Spur: befohlen ") + who(defendAgainst_) + " | Engine-Ziel " +
                     (engineTarget == defendAgainst_ ? "gleich" : who(engineTarget)) + " | " + mine);
         }
-        if ((fighting || enemyObjective) && !currentVehicle(me)) {
+        // Shoot fallback (Kampf-Spur 1.12.: pistol in hand, enemy 8 m away in clear sight, firing at us, and the
+        // combat task never pulls the trigger). Gun in hand with ammo, target visible, 2.5 s without a shot: a
+        // direct shoot task for 3 s; defend() and the watchdog leave it alone meanwhile.
+        if (fighting && !currentVehicle(me) && now >= shootUntil_) {
+            Ped t = defendAgainst_ && hostilePed(defendAgainst_, me) ? defendAgainst_ : 0;
+            Hash w = nat::GET_SELECTED_PED_WEAPON(me);
+            bool canShoot = t && w != kUnarmed && nat::GET_AMMO_IN_PED_WEAPON(me, w) > 0 &&
+                            nat::HAS_ENTITY_CLEAR_LOS_TO_ENTITY(me, t, 17);
+            if (!canShoot || nat::IS_PED_SHOOTING(me)) noShotSince_ = 0;
+            else if (!noShotSince_) noShotSince_ = now;
+            else if (now - noShotSince_ > 2500) {
+                noShotSince_ = 0;
+                shootUntil_ = now + 3000;
+                nat::TASK_SHOOT_AT_ENTITY(me, t, 3000, 0xC6EE6B4Cu);   // FIRING_PATTERN_FULL_AUTO
+                defaultActive_ = false;
+                logLine("Schießt nicht trotz Sicht: direkter Schießbefehl auf #" + std::to_string(t));
+            }
+        }
+        if ((fighting || enemyObjective) && !currentVehicle(me) && now >= shootUntil_) {
             if (dist2d(p, combatWatchX_, combatWatchY_) > 1.5f) { combatWatchX_ = p.x; combatWatchY_ = p.y; combatWatchSince_ = now; }
             else if (now - combatWatchSince_ > 6000) {
                 combatWatchSince_ = now;
