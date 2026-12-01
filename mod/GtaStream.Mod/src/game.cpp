@@ -748,6 +748,7 @@ void Game::defend() {
                 if (!skip && d < bestP && std::fabs(p.z - pos.z) < 4.f) { bestP = d; target = p; found = true; }
             }
             if (found) {
+                noGunSince_ = 0;
                 // Crouched behind cover the figure ignored the walk task (30.11.): clear first. Still not one step
                 // closer after three tries: that pickup cannot be reached (behind a fence), forget it.
                 if (dist2d(pos, lastPickupX_, lastPickupY_) < 0.5f) {
@@ -768,15 +769,20 @@ void Game::defend() {
                 // 1.12. night: 40 minutes with an empty pistol and every pickup crossed off. Try them again every
                 // 2 minutes, and a gunman close by gets fists meanwhile.
                 if (!badPickups_.empty() && now - badPickupsSince_ > 120000) { badPickups_.clear(); logLine("Waffen am Boden: neuer Versuch"); }
-                if (best < 8.f) {
+                // Close: fists. Far but no gun anywhere for 5 minutes (1.12., 1.5 h deadlock with the last Vago
+                // hidden somewhere): go for him anyway; a death at least restarts from the checkpoint.
+                if (!noGunSince_) noGunSince_ = now;
+                if (best < 8.f || now - noGunSince_ > 300000) {
                     defendAgainst_ = attacker;
-                    defendUntil_ = now + 10000;
+                    defendUntil_ = now + 20000;
                     nat::TASK_COMBAT_PED(ped, attacker, 0, 16);
                     defaultActive_ = false;
-                    logLine("Schießerei ohne Waffe: Gegner ganz nah, Fäuste");
+                    logLine(best < 8.f ? "Schießerei ohne Waffe: Gegner ganz nah, Fäuste" :
+                                         "Schießerei ohne Waffe seit 5 min: geht auf den letzten Gegner los (" + std::to_string((int)best) + " m)");
                 } else {
                     logLine("Schießerei ohne Waffe: keine Waffe in der Nähe, bleibt beim Ziel");
                 }
+                return;
             }
             return;
         }
