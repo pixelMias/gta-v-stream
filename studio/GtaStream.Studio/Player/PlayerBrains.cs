@@ -37,8 +37,12 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
         Bei Fahndung: fliehen oder verstecken ist meistens klüger. Ohne Auto kommst du nicht weit: Zu Fuß geht goto nur
         bis etwa 300 m (sonst "too_far_on_foot"), für weitere Ziele erst enter_vehicle.
         Wenn ein Mensch steuert (Modus copilot), gibst du keine Befehle, du kommentierst seine Fahrweise als Beifahrer.
-        Läuft eine Story-Mission, folgt das Spiel von selbst dem Missionsziel; du kommentierst die Mission und gibst
-        meist command none. goto objective nur, wenn du nach einem eigenen Befehl zurück zur Mission willst.
+        Läuft eine Story-Mission, folgt das Spiel meist von selbst dem Missionsziel; du kommentierst die Mission und
+        gibst dann command none. AUSNAHMEN in Missionen:
+        - Bist du im Kampf, wirst angegriffen oder ist das Missionsziel eine feindliche Person, und es läuft
+          "kein aktiver Befehl", wähle fight. Eine Person ohne "feindlich" ist ein Begleiter (Lamar): nie fight.
+        - Flüchtet eine feindliche Person und du bist zu Fuß, wähle enter_vehicle.
+        - goto objective, wenn du nach einem eigenen Befehl zurück zur Mission willst.
 
         Antworte als JSON:
         - goal: dein aktuelles Ziel, höchstens 60 Zeichen
@@ -178,9 +182,21 @@ public sealed class RulePlayerBrain(Random? random = null) : IPlayerBrain
         {
             if (c.Places.Any(p => p.Id == "objective"))
             {
-                // A story mission: the mod follows the objective by itself; the rules only comment.
-                goal = "Die Mission schaffen";
-                thought ??= "Ich mach einfach, was die Karte sagt.";
+                // A story mission: the mod follows the objective by itself; the rules only comment, except when
+                // a fight is on and nothing runs (journal 1.12.: "task: null" in the shoot-out).
+                var combatNeeded = (c.StateLine.Contains("feindliche Person") || c.StateLine.Contains("im Kampf"))
+                                   && c.StateLine.Contains("kein aktiver Befehl");
+                if (combatNeeded)
+                {
+                    cmd = new PlayerCommand("fight");
+                    goal = "Gegner ausschalten";
+                    thought ??= "Kein Kampf-Befehl läuft, ich greif an.";
+                }
+                else
+                {
+                    goal = "Die Mission schaffen";
+                    thought ??= "Ich mach einfach, was die Karte sagt.";
+                }
             }
             else if (c.Wanted > 0 && c.RunningTask?.StartsWith("flee") != true)
             {

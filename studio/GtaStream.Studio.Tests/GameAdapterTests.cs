@@ -130,6 +130,36 @@ public class GameAdapterTests
     }
 
     [Fact]
+    public void Mission_fight_only_against_enemies_and_state_shows_combat()
+    {
+        var fightCtx = Context() with { Commands = ["goto", "fight", "enter_vehicle"], Places = [("objective", "Missionsziel")], InVehicle = false };
+        var fight = new PlayerDecision(null, null, null, new PlayerCommand("fight"), "llm");
+        // Lamar as the objective (no "feindlich"): no fight, no car
+        Assert.Null(PlayerLimits.Sanitize(fight, fightCtx with { StateLine = "Missionsziel: eine Person" }).Command);
+        Assert.Null(PlayerLimits.Sanitize(new PlayerDecision(null, null, null, new PlayerCommand("enter_vehicle"), "llm"),
+            fightCtx with { StateLine = "Missionsziel: eine Person" }).Command);
+        var enemy = fightCtx with { StateLine = "Missionsziel: eine feindliche Person. kein aktiver Befehl." };
+        Assert.NotNull(PlayerLimits.Sanitize(fight, enemy).Command);
+        Assert.NotNull(PlayerLimits.Sanitize(new PlayerDecision(null, null, null, new PlayerCommand("enter_vehicle"), "llm"), enemy).Command);
+        Assert.NotNull(PlayerLimits.Sanitize(fight, fightCtx with { StateLine = "im Kampf" }).Command);
+        Assert.True(PlayerLimits.Urgent("defending"));
+
+        var state = State(inVehicle: false);
+        state["task"] = null;
+        state["player"]!["inCombat"] = true;
+        state["player"]!["armed"] = true;
+        state["objective"] = new JsonObject { ["kind"] = "person", ["distM"] = 40.0, ["hostile"] = true };
+        var line = PlayerLimits.StateLine(state);
+        Assert.Contains("im Kampf", line);
+        Assert.Contains("bewaffnet", line);
+        Assert.Contains("eine feindliche Person", line);
+        Assert.Contains("kein aktiver Befehl", line);
+
+        var rule = new RulePlayerBrain().Decide(enemy, default).Result!;
+        Assert.Equal("fight", rule.Command?.Cmd);
+    }
+
+    [Fact]
     public void Claude_answer_is_parsed_and_none_means_no_command()
     {
         var d = ClaudePlayerBrain.Parse("""{"goal":"Zum Pier","thought":"Ruhe","say":"","command":{"cmd":"goto","place":"pier","mode":"drive","style":"","seconds":0}}""")!;

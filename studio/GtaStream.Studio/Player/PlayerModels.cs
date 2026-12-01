@@ -84,13 +84,19 @@ public static class PlayerLimits
             if (cmd.Style is not null and not ("careful" or "normal" or "reckless")) cmd = cmd with { Style = null };
             if (cmd.Cmd != "goto") cmd = cmd with { Place = null };
             if (cmd.Seconds is { } s) cmd = cmd with { Seconds = Math.Clamp(s, 2, 60) };
+            // Fighting makes sense when someone attacked, we are already in combat, or the objective is an enemy.
+            var combat = c.RecentEvents.Any(e => e.Contains("greift dich an") || e.Contains("Du schlägst zurück"))
+                         || c.StateLine.Contains("im Kampf") || c.StateLine.Contains("feindliche Person");
             // In a story mission the mod follows the objective; a flee or wander would lose Lamar and fail it.
-            if (c.Places.Any(p => p.Id == "objective") && !(cmd.Cmd == "goto" && cmd.Place == "objective")) ok = false;
+            // Allowed there: back to the objective, a fight when there is one, a car to chase a fleeing enemy.
+            if (c.Places.Any(p => p.Id == "objective") &&
+                !((cmd.Cmd == "goto" && cmd.Place == "objective") || (cmd.Cmd == "fight" && combat) ||
+                  (cmd.Cmd == "enter_vehicle" && !c.InVehicle && c.StateLine.Contains("feindliche Person")))) ok = false;
             // Journal 30.11.: getting out at the pier just to stand around ended in fights and deaths. In free roam he
             // stays in the car; missions get him out themselves.
             if (cmd.Cmd == "exit_vehicle" && !c.Places.Any(p => p.Id == "objective")) ok = false;
             // Night 29./30.11.: "fight" every minute with nobody around. Only when someone actually attacked.
-            if (cmd.Cmd == "fight" && !c.RecentEvents.Any(e => e.Contains("greift dich an"))) ok = false;
+            if (cmd.Cmd == "fight" && !combat) ok = false;
             if (!ok) cmd = null;
         }
         var energy = d.Energy is "calm" or "hyped" ? d.Energy : "normal";
@@ -134,13 +140,23 @@ public static class PlayerLimits
             parts.Add($"Nächste Story-Mission wartet, {((double?)nm["distM"] ?? 0) / 1000:0.0} km entfernt");
         if (s["objective"] is JsonObject o)
         {
-            var what = (string?)o["kind"] switch { "vehicle" => "ein Fahrzeug (blau markiert)", "person" => "eine Person", _ => "ein Marker" };
+            var what = (string?)o["kind"] switch
+            {
+                "vehicle" => "ein Fahrzeug (blau markiert)",
+                "person" => (bool?)o["hostile"] == true ? "eine feindliche Person" : "eine Person",
+                _ => "ein Marker",
+            };
             parts.Add($"Missionsziel: {what}, {((double?)o["distM"] ?? 0) / 1000:0.0} km entfernt{((bool?)o["route"] == true ? ", Route auf der Karte" : "")}");
         }
+        if ((bool?)p["inCombat"] == true) parts.Add("im Kampf");
+        if ((bool?)p["armed"] == true) parts.Add("bewaffnet");
+        else if ((bool?)f["mission"] == true && (string?)(s["objective"] as JsonObject)?["kind"] == "person") parts.Add("unbewaffnet");
         if (s["effects"] is JsonArray { Count: > 0 } eff)
             parts.Add("aktive Eingriffe: " + string.Join(", ", eff.OfType<JsonObject>().Select(e => (string?)e["effect"])));
         if (s["task"] is JsonObject t)
             parts.Add($"laufender Befehl: {(string?)t["cmd"]}{((string?)t["place"] is { } pl ? $" nach {pl}" : "")}{((double?)t["distM"] is { } d ? $", noch {d / 1000:0.0} km" : "")}");
+        else
+            parts.Add("kein aktiver Befehl");
         return string.Join(". ", parts) + ".";
     }
 
@@ -181,7 +197,7 @@ public static class PlayerLimits
 
     /// <summary>Events that trigger a decision right away instead of waiting for the timer.</summary>
     public static bool Urgent(string name) => name is "died" or "busted" or "mission_failed" or "help_text" or "objective_text" or "mission_title" or "wanted_changed" or "low_health" or "task_failed"
-        or "stuck" or "effect_started" or "mode_changed" or "arrived" or "big_air";
+        or "stuck" or "effect_started" or "mode_changed" or "arrived" or "big_air" or "defending";
 
     /// <summary>German names of the catalog effects, so the AI reacts to "Reifen platzt", not to tyre_burst.</summary>
     public static string EffectName(string? id) => id switch

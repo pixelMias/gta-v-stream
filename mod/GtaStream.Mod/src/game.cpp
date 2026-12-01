@@ -127,6 +127,34 @@ bool loadPtfx(const char* asset) {
 
 Vehicle currentVehicle(Ped ped) { return nat::IS_PED_IN_ANY_VEHICLE(ped, FALSE) ? nat::GET_VEHICLE_PED_IS_IN(ped, FALSE) : 0; }
 
+constexpr Hash kUnarmed = 0xA2719263u;   // WEAPON_UNARMED
+
+bool hasGun(Ped ped) {
+    Hash best = nat::GET_BEST_PED_WEAPON(ped, FALSE);
+    return best != 0 && best != kUnarmed;
+}
+
+/// A gun in the pocket but something else in hand (fists after the garage fight in "Rückführung", 1.12.): draw the
+/// best one. True when it switched, so the caller re-issues the combat task with the gun.
+bool ensureBestWeaponEquipped(Ped ped) {
+    Hash best = nat::GET_BEST_PED_WEAPON(ped, FALSE);
+    if (best == 0 || best == kUnarmed || nat::GET_SELECTED_PED_WEAPON(ped) == best) return false;
+    nat::SET_CURRENT_PED_WEAPON(ped, best, TRUE);
+    return true;
+}
+
+bool redBlipOf(Ped p) {
+    Blip b = nat::GET_BLIP_FROM_ENTITY(p);
+    return b && nat::DOES_BLIP_EXIST(b) && nat::GET_BLIP_COLOUR(b) == 1;
+}
+
+/// An enemy, not a companion: a person objective is often Lamar (blue blip, in combat with the Vagos too), so
+/// "in combat" alone is not enough. Red blip or fighting the player.
+bool hostilePed(Ped p, Ped me) {
+    return p && p != me && nat::DOES_ENTITY_EXIST(p) && !nat::IS_PED_DEAD_OR_DYING(p, TRUE) && !nat::IS_PED_INJURED(p) &&
+           (redBlipOf(p) || nat::IS_PED_IN_COMBAT(p, me));
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -216,6 +244,8 @@ void Game::sendState() {
     p.set("inVehicle", veh != 0);
     p.set("dead", nat::IS_PLAYER_DEAD(player) != 0);
     p.set("character", character(nat::GET_ENTITY_MODEL(ped)));
+    p.set("armed", hasGun(ped));   // a gun anywhere in the inventory, not only in hand
+    p.set("inCombat", nat::IS_PED_IN_COMBAT(ped, 0) != 0);
 
     json::Value b = json::Value::object();
     b.set("player", p);
@@ -277,6 +307,7 @@ void Game::sendState() {
         json::Value o = json::Value::object();
         o.set("kind", objective_.kind);
         o.set("route", objective_.route);
+        if (objective_.kind == "person") o.set("hostile", hostilePed(objective_.entity, ped));
         o.set("distM", std::round(dist2d(pos, objective_.x, objective_.y)));
         b.set("objective", o);
     } else {
@@ -534,7 +565,13 @@ void Game::applyTask() {
         if (veh) nat::TASK_VEHICLE_DRIVE_WANDER(ped, veh, 40.f, drivingStyle("reckless"));
         else nat::TASK_SMART_FLEE_COORD(ped, pos.x, pos.y, pos.z, 300.f, -1, FALSE, FALSE);
     } else if (t.cmd == "fight") {
-        nat::TASK_COMBAT_HATED_TARGETS_AROUND_PED(ped, 60.f, 0);
+        if (nat::GET_MISSION_FLAG()) {
+            // In a mission "fight" means the targeted shoot-out of defend() (nearest red blip, gun drawn).
+            defendUntil_ = 0;
+            defend();
+        } else {
+            nat::TASK_COMBAT_HATED_TARGETS_AROUND_PED(ped, 60.f, 0);
+        }
     } else if (t.cmd == "idle") {
         nat::CLEAR_PED_TASKS(ped);
         if (!veh) nat::TASK_START_SCENARIO_IN_PLACE(ped, "WORLD_HUMAN_SMOKING", 0, TRUE);
@@ -599,6 +636,9 @@ void Game::taskProgress() {
         if (veh) { endTask("done"); return; }
     } else if (c == "exit_vehicle") {
         if (!veh) { endTask("done"); return; }
+    } else if (c == "fight" && nat::GET_MISSION_FLAG()) {
+        // Mission fight runs through defend(); nobody to fight after 3 s: hand back to the mission default.
+        if (now - task_.started > 3000 && !(defendAgainst_ && now < defendUntil_)) { endTask("done", "no_enemy"); return; }
     } else if (c == "flee") {
         if (task_.startWanted > 0 && nat::GET_PLAYER_WANTED_LEVEL(player) == 0) { endTask("done", "escaped"); return; }
     }
@@ -700,18 +740,15 @@ bool Game::waitingInTraffic(Ped ped, Vehicle veh) {
 
 /// Hit back when someone attacks the figure (a car owner pulling it out, a gang member): only while the AI plays,
 /// for up to 20 s or until the attacker is down; then the mission objective or the cruising takes over again.
-static bool redBlipOf(Ped p) {
-    Blip b = nat::GET_BLIP_FROM_ENTITY(p);
-    return b && nat::DOES_BLIP_EXIST(b) && nat::GET_BLIP_COLOUR(b) == 1;
-}
 
 void Game::defend() {
-    if (mode_ != "autopilot" || (task_.active && task_.cmd == "fight")) return;
+    bool mission = nat::GET_MISSION_FLAG() != 0;
+    // A studio "fight" outside missions runs its own task; in a mission it uses this targeted one.
+    if (mode_ != "autopilot" || (task_.active && task_.cmd == "fight" && !mission)) return;
     Ped ped = nat::PLAYER_PED_ID();
     if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
     // In a car the answer is driving away, not climbing out to fight (journal: 12 deaths that way).
     if (nat::IS_PED_IN_ANY_VEHICLE(ped, FALSE)) return;
-    bool mission = nat::GET_MISSION_FLAG() != 0;
     Ped buddy = (followPerson_ && nat::DOES_ENTITY_EXIST(followPerson_)) ? followPerson_ : 0;
     static int peds[256];
     int n = shv::api().worldGetAllPeds(peds, 256);
@@ -731,23 +768,26 @@ void Game::defend() {
         float d = dist2d(nat::GET_ENTITY_COORDS(peds[i], TRUE), pos.x, pos.y);
         if (d < best) { best = d; attacker = peds[i]; }
     }
+    // The objective itself is the enemy (a person with a red blip, out of the scan range or not yet shooting):
+    // go for it instead of standing there with "task: null" (Rückführung, leitfaden 1.12.).
+    if (!attacker && mission && objective_.valid && objective_.kind == "person" && objective_.entity != buddy &&
+        hostilePed(objective_.entity, ped)) {
+        float od = dist2d(nat::GET_ENTITY_COORDS(objective_.entity, TRUE), pos.x, pos.y);
+        if (od < 65.f) { attacker = objective_.entity; best = od; }
+    }
     if (!attacker) return;
     bool fighting = nat::IS_PED_IN_COMBAT(ped, 0) != 0;
     // Matthias 1.12.: after the fist fight in the garage the Vagos drop a pistol, Viktor picked it up but kept
-    // punching. A gun in the pocket and fists in hand: draw it and start over with it.
-    if (mission) {
-        Hash carried = nat::GET_BEST_PED_WEAPON(ped, FALSE);
-        bool hasGun = carried != 0xA2719263u && carried != 0;
-        if (hasGun && nat::GET_SELECTED_PED_WEAPON(ped) == 0xA2719263u) {
-            nat::SET_CURRENT_PED_WEAPON(ped, carried, TRUE);
-            defendUntil_ = 0;   // re-issue the fight below with the gun
-            fighting = false;
-            logLine("Waffe in der Tasche: zieht sie");
-        }
+    // punching. A gun in the pocket and fists (or a worse weapon) in hand: draw it and start over with it.
+    if (mission && ensureBestWeaponEquipped(ped)) {
+        defendUntil_ = 0;   // re-issue the fight below with the gun
+        fighting = false;
+        logLine("Waffe in der Tasche: zieht sie sofort");
     }
     // Same attacker and the fight task still running: nothing to do. If the task ended (journal 1.12.: "defending"
-    // but 0 km/h and taking hits), give it again.
-    if (attacker == defendAgainst_ && nowMs() < defendUntil_ && fighting) return;
+    // but 0 km/h and taking hits), give it again; standing still right next to him also counts as ended.
+    bool engaged = fighting && (best > 4.f || nat::GET_ENTITY_SPEED(ped) > 0.2f);
+    if (attacker == defendAgainst_ && nowMs() < defendUntil_ && engaged) return;
     // Already fighting: a new nearest gunman must not restart the combat task (23:2x: re-issued every 2 s, which
     // pulled him out of cover each time; 36 deaths in an hour).
     if (mission && defendAgainst_ && nowMs() < defendUntil_ && fighting &&
@@ -1141,6 +1181,21 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     // Following someone who sits in a car while we are on foot: take the nearest other free car (Lamar waits in his
     // car for Franklin to get into the second one).
     Vehicle theirs = (o.kind == "person" && !inVehicle && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE)) ? nat::GET_VEHICLE_PED_IS_IN(o.entity, FALSE) : 0;
+    // An enemy running away on foot and not caught up with for 6 s (or simply fast): a car, not a foot chase.
+    // Only enemies: Lamar walking off over the fence is followed on foot (30.11.).
+    uint64_t nowChase = nowMs();
+    bool hostileTarget = o.kind == "person" && hostilePed(o.entity, ped);
+    if (hostileTarget && !inVehicle) {
+        if (!chaseProgressAt_ || personDist < chaseLastDist_ - 1.5f) { chaseLastDist_ = personDist; chaseProgressAt_ = nowChase; }
+    } else {
+        chaseProgressAt_ = 0;
+        chaseLastDist_ = 1e9f;
+    }
+    if (!theirs && hostileTarget && !inVehicle && personDist > 18.f &&
+        (nat::GET_ENTITY_SPEED(o.entity) > 4.5f || nowChase - chaseProgressAt_ > 6000)) {
+        theirs = o.entity;
+        if (!defaultActive_ || defaultEntity_ != o.entity) logLine("Gegner flieht: holt sich ein Fahrzeug");
+    }
     // A target vehicle racing off (the biker in "Rückführung", Matthias 1.12.): chasing it on foot fails the
     // mission, so grab the nearest free car right away.
     if (!theirs && o.kind == "vehicle" && !inVehicle && o.entity && nat::GET_ENTITY_SPEED(o.entity) > 4.f) theirs = o.entity;
@@ -1252,9 +1307,35 @@ void Game::defaultBehavior() {
         Ped me = nat::PLAYER_PED_ID();
         uint64_t now = nowMs();
         Vector3 p = nat::GET_ENTITY_COORDS(me, TRUE);
+        if (ensureBestWeaponEquipped(me) && (defendAgainst_ || nat::IS_PED_IN_COMBAT(me, 0))) { defendUntil_ = 0; defend(); }
         // Holding a position in cover during a shoot-out is no hang.
         bool fighting = (defendAgainst_ && now < defendUntil_) || nat::IS_PED_IN_COMBAT(me, 0);
-        if (fighting || currentVehicle(me) || dist2d(p, watchX_, watchY_) > 1.f) { watchX_ = p.x; watchY_ = p.y; watchSince_ = now; }
+        bool enemyObjective = objective_.valid && objective_.kind == "person" && hostilePed(objective_.entity, me);
+        // Fast combat watchdog (leitfaden 1.12.): in a fight on foot and not 1.5 m moved for 6 s, while the target
+        // is still up: push towards it (offensive when far) instead of waiting 15 s for the control reset.
+        if ((fighting || enemyObjective) && !currentVehicle(me)) {
+            if (dist2d(p, combatWatchX_, combatWatchY_) > 1.5f) { combatWatchX_ = p.x; combatWatchY_ = p.y; combatWatchSince_ = now; }
+            else if (now - combatWatchSince_ > 6000) {
+                combatWatchSince_ = now;
+                Ped target = hostilePed(defendAgainst_, me) ? defendAgainst_ : enemyObjective ? objective_.entity : 0;
+                if (target) {
+                    Vector3 tp = nat::GET_ENTITY_COORDS(target, TRUE);
+                    float dTarget = dist2d(p, tp.x, tp.y);
+                    nat::SET_PED_COMBAT_MOVEMENT(me, dTarget > 12.f ? 2 : 1);   // 2 = advance, 1 = defensive
+                    nat::TASK_COMBAT_PED(me, target, 0, 16);
+                    defendAgainst_ = target;
+                    defendUntil_ = now + 20000;
+                    defaultActive_ = false;
+                    logLine("Kampf-Watchdog (6 s): rückt auf Ziel vor (" + std::to_string((int)dTarget) + " m)");
+                } else {
+                    defendUntil_ = 0;
+                    defend();
+                }
+            }
+        } else {
+            combatWatchX_ = p.x; combatWatchY_ = p.y; combatWatchSince_ = now;
+        }
+        if (fighting || enemyObjective || currentVehicle(me) || dist2d(p, watchX_, watchY_) > 1.f) { watchX_ = p.x; watchY_ = p.y; watchSince_ = now; }
         else if (now - watchSince_ > 15000 && now - lastControlFix_ > 60000) {
             lastControlFix_ = now;
             watchSince_ = now;
@@ -1264,6 +1345,7 @@ void Game::defaultBehavior() {
         }
     } else {
         watchSince_ = nowMs();
+        combatWatchSince_ = nowMs();
     }
     // Journal 30.11.: 30 minutes sitting in a wrecked car ("vehicle_destroyed" on every command). Get out of it.
     if (mode_ == "autopilot" && unsafeReason().empty()) {
@@ -1759,7 +1841,18 @@ void Game::detectEvents() {
             event(s.inVehicle ? "vehicle_entered" : "vehicle_exited", d);
             defaultActive_ = false;
         }
-        if (s.cutscene != prev_.cutscene) event(s.cutscene ? "cutscene_started" : "cutscene_ended");
+        if (s.cutscene != prev_.cutscene) {
+            event(s.cutscene ? "cutscene_started" : "cutscene_ended");
+            // After a cutscene the old combat task is gone (journal 1.12.: "task: null", 0 km/h in the shoot-out).
+            if (!s.cutscene && s.mission && mode_ == "autopilot") {
+                defendAgainst_ = 0;
+                defendUntil_ = 0;
+                lastDefendScan_ = 0;
+                defaultActive_ = false;
+                ensureBestWeaponEquipped(ped);
+                defend();
+            }
+        }
         if (s.mission != prev_.mission) { event(s.mission ? "mission_started" : "mission_ended"); badPickups_.clear(); }
         if (s.model != prev_.model) {
             json::Value d = json::Value::object();

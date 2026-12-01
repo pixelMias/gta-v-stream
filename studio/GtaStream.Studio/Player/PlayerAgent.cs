@@ -147,7 +147,9 @@ public sealed class PlayerAgent
         Console.WriteLine($"[spieler/{d.Source}] {trigger} → {d.Command?.ToString() ?? "weiter"}{(d.Thought is null ? "" : $" | {d.Thought}")}");
 
         // Journal: after every "stuck" Viktor sent the same goto again, which reset the mod's recovery each time.
-        if (d.Command is { } same && running == same.ToString()) d = d with { Command = null };
+        // But if the mod no longer runs any task (it ended without us noticing), the same command is a real restart.
+        var modHasTask = _mod.State?["task"] is System.Text.Json.Nodes.JsonObject;
+        if (d.Command is { } same && running == same.ToString() && modHasTask) d = d with { Command = null };
         if (d.Command is { } cmd)
         {
             var (id, outcome) = await _mod.Start(cmd.Cmd, cmd.ToArgs(), ct);
