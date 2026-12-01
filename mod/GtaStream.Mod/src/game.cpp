@@ -873,7 +873,8 @@ void Game::defend() {
         nat::SET_PED_COMBAT_ATTRIBUTES(ped, 0, TRUE);    // use cover
         nat::SET_PED_COMBAT_ATTRIBUTES(ped, 46, TRUE);   // always fight
         nat::SET_PED_COMBAT_ABILITY(ped, 2);             // professional
-        nat::SET_PED_COMBAT_MOVEMENT(ped, 1);            // defensive: hold cover instead of charging
+        // defensive: hold cover instead of charging; after the watchdog found him frozen: advance
+        nat::SET_PED_COMBAT_MOVEMENT(ped, nowMs() < advanceUntil_ ? 2 : 1);
         nat::SET_PED_COMBAT_RANGE(ped, 1);               // medium range
         nat::SET_PED_ACCURACY(ped, 75);
         // A concrete target: "hated targets around" left the player ped without a real enemy, he aimed at the
@@ -1317,11 +1318,17 @@ void Game::defaultBehavior() {
             if (dist2d(p, combatWatchX_, combatWatchY_) > 1.5f) { combatWatchX_ = p.x; combatWatchY_ = p.y; combatWatchSince_ = now; }
             else if (now - combatWatchSince_ > 6000) {
                 combatWatchSince_ = now;
-                Ped target = hostilePed(defendAgainst_, me) ? defendAgainst_ : enemyObjective ? objective_.entity : 0;
+                // defend() picked defendAgainst_ as an attacker (it may only be fighting Lamar, no red blip: 1.12.
+                // garage, the watchdog then never fired). Alive and up is enough here.
+                bool attackerUp = defendAgainst_ && nat::DOES_ENTITY_EXIST(defendAgainst_) &&
+                                  !nat::IS_PED_DEAD_OR_DYING(defendAgainst_, TRUE) && !nat::IS_PED_INJURED(defendAgainst_);
+                Ped target = attackerUp ? defendAgainst_ : enemyObjective ? objective_.entity : 0;
                 if (target) {
                     Vector3 tp = nat::GET_ENTITY_COORDS(target, TRUE);
                     float dTarget = dist2d(p, tp.x, tp.y);
                     nat::SET_PED_COMBAT_MOVEMENT(me, dTarget > 12.f ? 2 : 1);   // 2 = advance, 1 = defensive
+                    // defend() must not put him back into "hold cover" right away: advance for 15 s
+                    if (dTarget > 12.f) advanceUntil_ = now + 15000;
                     nat::TASK_COMBAT_PED(me, target, 0, 16);
                     defendAgainst_ = target;
                     defendUntil_ = now + 20000;
