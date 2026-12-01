@@ -747,8 +747,9 @@ void Game::defend() {
                 for (auto& u : badPickups_) if (dist2d(p, u.first, u.second) < 1.f) skip = true;
                 if (!skip && d < bestP && std::fabs(p.z - pos.z) < 4.f) { bestP = d; target = p; found = true; }
             }
+            if (!noGunSince_) noGunSince_ = now;
+            if (found && now - noGunSince_ > 300000 && attacker) found = false;   // 5 min of failed gun runs: go for him
             if (found) {
-                noGunSince_ = 0;
                 // Crouched behind cover the figure ignored the walk task (30.11.): clear first. Still not one step
                 // closer after three tries: that pickup cannot be reached (behind a fence), forget it.
                 if (dist2d(pos, lastPickupX_, lastPickupY_) < 0.5f) {
@@ -786,6 +787,7 @@ void Game::defend() {
             }
             return;
         }
+        noGunSince_ = 0;
         defendAgainst_ = attacker;
         defendUntil_ = nowMs() + 30000;
         nat::SET_CURRENT_PED_WEAPON(ped, bestWeapon, TRUE);
