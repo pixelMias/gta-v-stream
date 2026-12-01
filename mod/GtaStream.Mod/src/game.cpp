@@ -2029,6 +2029,13 @@ void Game::tick() {
 
     hotkeys();
     detectTakeover();
+    // Matthias 1.12.: working on the desktop, his mouse turned the camera (Viktor aimed into the void) and the wheel
+    // put the pistol away. While the AI plays: no mouse look and no weapon switching by the player (aiming stays: it might also stop the combat task from aiming). Only for
+    // one frame each, so it is lifted the moment F9 or steering hands over (the takeover reads disabled controls).
+    if (mode_ == "autopilot") {
+        static const int blocked[] = {1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 37, 99, 100, 261, 262, 270, 271, 272, 273};
+        for (int c : blocked) nat::DISABLE_CONTROL_ACTION(0, c, TRUE);
+    }
     effectFrame();
     cutsceneSkipper();
     // answerPhone() stays unused: injected controls did not take calls; the studio host presses Enter instead.
