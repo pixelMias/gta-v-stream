@@ -35,11 +35,15 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
             // Incoming call while the AI plays: answer it (Enter is the green button). Story calls start missions.
             // Incoming call: green and red button on the phone, Enter takes it (Matthias 30.11.; the in-game control
             // injection of the mod did not work). Once per call, then 20 s quiet.
-            if (await Run("incomingcall") == 0)
+            // The mod hears the ringtone (IS_PED_RINGTONE_PLAYING), independent of window size or fullscreen; the
+            // buttons on screen stay as a second way (1.12.: fullscreen bars made the picture check miss Simeon).
+            var ringing = (bool?)mod.LastState?["flags"]?["phoneRinging"] == true;
+            if (ringing || await Run("incomingcall") == 0)
             {
-                Console.WriteLine("[spiel] Anruf: abnehmen (Enter)");
+                Console.WriteLine($"[spiel] Anruf: abnehmen (Enter, erkannt über {(ringing ? "Klingelton" : "Bild")})");
                 await Run("key Return");
-                try { await Task.Delay(TimeSpan.FromSeconds(20), stop); } catch (OperationCanceledException) { return; }
+                // With the ringtone flag: check again in 4 s (it drops once the call runs); picture only: 20 s quiet.
+                try { await Task.Delay(TimeSpan.FromSeconds(ringing ? 4 : 20), stop); } catch (OperationCanceledException) { return; }
                 continue;
             }
             // The question whether to overwrite the autosave slot: Matthias said yes is always right.
