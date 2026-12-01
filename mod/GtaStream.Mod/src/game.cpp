@@ -611,6 +611,7 @@ void Game::taskProgress() {
     bool moving = c == "goto" || (c == "wander" && veh) || (c == "flee" && veh);
     if (!moving) return;
     float speed = nat::GET_ENTITY_SPEED(veh ? veh : ped);
+    bool forcedStuck = false;
     // A hop reached before the switch: the next hop, not a "stuck".
     // Journal 30.11. noon: at the port the next hop landed where the car already stood, and the endless re-hops
     // hid the standstill for 10 minutes. Hops "reached" while standing count; three of them = stuck.
@@ -623,6 +624,7 @@ void Game::taskProgress() {
         }
         task_.emptyHops = 0;
         task_.stillSince = now - 30000;   // fall through to the stuck handling right away
+        forcedStuck = true;
     }
     if (speed > 1.f) {
         task_.stillSince = 0;
@@ -631,7 +633,9 @@ void Game::taskProgress() {
         return;
     }
     if (!task_.stillSince) { task_.stillSince = now; return; }
-    if (waitingInTraffic(ped, veh)) { task_.stillSince = now; return; }   // queue or red light: just wait
+    // Queue or red light: just wait. Not when the hops already ran empty (1.12.: the next hop lay where the car
+    // stood, so it braked at a green light, and this check kept hiding it for minutes).
+    if (!forcedStuck && waitingInTraffic(ped, veh)) { task_.stillSince = now; return; }
     // In a car 25 s: lights and traffic jams often hold it 15 s (journal 30.11.: many "stuck" in normal traffic).
     if (now - task_.stillSince < (veh ? 25000u : 15000u)) return;
     task_.stillSince = now;
