@@ -128,6 +128,7 @@ inline BOOL IS_PED_IN_COMBAT(Ped ped_, Ped target_) { return shv::invoke<BOOL>(0
 inline void SET_PED_COMBAT_ABILITY(Ped ped_, int abilityLevel_) { return shv::invoke<void>(0xC7622C0D36B2FDA8ULL, ped_, abilityLevel_); }
 inline void SET_PED_COMBAT_MOVEMENT(Ped ped_, int combatMovement_) { return shv::invoke<void>(0x4D9CA1009AFBD057ULL, ped_, combatMovement_); }
 inline void SET_PED_COMBAT_RANGE(Ped ped_, int combatRange_) { return shv::invoke<void>(0x3C606747B23E497BULL, ped_, combatRange_); }
+inline BOOL IS_PED_INJURED(Ped ped_) { return shv::invoke<BOOL>(0x84A2DD9AC37C35C1ULL, ped_); }
 // PLAYER
 inline Ped PLAYER_PED_ID() { return shv::invoke<Ped>(0xD80958FC74E988A6ULL); }
 inline Player PLAYER_ID() { return shv::invoke<Player>(0x4F8644AF03D0E0D6ULL); }

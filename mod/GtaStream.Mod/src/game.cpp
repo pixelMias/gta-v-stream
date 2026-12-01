@@ -700,6 +700,11 @@ bool Game::waitingInTraffic(Ped ped, Vehicle veh) {
 
 /// Hit back when someone attacks the figure (a car owner pulling it out, a gang member): only while the AI plays,
 /// for up to 20 s or until the attacker is down; then the mission objective or the cruising takes over again.
+static bool redBlipOf(Ped p) {
+    Blip b = nat::GET_BLIP_FROM_ENTITY(p);
+    return b && nat::DOES_BLIP_EXIST(b) && nat::GET_BLIP_COLOUR(b) == 1;
+}
+
 void Game::defend() {
     if (mode_ != "autopilot" || (task_.active && task_.cmd == "fight")) return;
     Ped ped = nat::PLAYER_PED_ID();
@@ -715,7 +720,8 @@ void Game::defend() {
     // Mission shoot-outs happen at range, and the gangsters may shoot at Lamar first (Rückführung, Matthias 30.11.).
     float best = mission ? 60.f : 25.f;
     for (int i = 0; i < n; i++) {
-        if (peds[i] == ped || peds[i] == buddy || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE)) continue;
+        // Writhing on the floor counts as down: Matthias 1.12. saw Viktor keep shooting a Vago whose blip was gone.
+        if (peds[i] == ped || peds[i] == buddy || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE) || nat::IS_PED_INJURED(peds[i])) continue;
         // Enemies in a mission carry a red blip on the map right away (Matthias 30.11.), even before they shoot.
         Blip b = mission ? nat::GET_BLIP_FROM_ENTITY(peds[i]) : 0;
         bool redBlip = b && nat::DOES_BLIP_EXIST(b) && nat::GET_BLIP_COLOUR(b) == 1;
@@ -745,7 +751,8 @@ void Game::defend() {
     // Already fighting: a new nearest gunman must not restart the combat task (23:2x: re-issued every 2 s, which
     // pulled him out of cover each time; 36 deaths in an hour).
     if (mission && defendAgainst_ && nowMs() < defendUntil_ && fighting &&
-        nat::DOES_ENTITY_EXIST(defendAgainst_) && !nat::IS_PED_DEAD_OR_DYING(defendAgainst_, TRUE)) return;   // target down: next one
+        nat::DOES_ENTITY_EXIST(defendAgainst_) && !nat::IS_PED_DEAD_OR_DYING(defendAgainst_, TRUE) &&
+        !nat::IS_PED_INJURED(defendAgainst_) && !(mission && !redBlipOf(defendAgainst_) && attacker != defendAgainst_)) return;   // target down: next one
     if (mission) {
         // A story shoot-out is the objective itself: no running away. Without a gun, the objective marker usually
         // is the pistol on the floor ("Nimm die Waffe"), so the mission default walks there first.
