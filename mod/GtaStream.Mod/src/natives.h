@@ -133,6 +133,8 @@ inline BOOL IS_PED_INJURED(Ped ped_) { return shv::invoke<BOOL>(0x84A2DD9AC37C35
 inline BOOL IS_PED_SHOOTING(Ped ped_) { return shv::invoke<BOOL>(0x34616828CD07F1A1ULL, ped_); }
 inline Entity GET_PED_TARGET_FROM_COMBAT_PED(Ped ped_, int p1_) { return shv::invoke<Entity>(0x32C27A11307B01CCULL, ped_, p1_); }
 inline BOOL IS_PED_IN_COVER(Ped ped_, BOOL exceptUseWeapon_) { return shv::invoke<BOOL>(0x60DFD0691A170B88ULL, ped_, exceptUseWeapon_); }
+inline BOOL IS_PED_RAGDOLL(Ped ped_) { return shv::invoke<BOOL>(0x47E4E977581C5B55ULL, ped_); }
+inline BOOL IS_PED_FLEEING(Ped ped_) { return shv::invoke<BOOL>(0xBBCCE00B381F8482ULL, ped_); }
 // PLAYER
 inline Ped PLAYER_PED_ID() { return shv::invoke<Ped>(0xD80958FC74E988A6ULL); }
 inline Player PLAYER_ID() { return shv::invoke<Player>(0x4F8644AF03D0E0D6ULL); }

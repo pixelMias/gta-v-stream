@@ -1321,14 +1321,18 @@ void Game::defaultBehavior() {
             auto who = [&](Ped t) -> std::string {
                 if (!t || !nat::DOES_ENTITY_EXIST(t)) return "keiner";
                 Vector3 tp = nat::GET_ENTITY_COORDS(t, TRUE);
-                char buf[200];
-                std::snprintf(buf, sizeof buf, "#%d %dm hoehe%+.1f sicht=%s blip=%s gegenMich=%s gegenLamar=%s typ=%d hp=%d%s",
+                char buf[320];
+                Blip tb = nat::GET_BLIP_FROM_ENTITY(t);
+                std::snprintf(buf, sizeof buf, "#%d %dm hoehe%+.1f sicht=%s blip=%d(farbe %d) auto=%s ragdoll=%s flieht=%s ziel=%s gegenMich=%s gegenLamar=%s typ=%d hp=%d/%d%s",
                               t, (int)dist2d(p, tp.x, tp.y), tp.z - p.z,
                               nat::HAS_ENTITY_CLEAR_LOS_TO_ENTITY(me, t, 17) ? "ja" : "nein",
-                              redBlipOf(t) ? "rot" : (nat::GET_BLIP_FROM_ENTITY(t) ? "andere" : "keiner"),
+                              (tb && nat::DOES_BLIP_EXIST(tb)) ? nat::GET_BLIP_SPRITE(tb) : -1,
+                              (tb && nat::DOES_BLIP_EXIST(tb)) ? nat::GET_BLIP_COLOUR(tb) : -1,
+                              nat::IS_PED_IN_ANY_VEHICLE(t, FALSE) ? "ja" : "nein", nat::IS_PED_RAGDOLL(t) ? "ja" : "nein",
+                              nat::IS_PED_FLEEING(t) ? "ja" : "nein", t == objective_.entity ? "ja" : "nein",
                               nat::IS_PED_IN_COMBAT(t, me) ? "ja" : "nein",
                               (followPerson_ && nat::IS_PED_IN_COMBAT(t, followPerson_)) ? "ja" : "nein",
-                              nat::GET_PED_TYPE(t), nat::GET_ENTITY_HEALTH(t),
+                              nat::GET_PED_TYPE(t), nat::GET_ENTITY_HEALTH(t), nat::GET_ENTITY_MAX_HEALTH(t),
                               nat::IS_PED_INJURED(t) ? " VERLETZT" : "");
                 return buf;
             };
