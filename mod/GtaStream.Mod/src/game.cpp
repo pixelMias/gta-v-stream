@@ -87,8 +87,9 @@ std::string label(const char* key) {
 int drivingStyle(const std::string& style) {
     if (style == "careful") return 786475;      // stops for lights, avoids traffic, slower
     // reckless: steer around cars instead of queueing (4|8|16|32), no stop at lights, wrong lane allowed (512),
-    // shortest path (262144). No "stop before vehicles" (1): that made the AI wait patiently behind traffic.
-    if (style == "reckless") return 4 | 8 | 16 | 32 | 512 | 262144;
+    // shortest path (262144). Without "stop before vehicles" (1) he rammed cars he could not pass right away
+    // (Matthias 1.12.: "schießt oft hinten in andere Fahrzeuge ein"); with it plus swerving (4) he still overtakes.
+    if (style == "reckless") return 1 | 4 | 8 | 16 | 32 | 512 | 262144;
     return 786603;                              // normal
 }
 float cruiseSpeed(const std::string& style) {
@@ -886,7 +887,7 @@ void Game::fleeFromPolice(Ped ped, Vehicle veh) {
     float heading = 0;
     if (nat::GET_CLOSEST_VEHICLE_NODE_WITH_HEADING(tx, ty, pos.z, &node, &heading, 1, 3.f, 0.f)) { tx = node.x; ty = node.y; }
     nat::SET_DRIVER_ABILITY(ped, 1.f);
-    nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+    nat::SET_DRIVER_AGGRESSIVENESS(ped, 0.7f);
     // 45 m/s is the ceiling, not the speed: the drive task still brakes for junctions and bends on its own.
     nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, tx, ty, node.z, 45.f, drivingStyle("reckless"), 30.f);
 }
@@ -1184,7 +1185,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             bool kick = (slowSince_ && now - slowSince_ > 3000) || now - defaultIssued_ > 8000;
             if (defaultActive_ && defaultEntity_ == target && defaultInVehicle_ && !kick) return true;
             nat::SET_DRIVER_ABILITY(ped, 1.f);
-            nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+            nat::SET_DRIVER_AGGRESSIVENESS(ped, 0.7f);
             // Escort, driving behind the target (mode -1): keeps up better than the follow task, which lost Lamar.
             nat::TASK_VEHICLE_ESCORT(ped, veh, target, -1, 60.f, drivingStyle("reckless"), 6.f, 0, 20.f);
             defaultIssued_ = now;
@@ -1196,7 +1197,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         }
         defaultEntity_ = 0;
         nat::SET_DRIVER_ABILITY(ped, 1.f);
-        nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+        nat::SET_DRIVER_AGGRESSIVENESS(ped, 0.7f);
         nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, o.x, o.y, o.z, 30.f, drivingStyle("reckless"), 8.f);
     } else {
         // Far marker on foot (Rückführung: 1.2 km from the dealership, Franklin ran into a wall): take a car first.
