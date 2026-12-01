@@ -720,10 +720,26 @@ void Game::defend() {
         float d = dist2d(nat::GET_ENTITY_COORDS(peds[i], TRUE), pos.x, pos.y);
         if (d < best) { best = d; attacker = peds[i]; }
     }
-    if (!attacker || (attacker == defendAgainst_ && nowMs() < defendUntil_)) return;
+    if (!attacker) return;
+    bool fighting = nat::IS_PED_IN_COMBAT(ped, 0) != 0;
+    // Matthias 1.12.: after the fist fight in the garage the Vagos drop a pistol, Viktor picked it up but kept
+    // punching. A gun in the pocket and fists in hand: draw it and start over with it.
+    if (mission) {
+        Hash carried = nat::GET_BEST_PED_WEAPON(ped, FALSE);
+        bool hasGun = carried != 0xA2719263u && carried != 0;
+        if (hasGun && nat::GET_SELECTED_PED_WEAPON(ped) == 0xA2719263u) {
+            nat::SET_CURRENT_PED_WEAPON(ped, carried, TRUE);
+            defendUntil_ = 0;   // re-issue the fight below with the gun
+            fighting = false;
+            logLine("Waffe in der Tasche: zieht sie");
+        }
+    }
+    // Same attacker and the fight task still running: nothing to do. If the task ended (journal 1.12.: "defending"
+    // but 0 km/h and taking hits), give it again.
+    if (attacker == defendAgainst_ && nowMs() < defendUntil_ && fighting) return;
     // Already fighting: a new nearest gunman must not restart the combat task (23:2x: re-issued every 2 s, which
     // pulled him out of cover each time; 36 deaths in an hour).
-    if (mission && defendAgainst_ && nowMs() < defendUntil_ && nat::IS_PED_IN_COMBAT(ped, 0)) return;
+    if (mission && defendAgainst_ && nowMs() < defendUntil_ && fighting) return;
     if (mission) {
         // A story shoot-out is the objective itself: no running away. Without a gun, the objective marker usually
         // is the pistol on the floor ("Nimm die Waffe"), so the mission default walks there first.
@@ -732,6 +748,16 @@ void Game::defend() {
         Hash bestWeapon = nat::GET_BEST_PED_WEAPON(ped, FALSE);
         if (bestWeapon == 0xA2719263u /* WEAPON_UNARMED */ || bestWeapon == 0) {
             uint64_t now = nowMs();
+            // Matthias 1.12.: the garage starts with a fist fight. Someone right next to us: fists now, no gun hunt.
+            if (best < 10.f) {
+                defendAgainst_ = attacker;
+                defendUntil_ = now + 15000;
+                nat::TASK_COMBAT_PED(ped, attacker, 0, 16);
+                defaultActive_ = false;
+                logLine("Mission: Gegner direkt vor ihm, Faustkampf");
+                event("defending");
+                return;
+            }
             if (now - unarmedLogged_ < 4000) return;
             unarmedLogged_ = now;
             // The gun on the floor is a pickup without a blip: run to the nearest one (dead gunmen drop theirs too).
@@ -1100,12 +1126,15 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     // Following someone who sits in a car while we are on foot: take the nearest other free car (Lamar waits in his
     // car for Franklin to get into the second one).
     Vehicle theirs = (o.kind == "person" && !inVehicle && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE)) ? nat::GET_VEHICLE_PED_IS_IN(o.entity, FALSE) : 0;
+    // A target vehicle racing off (the biker in "Rückführung", Matthias 1.12.): chasing it on foot fails the
+    // mission, so grab the nearest free car right away.
+    if (!theirs && o.kind == "vehicle" && !inVehicle && o.entity && nat::GET_ENTITY_SPEED(o.entity) > 4.f) theirs = o.entity;
     Vehicle spare = 0;
     if (theirs) {
         static int handles[256];
         int n = shv::api().worldGetAllVehicles(handles, 256);
         Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
-        float bestDist = 40.f;
+        float bestDist = 60.f;
         for (int i = 0; i < n; i++) {
             if (handles[i] == theirs || !nat::IS_VEHICLE_DRIVEABLE(handles[i], FALSE)) continue;
             if (nat::GET_PED_IN_VEHICLE_SEAT(handles[i], -1, FALSE) != 0) continue;   // someone drives it
@@ -1211,12 +1240,12 @@ void Game::defaultBehavior() {
         // Holding a position in cover during a shoot-out is no hang.
         bool fighting = (defendAgainst_ && now < defendUntil_) || nat::IS_PED_IN_COMBAT(me, 0);
         if (fighting || currentVehicle(me) || dist2d(p, watchX_, watchY_) > 1.f) { watchX_ = p.x; watchY_ = p.y; watchSince_ = now; }
-        else if (now - watchSince_ > 40000 && now - lastControlFix_ > 120000) {
+        else if (now - watchSince_ > 15000 && now - lastControlFix_ > 60000) {
             lastControlFix_ = now;
             watchSince_ = now;
             nat::SET_PLAYER_CONTROL(nat::PLAYER_ID(), TRUE, 0);
             defaultActive_ = false;
-            logLine("Figur hängt seit 40 s: Steuerung zurückgesetzt");
+            logLine("Figur hängt seit 15 s: Steuerung zurückgesetzt");
         }
     } else {
         watchSince_ = nowMs();

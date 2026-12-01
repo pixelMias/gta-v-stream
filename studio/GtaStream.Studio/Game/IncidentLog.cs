@@ -7,7 +7,7 @@ namespace GtaStream.Studio.Game;
 /// <summary>
 /// Viktor's learning journal: every failure, hang or takeover goes into incidents.jsonl (one JSON object per line)
 /// with what he knew at that moment, so the logic can be improved from real play. Recorded: mission failed, died,
-/// busted, stuck, failed command, a human taking over, fighting back, and standing still in a mission for 45 s.
+/// busted, stuck, failed command, a human taking over, fighting back, and standing still in a mission for 20 s.
 /// </summary>
 public sealed class IncidentLog(ModConnection mod, IGameAdapter game, string path, TimeProvider time)
 {
@@ -31,7 +31,7 @@ public sealed class IncidentLog(ModConnection mod, IGameAdapter game, string pat
         if (what is not null && (e.Name == "mode_changed" || (string?)mod.LastState?["mode"] != "copilot")) Write(what, e.Name, e.Data);
     };
 
-    /// <summary>Once a second: a mission running, the AI driving, but the figure not moving for 45 s.</summary>
+    /// <summary>Once a second: a mission running, the AI driving, but the figure not moving for 20 s.</summary>
     public async Task RunForever(CancellationToken stop)
     {
         while (!stop.IsCancellationRequested)
@@ -46,10 +46,10 @@ public sealed class IncidentLog(ModConnection mod, IGameAdapter game, string pat
                 continue;
             }
             if (_stillSince == DateTimeOffset.MaxValue) _stillSince = now;
-            if (now - _stillSince >= TimeSpan.FromSeconds(45) && now - _lastHang >= TimeSpan.FromMinutes(2))
+            if (now - _stillSince >= TimeSpan.FromSeconds(20) && now - _lastHang >= TimeSpan.FromMinutes(2))
             {
                 _lastHang = now;
-                Write("Hänger: Mission läuft, KI fährt, Figur steht seit 45 s", "hang", []);
+                Write("Hänger: Mission läuft, KI fährt, Figur steht seit 20 s", "hang", []);
             }
         }
     }
