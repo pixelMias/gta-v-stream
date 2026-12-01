@@ -81,7 +81,13 @@ def window_geometry():
                 vals[key] = int(line.split(":")[1])
     if len(vals) < 4:
         return None
-    return vals["Absolute upper-left X"], vals["Absolute upper-left Y"], vals["Width"], vals["Height"]
+    x, y, w, h = vals["Absolute upper-left X"], vals["Absolute upper-left Y"], vals["Width"], vals["Height"]
+    # Fullscreen (Alt+Enter, Matthias 1.12.) on the 16:10 screen: GTA draws 16:9 with black bars above and below.
+    # Return the picture itself, so every relative position (phone buttons, subtitles, menus) still fits.
+    if x == 0 and y == 0 and w / h < 1.7:
+        ch = round(w * 9 / 16)
+        y, h = (h - ch) // 2, ch
+    return x, y, w, h
 
 
 def screen_colours():
@@ -249,11 +255,7 @@ def story(timeout=300):
             xlib.XDefaultScreen.argtypes = [ctypes.c_void_p]
             xlib.XDisplayWidth.argtypes = [ctypes.c_void_p, ctypes.c_int]
             sx = 960 / xlib.XDisplayWidth(d, xlib.XDefaultScreen(d))   # click() takes screenshot coordinates
-            top, ch = y, h
-            if w >= xlib.XDisplayWidth(d, xlib.XDefaultScreen(d)) and w / h < 1.7:
-                ch = w * 9 / 16           # fullscreen 16:9 on a 16:10 screen: black bars above and below
-                top = y + (h - ch) / 2
-            click((x + 0.93 * w) * sx, (top + 0.95 * ch) * sx)   # bottom right: STORY-MODUS
+            click((x + 0.93 * w) * sx, (y + 0.95 * h) * sx)   # bottom right: STORY-MODUS
             print("STORY-MODUS geklickt")
             time.sleep(20)
             continue
