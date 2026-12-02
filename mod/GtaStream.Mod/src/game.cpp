@@ -761,7 +761,8 @@ void Game::defend() {
     Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
     Ped attacker = 0;
     // Mission shoot-outs happen at range, and the gangsters may shoot at Lamar first (Rückführung, Matthias 30.11.).
-    float best = mission ? 60.f : 25.f;
+    const float range = mission ? 60.f : 25.f;
+    float best = range, bestScore = 1e9f;
     for (int i = 0; i < n; i++) {
         // Writhing on the floor counts as down: Matthias 1.12. saw Viktor keep shooting a Vago whose blip was gone.
         if (peds[i] == ped || peds[i] == buddy || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE) || nat::IS_PED_INJURED(peds[i])) continue;
@@ -772,7 +773,12 @@ void Game::defend() {
         int type = nat::GET_PED_TYPE(peds[i]);
         if (type == 6 || type == 27 || type == 29) continue;   // cop, SWAT, army: fighting them only ends in death
         float d = dist2d(nat::GET_ENTITY_COORDS(peds[i], TRUE), pos.x, pos.y);
-        if (d < best) { best = d; attacker = peds[i]; }
+        // In a mission prefer the gunman we can actually hit: one hidden behind cover counts 15 m further away
+        // (test 2.12.: Viktor kept aiming at a crouched one while another stood in the open).
+        if (d >= range) continue;
+        float score = d;
+        if (mission && d < bestScore && !boneVisible(ped, peds[i], 24818) && !boneVisible(ped, peds[i], 31086)) score += 15.f;
+        if (score < bestScore) { bestScore = score; best = d; attacker = peds[i]; }
     }
     // The objective itself is the enemy (a person with a red blip, out of the scan range or not yet shooting):
     // go for it instead of standing there with "task: null" (Rückführung, leitfaden 1.12.).
@@ -1863,7 +1869,18 @@ void Game::testCommands() {
         }
         else if (w == "police") { nat::SET_MAX_WANTED_LEVEL(s == "off" ? 0 : 5); nat::CLEAR_PLAYER_WANTED_LEVEL(nat::PLAYER_ID()); }
         else if (w == "out") { Vehicle v = currentVehicle(me); if (v) nat::TASK_LEAVE_VEHICLE(me, v, 16); }
-        else if (w == "status")
+        else if (w == "status" && !spawns_.empty()) {
+            std::string g;
+            Vector3 mp = nat::GET_ENTITY_COORDS(me, TRUE);
+            for (auto& sp : spawns_) {
+                if (sp.effect != "test_gunmen" || !nat::DOES_ENTITY_EXIST(sp.handle)) continue;
+                Vector3 gp = nat::GET_ENTITY_COORDS(sp.handle, TRUE);
+                g += " #" + std::to_string(sp.handle) + " hp=" + std::to_string(nat::GET_ENTITY_HEALTH(sp.handle)) + " " +
+                     std::to_string((int)dist2d(gp, mp.x, mp.y)) + "m kampf=" + (nat::IS_PED_IN_COMBAT(sp.handle, me) ? "ja" : "nein");
+            }
+            logLine("Test-Schützen:" + (g.empty() ? std::string(" keine") : g));
+        }
+        if (w == "status")
             logLine(std::string("Test-Status: pos=") + std::to_string((int)nat::GET_ENTITY_COORDS(me, TRUE).x) + "/" +
                     std::to_string((int)nat::GET_ENTITY_COORDS(me, TRUE).y) + "/" + std::to_string((int)nat::GET_ENTITY_COORDS(me, TRUE).z) +
                     " mission=" + (nat::GET_MISSION_FLAG() ? "ja" : "nein") + " auto=" +
