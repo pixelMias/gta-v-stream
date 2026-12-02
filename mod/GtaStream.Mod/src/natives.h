@@ -202,6 +202,9 @@ inline void TASK_SHOOT_AT_ENTITY(Entity entity_, Entity target_, int duration_, 
 inline void TASK_AIM_GUN_AT_ENTITY(Ped ped_, Entity entity_, int duration_, BOOL instantBlendToAim_) { return shv::invoke<void>(0x9B53BB6E8943AF53ULL, ped_, entity_, duration_, instantBlendToAim_); }
 inline void CLEAR_PED_TASKS_IMMEDIATELY(Ped ped_) { return shv::invoke<void>(0xAAA34F8A7CB32098ULL, ped_); }
 inline void TASK_GO_TO_ENTITY_WHILE_AIMING_AT_ENTITY(Ped ped_, Entity entityToWalkTo_, Entity entityToAimAt_, float speed_, BOOL shootatEntity_, float targetRadius_, float slowDistance_, BOOL useNavMesh_, BOOL instantBlendToAim_, Hash firingPattern_) { return shv::invoke<void>(0x97465886D35210E9ULL, ped_, entityToWalkTo_, entityToAimAt_, speed_, shootatEntity_, targetRadius_, slowDistance_, useNavMesh_, instantBlendToAim_, firingPattern_); }
+inline void SET_TASK_VEHICLE_CHASE_BEHAVIOR_FLAG(Ped ped_, int flag_, BOOL set_) { return shv::invoke<void>(0xCC665AAC360D31E7ULL, ped_, flag_, set_); }
+inline void SET_TASK_VEHICLE_CHASE_IDEAL_PURSUIT_DISTANCE(Ped ped_, float distance_) { return shv::invoke<void>(0x639B642FACBE4EDDULL, ped_, distance_); }
+inline void TASK_DRIVE_BY(Ped driverPed_, Ped targetPed_, Vehicle targetVehicle_, float targetX_, float targetY_, float targetZ_, float distanceToShoot_, int pedAccuracy_, BOOL pushUnderneathDrivingTaskIfDriving_, Hash firingPattern_) { return shv::invoke<void>(0x2F8AF0E82773A171ULL, driverPed_, targetPed_, targetVehicle_, targetX_, targetY_, targetZ_, distanceToShoot_, pedAccuracy_, pushUnderneathDrivingTaskIfDriving_, firingPattern_); }
 // VEHICLE
 inline const char* GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(Hash modelHash_) { return shv::invoke<const char*>(0xB215AAC32D25D019ULL, modelHash_); }
 inline float GET_VEHICLE_ENGINE_HEALTH(Vehicle vehicle_) { return shv::invoke<float>(0xC45D23BAF168AAB8ULL, vehicle_); }

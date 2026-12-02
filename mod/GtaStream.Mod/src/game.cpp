@@ -1373,7 +1373,8 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             }
             bool slow = nat::GET_ENTITY_SPEED(veh) < 3.f;
             if (!slow) slowSince_ = 0; else if (!slowSince_) slowSince_ = now;
-            bool kick = (slowSince_ && now - slowSince_ > 3000) || now - defaultIssued_ > 8000;
+            bool close = dist2d(nat::GET_ENTITY_COORDS(target, TRUE), me.x, me.y) < 30.f;
+            bool kick = (slowSince_ && now - slowSince_ > 3000) || now - defaultIssued_ > (close ? 3000u : 8000u);
             if (defaultActive_ && defaultEntity_ == target && defaultInVehicle_ && !kick) return true;
             nat::SET_DRIVER_ABILITY(ped, 1.f);
             // A fleeing enemy (the biker, blip in an enemy colour, or someone we must catch by car): a real chase.
@@ -1385,6 +1386,13 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             if (fleeing) {
                 nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
                 nat::TASK_VEHICLE_CHASE(ped, driver);
+                // 2.12.: 9 m behind the biker at 127 km/h and nothing happened. Ram him (flags 1 and 2: aggressive
+                // ramming), no "stay back" distance, and shoot from the car when close.
+                nat::SET_TASK_VEHICLE_CHASE_BEHAVIOR_FLAG(ped, 1, TRUE);
+                nat::SET_TASK_VEHICLE_CHASE_BEHAVIOR_FLAG(ped, 2, TRUE);
+                nat::SET_TASK_VEHICLE_CHASE_IDEAL_PURSUIT_DISTANCE(ped, 0.f);
+                if (dist2d(nat::GET_ENTITY_COORDS(target, TRUE), me.x, me.y) < 30.f && hasGun(ped))
+                    nat::TASK_DRIVE_BY(ped, driver, 0, 0.f, 0.f, 0.f, 40.f, 100, TRUE, 0xC6EE6B4Cu);
                 if (defaultEntity_ != target) logLine("Missionsziel flieht im Fahrzeug: Verfolgungsjagd");
             } else {
                 nat::SET_DRIVER_AGGRESSIVENESS(ped, 0.7f);
