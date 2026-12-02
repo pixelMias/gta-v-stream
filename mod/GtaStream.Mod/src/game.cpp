@@ -160,6 +160,11 @@ bool downPed(Ped p) {
     return !p || !nat::DOES_ENTITY_EXIST(p) || nat::IS_PED_DEAD_OR_DYING(p, TRUE) || nat::IS_PED_INJURED(p) || nat::GET_ENTITY_HEALTH(p) <= 0;
 }
 
+bool isLamar(Entity e) {
+    Hash m = nat::GET_ENTITY_MODEL(e);
+    return m == joaat("ig_lamardavis") || m == joaat("cs_lamardavis");
+}
+
 bool hostilePed(Ped p, Ped me) {
     return p && p != me && nat::DOES_ENTITY_EXIST(p) && !nat::IS_PED_DEAD_OR_DYING(p, TRUE) && !nat::IS_PED_INJURED(p) && nat::GET_ENTITY_HEALTH(p) > 0 &&
            (redBlipOf(p) || nat::IS_PED_IN_COMBAT(p, me));
@@ -469,6 +474,11 @@ std::string Game::startTask(const std::string& id, const json::Value& body) {
             t.x = nextMission_.x; t.y = nextMission_.y; t.z = nextMission_.z;
         } else if (place == "objective") {
             if (!objective_.valid) return "no_objective";
+            // A moving person or vehicle (the biker, 2.12.): the mission default chases it with the right task; a
+            // goto to where it was a second ago replaced the chase and let the bike escape.
+            if (inMission() && objective_.entity && objective_.kind != "marker" && nat::DOES_ENTITY_EXIST(objective_.entity) &&
+                nat::GET_ENTITY_SPEED(objective_.entity) > 2.f)
+                return "objective_moving";
             t.x = objective_.x; t.y = objective_.y; t.z = objective_.z;
         } else if (!place.empty()) {
             const Place* p = findPlace(place);
@@ -1016,6 +1026,9 @@ void Game::findObjective() {
                      // unless it is red: enemies are not an objective.
                      : (e && colour != 1 && colour != 6 && colour != 59 && colour != 75 && colour != 76) ? 3
                      : sprite == 8 ? 4 : 99;
+            // ...but the Vagos carry 49 as well (Kampf-Spur 1.12.): a person in an enemy colour who is not Lamar is
+            // an enemy for defend(), not an objective (2.12.: Viktor left the bike chase for a Vago on foot).
+            if (!route && e && nat::IS_ENTITY_A_PED(e) && enemyColour(colour) && !isLamar(e)) continue;
             if (rank == 99) continue;
             if (rank > bestRank || (rank == bestRank && d >= bestDist)) continue;
             bestRank = rank;
@@ -1090,6 +1103,17 @@ void Game::findObjective() {
         lastBlipDump_ = nowMs();
         logLine(std::string(mission ? "Mission, kein Ziel erkannt" : "Freies Spiel") + ". Blips in 3 km:" + (seen.empty() ? std::string(" keine") : seen));
     }
+    if (mission && best.valid && best.entity && best.entity != lastObjectiveEntity_) {
+        Blip ob = nat::GET_BLIP_FROM_ENTITY(best.entity);
+        char buf[200];
+        std::snprintf(buf, sizeof buf, "Zielwechsel: %s #%d modell=%08X farbe=%d imAuto=%s feind=%s %dm route=%d",
+                      best.kind.c_str(), best.entity, (unsigned)nat::GET_ENTITY_MODEL(best.entity),
+                      (ob && nat::DOES_BLIP_EXIST(ob)) ? nat::GET_BLIP_COLOUR(ob) : -1,
+                      nat::IS_ENTITY_A_PED(best.entity) && nat::IS_PED_IN_ANY_VEHICLE(best.entity, FALSE) ? "ja" : "nein",
+                      nat::IS_ENTITY_A_PED(best.entity) && hostilePed(best.entity, ped) ? "ja" : "nein", (int)bestDist, best.route ? 1 : 0);
+        logLine(buf);
+    }
+    lastObjectiveEntity_ = best.valid ? best.entity : 0;
     objective_ = best;
     nextMission_ = nextBest;
 }
@@ -1200,8 +1224,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     // follow on foot, needed a new car and lost him. Someone who drove in the last 20 s, or an enemy, is chased by car.
     if (o.kind == "person" && o.entity && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE)) { targetDroveAt_ = nowMs(); targetDrove_ = o.entity; }
     // Not Lamar: he leaves his car and climbs a fence on foot in the same mission (30.11.).
-    Hash personModel = o.kind == "person" && o.entity ? nat::GET_ENTITY_MODEL(o.entity) : 0;
-    bool lamar = personModel == joaat("ig_lamardavis") || personModel == joaat("cs_lamardavis");
+    bool lamar = o.kind == "person" && o.entity && isLamar(o.entity);
     bool chaseByCar = o.kind == "person" && o.entity && !lamar &&
                       ((targetDrove_ == o.entity && nowMs() - targetDroveAt_ < 20000) || hostilePed(o.entity, ped));
     bool following = inVehicle && o.entity && o.kind != "marker";
@@ -1256,7 +1279,8 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         if (inVehicle) {
             nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
             defaultActive_ = false;
-            logLine("Missionsziel geht zu Fuß: aussteigen und folgen");
+            logLine(std::string("Missionsziel geht zu Fuß: aussteigen und folgen (jagen=") + (chaseByCar ? "ja" : "nein") +
+                    " feind=" + (hostilePed(o.entity, ped) ? "ja" : "nein") + " route=" + (o.route ? "ja" : "nein") + " #" + std::to_string(o.entity) + ")");
             return true;
         }
         if (defaultActive_ && defaultEntity_ == o.entity && !defaultInVehicle_) return true;
@@ -1291,9 +1315,21 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             bool kick = (slowSince_ && now - slowSince_ > 3000) || now - defaultIssued_ > 8000;
             if (defaultActive_ && defaultEntity_ == target && defaultInVehicle_ && !kick) return true;
             nat::SET_DRIVER_ABILITY(ped, 1.f);
-            nat::SET_DRIVER_AGGRESSIVENESS(ped, 0.7f);
-            // Escort, driving behind the target (mode -1): keeps up better than the follow task, which lost Lamar.
-            nat::TASK_VEHICLE_ESCORT(ped, veh, target, -1, 60.f, drivingStyle("reckless"), 6.f, 0, 20.f);
+            // A fleeing enemy (the biker, blip in an enemy colour, or someone we must catch by car): a real chase.
+            // Escort trailed behind and the bike was 480 m away after 10 s (2.12.).
+            Ped driver = nat::IS_ENTITY_A_VEHICLE(target) ? nat::GET_PED_IN_VEHICLE_SEAT(target, -1, FALSE) : 0;
+            Blip tb = nat::GET_BLIP_FROM_ENTITY(o.entity);
+            bool fleeing = driver && driver != ped && !isLamar(driver) &&
+                           ((tb && nat::DOES_BLIP_EXIST(tb) && enemyColour(nat::GET_BLIP_COLOUR(tb))) || chaseByCar || hostilePed(driver, ped));
+            if (fleeing) {
+                nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+                nat::TASK_VEHICLE_CHASE(ped, driver);
+                if (defaultEntity_ != target) logLine("Missionsziel flieht im Fahrzeug: Verfolgungsjagd");
+            } else {
+                nat::SET_DRIVER_AGGRESSIVENESS(ped, 0.7f);
+                // Escort, driving behind the target (mode -1): keeps up better than the follow task, which lost Lamar.
+                nat::TASK_VEHICLE_ESCORT(ped, veh, target, -1, 60.f, drivingStyle("reckless"), 6.f, 0, 20.f);
+            }
             defaultIssued_ = now;
             slowSince_ = 0;
             defaultEntity_ = target;
