@@ -1446,7 +1446,7 @@ void Game::defaultBehavior() {
     noControlLogged_ = false;
     Ped ped = nat::PLAYER_PED_ID();
     Vehicle veh = currentVehicle(ped);
-    if (testMission_ && !nat::GET_MISSION_FLAG()) { defaultActive_ = false; return; }   // test bench: hold position
+    if (testMission_) { defaultActive_ = false; return; }   // test bench: hold position, no objective
     if (inMission()) {   // story mission: follow its objective instead of cruising around
         if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
         // Wanted in a car: losing the police comes first (the mission usually asks for exactly that).
@@ -1841,6 +1841,11 @@ void Game::testCommands() {
         else if (w == "clear") cleanupSpawns(true);
         else if (w == "heal") { nat::SET_ENTITY_HEALTH(me, nat::GET_ENTITY_MAX_HEALTH(me), 0, 0); nat::SET_PED_ARMOUR(me, 100); }
         else if (w == "autopilot") setMode("autopilot", "studio");
+        else if (w == "out") { Vehicle v = currentVehicle(me); if (v) nat::TASK_LEAVE_VEHICLE(me, v, 16); }
+        else if (w == "status")
+            logLine(std::string("Test-Status: mission=") + (nat::GET_MISSION_FLAG() ? "ja" : "nein") + " auto=" +
+                    (currentVehicle(me) ? "ja" : "nein") + " begleiter=" + std::to_string(followPerson_) + " ziel=" +
+                    (objective_.valid ? objective_.kind : "-") + " modus=" + mode_ + " task=" + (task_.active ? task_.cmd : "-"));
     }
 }
 
