@@ -1109,6 +1109,19 @@ void Game::findObjective() {
         lastBlipDump_ = nowMs();
         logLine(std::string(mission ? "Mission, kein Ziel erkannt" : "Freies Spiel") + ". Blips in 3 km:" + (seen.empty() ? std::string(" keine") : seen));
     }
+    // The fleeing vehicle stays the objective while it exists and someone drives it: its blip flickers at range
+    // and Lamar (same colour, nearer) took over, Viktor left the car to walk with him (2.12.).
+    if (mission && objective_.valid && objective_.kind == "vehicle" && objective_.entity && best.entity != objective_.entity &&
+        (!best.valid || best.kind == "person") && !(best.valid && best.route) && nat::DOES_ENTITY_EXIST(objective_.entity) &&
+        !nat::IS_ENTITY_DEAD(objective_.entity, FALSE) && nat::GET_PED_IN_VEHICLE_SEAT(objective_.entity, -1, FALSE) != 0 &&
+        nat::GET_PED_IN_VEHICLE_SEAT(objective_.entity, -1, FALSE) != ped) {
+        Blip vb = nat::GET_BLIP_FROM_ENTITY(objective_.entity);
+        if (!vb || !nat::DOES_BLIP_EXIST(vb) || enemyColour(nat::GET_BLIP_COLOUR(vb))) {
+            best = objective_;
+            Vector3 c = nat::GET_ENTITY_COORDS(best.entity, TRUE);
+            best.x = c.x; best.y = c.y; best.z = c.z;
+        }
+    }
     if (mission && best.valid && best.entity && best.entity != lastObjectiveEntity_) {
         Blip ob = nat::GET_BLIP_FROM_ENTITY(best.entity);
         char buf[200];
@@ -1255,6 +1268,27 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     }
     // A target vehicle racing off (the biker in "Rückführung", Matthias 1.12.): chasing it on foot fails the
     // mission, so grab the nearest free car right away.
+    // The objective vehicle in an enemy colour with a driver close by (the Vago jumping on the bike, 26 m, 2.12.):
+    // with a gun, shoot him off it, the bike is then free to take. Getting a car first lost him every time.
+    if (o.kind == "vehicle" && !inVehicle && o.entity && hasGun(ped)) {
+        Ped driver = nat::GET_PED_IN_VEHICLE_SEAT(o.entity, -1, FALSE);
+        Blip vb = nat::GET_BLIP_FROM_ENTITY(o.entity);
+        float vd = dist2d(me, o.x, o.y);
+        if (driver && driver != ped && !isLamar(driver) && !downPed(driver) && vb && nat::DOES_BLIP_EXIST(vb) &&
+            enemyColour(nat::GET_BLIP_COLOUR(vb)) && vd < 50.f) {
+            uint64_t now = nowMs();
+            if (shootDriver_ != driver) logLine("Missionsziel-Fahrzeug mit Gegner am Steuer (" + std::to_string((int)vd) + " m): schießt ihn herunter");
+            shootDriver_ = driver;
+            ensureBestWeaponEquipped(ped);
+            if (defendAgainst_ != driver || now >= defendUntil_) {
+                defendAgainst_ = driver;
+                defendUntil_ = now + 6000;
+                if (now >= shootUntil_) nat::TASK_AIM_GUN_AT_ENTITY(ped, driver, 1500, TRUE);
+            }
+            defaultActive_ = false;
+            return true;
+        }
+    }
     if (!theirs && o.kind == "vehicle" && !inVehicle && o.entity && nat::GET_ENTITY_SPEED(o.entity) > 4.f) theirs = o.entity;
     Vehicle spare = 0;
     if (theirs) {
@@ -1954,7 +1988,7 @@ void Game::aimFrame() {
     Hash w = nat::GET_SELECTED_PED_WEAPON(me);
     bool gun = w && w != kUnarmed;
     int ammo = gun ? nat::GET_AMMO_IN_PED_WEAPON(me, w) : -1;
-    Ped t = (mode_ == "autopilot" && defendAgainst_ && !currentVehicle(me) && hostilePed(defendAgainst_, me)) ? defendAgainst_ : 0;
+    Ped t = (mode_ == "autopilot" && defendAgainst_ && !currentVehicle(me) && combatTarget(defendAgainst_, me)) ? defendAgainst_ : 0;
     if (t != aimTarget_) {
         aimTarget_ = t;
         if (t) nat::CLEAR_ENTITY_LAST_DAMAGE_ENTITY(t);
@@ -2008,7 +2042,7 @@ void Game::shootControl() {
     if (currentVehicle(me) || nat::IS_PED_DEAD_OR_DYING(me, TRUE)) return;
     bool fighting = (defendAgainst_ && now < defendUntil_) || nat::IS_PED_IN_COMBAT(me, 0);
     if (!fighting) { flanking_ = false; return; }
-    Ped t = defendAgainst_ && hostilePed(defendAgainst_, me) ? defendAgainst_ : 0;
+    Ped t = defendAgainst_ && combatTarget(defendAgainst_, me) ? defendAgainst_ : 0;
     Hash w = nat::GET_SELECTED_PED_WEAPON(me);
     bool loaded = t && t == aimTarget_ && w != kUnarmed && nat::GET_AMMO_IN_PED_WEAPON(me, w) > 0;
     if (!loaded) { noShotSince_ = 0; return; }
@@ -2074,6 +2108,11 @@ void Game::shootControl() {
         defaultActive_ = false;
         logLine("Gegner in Deckung: geht zielend auf ihn zu (#" + std::to_string(t) + ", " + std::to_string((int)tDist) + " m)");
     }
+}
+
+/// An enemy, or the biker we were told to shoot off his bike (no blip of his own, not "in combat" with us).
+bool Game::combatTarget(Ped p, Ped me) {
+    return hostilePed(p, me) || (p && p == shootDriver_ && !downPed(p) && !isLamar(p));
 }
 
 bool Game::boneVisible(Ped me, Ped t, int bone) {
