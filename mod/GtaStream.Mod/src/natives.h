@@ -223,6 +223,7 @@ inline Vehicle CREATE_VEHICLE(Hash modelHash_, float x_, float y_, float z_, flo
 inline Ped GET_PED_IN_VEHICLE_SEAT(Vehicle vehicle_, int seatIndex_, BOOL p2_) { return shv::invoke<Ped>(0xBB40DD2270B65366ULL, vehicle_, seatIndex_, p2_); }
 inline BOOL IS_VEHICLE_DRIVEABLE(Vehicle vehicle_, BOOL isOnFireCheck_) { return shv::invoke<BOOL>(0x4C241E39B23DF959ULL, vehicle_, isOnFireCheck_); }
 inline BOOL IS_VEHICLE_STOPPED_AT_TRAFFIC_LIGHTS(Vehicle vehicle_) { return shv::invoke<BOOL>(0x2959F696AE390A99ULL, vehicle_); }
+inline float GET_VEHICLE_ESTIMATED_MAX_SPEED(Vehicle vehicle_) { return shv::invoke<float>(0x53AF99BAA671CA47ULL, vehicle_); }
 // WEAPON
 inline void GIVE_WEAPON_TO_PED(Ped ped_, Hash weaponHash_, int ammoCount_, BOOL isHidden_, BOOL bForceInHand_) { return shv::invoke<void>(0xBF0FD6E56C964FCBULL, ped_, weaponHash_, ammoCount_, isHidden_, bForceInHand_); }
 inline BOOL IS_PED_ARMED(Ped ped_, int typeFlags_) { return shv::invoke<BOOL>(0x475768A975D5AD17ULL, ped_, typeFlags_); }

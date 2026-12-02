@@ -1295,13 +1295,23 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         static int handles[256];
         int n = shv::api().worldGetAllVehicles(handles, 256);
         Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
-        float bestDist = 60.f;
-        for (int i = 0; i < n; i++) {
+        float bestScore = 1e9f;
+        // Keep the car once chosen (2.12.: switched between a 30 m and a 38 m car, 17 s to get in while the biker
+        // got away), as long as it is still free and drivable.
+        if (chaseCar_ && nowMs() < chaseCarUntil_ && chaseCar_ != theirs && nat::DOES_ENTITY_EXIST(chaseCar_) &&
+            nat::IS_VEHICLE_DRIVEABLE(chaseCar_, FALSE) && nat::GET_PED_IN_VEHICLE_SEAT(chaseCar_, -1, FALSE) == 0)
+            spare = chaseCar_;
+        for (int i = 0; i < n && spare != chaseCar_; i++) {
             if (handles[i] == theirs || !nat::IS_VEHICLE_DRIVEABLE(handles[i], FALSE)) continue;
             if (nat::GET_PED_IN_VEHICLE_SEAT(handles[i], -1, FALSE) != 0) continue;   // someone drives it
             float d = dist2d(nat::GET_ENTITY_COORDS(handles[i], TRUE), pos.x, pos.y);
-            if (d < bestDist) { bestDist = d; spare = handles[i]; }
+            if (d >= 60.f) continue;
+            // Fast ones count nearer: a motorbike or sports car 15 m further is worth it against a fleeing bike.
+            float top = nat::GET_VEHICLE_ESTIMATED_MAX_SPEED(handles[i]);
+            float score = d - std::clamp((top - 35.f) * 1.5f, 0.f, 20.f);
+            if (score < bestScore) { bestScore = score; spare = handles[i]; }
         }
+        if (spare && spare != chaseCar_) { chaseCar_ = spare; chaseCarUntil_ = nowMs() + 20000; }
     }
     if (spare) {
         if (defaultActive_ && defaultEntity_ == spare && !inVehicle) return true;
