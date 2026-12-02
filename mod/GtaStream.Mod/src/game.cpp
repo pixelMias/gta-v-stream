@@ -570,7 +570,7 @@ void Game::applyTask() {
         if (veh) nat::TASK_VEHICLE_DRIVE_WANDER(ped, veh, 40.f, drivingStyle("reckless"));
         else nat::TASK_SMART_FLEE_COORD(ped, pos.x, pos.y, pos.z, 300.f, -1, FALSE, FALSE);
     } else if (t.cmd == "fight") {
-        if (nat::GET_MISSION_FLAG()) {
+        if (inMission()) {
             // In a mission "fight" means the targeted shoot-out of defend() (nearest red blip, gun drawn).
             defendUntil_ = 0;
             defend();
@@ -641,7 +641,7 @@ void Game::taskProgress() {
         if (veh) { endTask("done"); return; }
     } else if (c == "exit_vehicle") {
         if (!veh) { endTask("done"); return; }
-    } else if (c == "fight" && nat::GET_MISSION_FLAG()) {
+    } else if (c == "fight" && inMission()) {
         // Mission fight runs through defend(); nobody to fight after 3 s: hand back to the mission default.
         if (now - task_.started > 3000 && !(defendAgainst_ && now < defendUntil_)) { endTask("done", "no_enemy"); return; }
     } else if (c == "flee") {
@@ -747,7 +747,7 @@ bool Game::waitingInTraffic(Ped ped, Vehicle veh) {
 /// for up to 20 s or until the attacker is down; then the mission objective or the cruising takes over again.
 
 void Game::defend() {
-    bool mission = nat::GET_MISSION_FLAG() != 0;
+    bool mission = inMission();
     // A studio "fight" outside missions runs its own task; in a mission it uses this targeted one.
     if (mode_ != "autopilot" || (task_.active && task_.cmd == "fight" && !mission)) return;
     Ped ped = nat::PLAYER_PED_ID();
@@ -959,7 +959,7 @@ void Game::findObjective() {
     Ped ped = nat::PLAYER_PED_ID();
     Vehicle own = currentVehicle(ped);
     Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
-    bool mission = nat::GET_MISSION_FLAG() != 0;
+    bool mission = inMission();
     // In missions every 30 s when no objective is found; in free roam every 5 min, to learn the story-mission
     // start blips (letters for the characters) that Viktor should drive to next.
     bool dump = mission ? nowMs() - lastBlipDump_ > 30000 : nowMs() - lastBlipDump_ > 300000;
@@ -1310,7 +1310,7 @@ void Game::defaultBehavior() {
     // Watchdog (30.11. evening, twice): in a story mission the figure stood for minutes and neither our tasks nor
     // keys moved it, until SET_PLAYER_CONTROL(TRUE) freed it. On foot, autopilot, no cutscene, not moved 1 m in
     // 40 s: give the controls back, at most every 2 minutes.
-    if (mode_ == "autopilot" && nat::GET_MISSION_FLAG() && unsafeReason().empty()) {
+    if (mode_ == "autopilot" && inMission() && unsafeReason().empty()) {
         Ped me = nat::PLAYER_PED_ID();
         uint64_t now = nowMs();
         Vector3 p = nat::GET_ENTITY_COORDS(me, TRUE);
@@ -1350,12 +1350,13 @@ void Game::defaultBehavior() {
                 reds++;
                 if (nat::HAS_ENTITY_CLEAR_LOS_TO_ENTITY(me, tracePeds[i], 17)) visible++;
             }
-            char mine[200];
-            std::snprintf(mine, sizeof mine, "ich: kampf=%s schiesst=%s deckung=%s waffe=%08X muni=%d tempo=%.1f vorruecken=%s rote=%d sichtbar=%d",
+            char mine[320];
+            std::snprintf(mine, sizeof mine, "ich: kampf=%s schiesst=%s deckung=%s waffe=%08X muni=%d tempo=%.1f vorruecken=%s rote=%d sichtbar=%d | zielen=%d schuesse=%d treffer=%d einschlag=%.1fm kamerafehler=%.0f",
                           nat::IS_PED_IN_COMBAT(me, 0) ? "ja" : "nein", nat::IS_PED_SHOOTING(me) ? "ja" : "nein",
                           nat::IS_PED_IN_COVER(me, FALSE) ? "ja" : "nein", (unsigned)nat::GET_SELECTED_PED_WEAPON(me),
                           nat::GET_AMMO_IN_PED_WEAPON(me, nat::GET_SELECTED_PED_WEAPON(me)),
-                          nat::GET_ENTITY_SPEED(me), now < advanceUntil_ ? "ja" : "nein", reds, visible);
+                          nat::GET_ENTITY_SPEED(me), now < advanceUntil_ ? "ja" : "nein", reds, visible,
+                          aimMode_, shots_, hits_, lastMiss_, camError_);
             logLine(std::string("Kampf-Spur: befohlen ") + who(defendAgainst_) + " | Engine-Ziel " +
                     (engineTarget == defendAgainst_ ? "gleich" : who(engineTarget)) + " | " + mine);
         }
@@ -1445,7 +1446,7 @@ void Game::defaultBehavior() {
     noControlLogged_ = false;
     Ped ped = nat::PLAYER_PED_ID();
     Vehicle veh = currentVehicle(ped);
-    if (nat::GET_MISSION_FLAG()) {   // story mission: follow its objective instead of cruising around
+    if (inMission()) {   // story mission: follow its objective instead of cruising around
         if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
         // Wanted in a car: losing the police comes first (the mission usually asks for exactly that).
         if (veh && nat::GET_PLAYER_WANTED_LEVEL(nat::PLAYER_ID()) > 0 && nat::GET_PED_IN_VEHICLE_SEAT(veh, -1, FALSE) == ped) {
@@ -1778,6 +1779,109 @@ void Game::spawnAnomaly() {
     nat::SET_MODEL_AS_NO_LONGER_NEEDED(toiletModel);
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// test bench and aim
+
+bool Game::inMission() const { return testMission_ || nat::GET_MISSION_FLAG() != 0; }
+
+/// Gunmen like the Vagos in "Rückführung": on foot, pistol, dark red blip (colour 49), hostile, spread out in front.
+void Game::spawnGunmen(int n, float dist) {
+    Ped player = nat::PLAYER_PED_ID();
+    Hash pedModel = joaat("g_m_y_mexgoon_01");
+    if (!loadModel(pedModel)) { logLine("Test: Modell nicht geladen"); return; }
+    Hash hates = joaat("HATES_PLAYER");
+    for (int i = 0; i < n && spawns_.size() < kMaxSpawned; i++) {
+        float side = (i - (n - 1) / 2.f) * 6.f;
+        Vector3 at = nat::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(player, side, dist + (i % 2) * 4.f, 0.f);
+        float gz = at.z;
+        nat::GET_GROUND_Z_FOR_3D_COORD(at.x, at.y, at.z + 10.f, &gz, FALSE, FALSE);
+        Ped p = nat::CREATE_PED(4, pedModel, at.x, at.y, gz, nat::GET_ENTITY_HEADING(player) + 180.f, FALSE, FALSE);
+        if (!p) continue;
+        nat::SET_PED_RELATIONSHIP_GROUP_HASH(p, hates);
+        nat::GIVE_WEAPON_TO_PED(p, joaat("WEAPON_PISTOL"), 250, FALSE, TRUE);
+        nat::SET_PED_COMBAT_ATTRIBUTES(p, 46, TRUE);
+        nat::SET_PED_ACCURACY(p, 5);
+        nat::SET_PED_KEEP_TASK(p, TRUE);
+        nat::TASK_COMBAT_PED(p, player, 0, 16);
+        Spawn sp;
+        sp.handle = p; sp.expires = nowMs() + 180000; sp.effect = "test_gunmen";
+        sp.blip = nat::ADD_BLIP_FOR_ENTITY(p);
+        nat::SET_BLIP_COLOUR(sp.blip, 49);
+        spawns_.push_back(sp);
+    }
+    nat::SET_MODEL_AS_NO_LONGER_NEEDED(pedModel);
+    logLine("Test: " + std::to_string(n) + " Schützen in " + std::to_string((int)dist) + " m");
+}
+
+/// GtaStream.cmd next to GTA5.exe: one command per line, run once and the file deleted. For testing combat
+/// without replaying a mission: "gunmen 3 25", "mission on|off", "aim 0|1", "god on|off", "arm", "clear", "heal".
+void Game::testCommands() {
+    FILE* f = std::fopen("GtaStream.cmd", "r");
+    if (!f) return;
+    char line[160];
+    std::vector<std::string> lines;
+    while (std::fgets(line, sizeof line, f)) lines.emplace_back(line);
+    std::fclose(f);
+    std::remove("GtaStream.cmd");
+    Ped me = nat::PLAYER_PED_ID();
+    for (auto& l : lines) {
+        char word[32] = {0}, arg[32] = {0};
+        float a = 0, b = 0;
+        if (std::sscanf(l.c_str(), "%31s %31s", word, arg) < 1) continue;
+        std::string w = word, s = arg;
+        a = std::strtof(arg, nullptr);
+        { char x[32]; if (std::sscanf(l.c_str(), "%*s %*s %31s", x) == 1) b = std::strtof(x, nullptr); }
+        logLine("Test-Befehl: " + w + (s.empty() ? "" : " " + s));
+        if (w == "gunmen") spawnGunmen(std::max(1, std::min((int)a, 6)), b > 0 ? b : 25.f);
+        else if (w == "mission") testMission_ = s == "on";
+        else if (w == "aim") aimMode_ = (int)a;
+        else if (w == "god") { nat::SET_ENTITY_INVINCIBLE(me, s == "on", FALSE); nat::SET_PLAYER_INVINCIBLE(nat::PLAYER_ID(), s == "on"); }
+        else if (w == "arm") { nat::GIVE_WEAPON_TO_PED(me, joaat("WEAPON_PISTOL"), 250, FALSE, TRUE); }
+        else if (w == "clear") cleanupSpawns(true);
+        else if (w == "heal") { nat::SET_ENTITY_HEALTH(me, nat::GET_ENTITY_MAX_HEALTH(me), 0, 0); nat::SET_PED_ARMOUR(me, 100); }
+        else if (w == "autopilot") setMode("autopilot", "studio");
+    }
+}
+
+/// Every frame. Counts shots (ammo drops) and hits on the current target, and turns the gameplay camera onto it:
+/// the player ped fires where the camera looks, whatever the combat task aims at.
+void Game::aimFrame() {
+    Ped me = nat::PLAYER_PED_ID();
+    Hash w = nat::GET_SELECTED_PED_WEAPON(me);
+    bool gun = w && w != kUnarmed;
+    int ammo = gun ? nat::GET_AMMO_IN_PED_WEAPON(me, w) : -1;
+    Ped t = (mode_ == "autopilot" && defendAgainst_ && !currentVehicle(me) && hostilePed(defendAgainst_, me)) ? defendAgainst_ : 0;
+    if (t != aimTarget_) {
+        aimTarget_ = t;
+        if (t) nat::CLEAR_ENTITY_LAST_DAMAGE_ENTITY(t);
+    }
+    if (t && lastAmmo_ >= 0 && ammo >= 0 && ammo < lastAmmo_) {
+        shots_ += lastAmmo_ - ammo;
+        Vector3 hit{};
+        if (nat::GET_PED_LAST_WEAPON_IMPACT_COORD(me, &hit)) {
+            Vector3 tp = nat::GET_ENTITY_COORDS(t, TRUE);
+            lastMiss_ = std::sqrt((hit.x - tp.x) * (hit.x - tp.x) + (hit.y - tp.y) * (hit.y - tp.y) + (hit.z - tp.z) * (hit.z - tp.z));
+        }
+    }
+    lastAmmo_ = ammo;
+    if (t && nat::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY(t, me, TRUE)) {
+        hits_++;
+        nat::CLEAR_ENTITY_LAST_DAMAGE_ENTITY(t);
+    }
+    if (!t || !gun || aimMode_ == 0) return;
+    Vector3 cam = nat::GET_GAMEPLAY_CAM_COORD();
+    Vector3 aim = nat::GET_PED_BONE_COORDS(t, 24818, 0.f, 0.f, 0.f);   // SKEL_Spine3: upper chest
+    float dx = aim.x - cam.x, dy = aim.y - cam.y, dz = aim.z - cam.z;
+    constexpr float kDeg = 57.2957795f;
+    float heading = std::atan2(-dx, dy) * kDeg;
+    float pitch = std::atan2(dz, std::sqrt(dx * dx + dy * dy)) * kDeg;
+    auto wrap = [](float a) { while (a > 180.f) a -= 360.f; while (a < -180.f) a += 360.f; return a; };
+    Vector3 rot = nat::GET_GAMEPLAY_CAM_ROT(2);
+    camError_ = std::fabs(wrap(heading - rot.z)) + std::fabs(pitch - rot.x);
+    nat::SET_GAMEPLAY_CAM_RELATIVE_HEADING(wrap(heading - nat::GET_ENTITY_HEADING(me)));
+    nat::SET_GAMEPLAY_CAM_RELATIVE_PITCH(pitch, 1.f);
+}
+
 /// Spawned entities go back to the game after their time, or right away (all = true, on panic).
 void Game::cleanupSpawns(bool all) {
     uint64_t now = nowMs();
@@ -2061,6 +2165,7 @@ void Game::tick() {
         static const int blocked[] = {1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 37, 99, 100, 261, 262, 270, 271, 272, 273};
         for (int c : blocked) nat::DISABLE_CONTROL_ACTION(0, c, TRUE);
     }
+    aimFrame();
     effectFrame();
     cutsceneSkipper();
     // answerPhone() stays unused: injected controls did not take calls; the studio host presses Enter instead.
@@ -2073,6 +2178,7 @@ void Game::tick() {
     if (now - lastSecond_ >= 1000) {
         lastSecond_ = now;
         if (++objectiveTick_ % 2 == 0) findObjective();
+        testCommands();
         taskProgress();
         defaultBehavior();
         cleanupSpawns(false);

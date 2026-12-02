@@ -149,6 +149,17 @@ private:
     std::vector<std::pair<float, float>> badPickups_;
     uint64_t badPickupsSince_ = 0, noGunSince_ = 0;
     bool hintDone_ = false;
+    // Test bench: GtaStream.cmd in the game folder, read once a second and deleted (lines like "gunmen 3 25").
+    void testCommands();
+    void spawnGunmen(int n, float dist);
+    bool inMission() const;
+    bool testMission_ = false;
+    // Aim: the player ped's shots follow the gameplay camera, not the task (Matthias 1.12.: "zielt in die Mitte").
+    // While fighting, the camera is turned onto the target every frame; shots and hits are counted for the trace.
+    void aimFrame();
+    int aimMode_ = 1;   // 0 off, 1 camera onto target
+    int lastAmmo_ = -1, shots_ = 0, hits_ = 0, aimTarget_ = 0;
+    float lastMiss_ = -1.f, camError_ = 0.f;
     void fleeFromPolice(Ped ped, Vehicle veh);
     int defendAgainst_ = 0;
     void defend();
