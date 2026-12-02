@@ -168,6 +168,8 @@ private:
     bool boneVisible(Ped me, Ped t, int bone);
     void shootControl();
     bool flanking_ = false;
+    char blockKind_ = '-';
+    float blockAt_ = 0, blockOf_ = 0;
     int bursts_ = 0;
     uint64_t lastShootCheck_ = 0, lastBurstLog_ = 0, lastCombatIssue_ = 0;
     void fleeFromPolice(Ped ped, Vehicle veh);
