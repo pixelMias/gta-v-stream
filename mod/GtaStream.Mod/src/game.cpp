@@ -1843,12 +1843,16 @@ void Game::testCommands() {
         else if (w == "autopilot") setMode("autopilot", "studio");
         else if (w == "tp") {   // tp x y z
             float x = 0, y = 0, z = 0;
-            if (std::sscanf(l.c_str(), "%*s %f %f %f", &x, &y, &z) == 3) nat::SET_ENTITY_COORDS(me, x, y, z, FALSE, FALSE, FALSE, TRUE);
+            int got = std::sscanf(l.c_str(), "%*s %f %f %f", &x, &y, &z);
+            logLine("Test: tp " + std::to_string(got) + " Werte");
+            if (got == 3) { nat::CLEAR_PED_TASKS_IMMEDIATELY(me); nat::SET_ENTITY_COORDS(me, x, y, z, FALSE, FALSE, FALSE, TRUE); }
         }
         else if (w == "police") { nat::SET_MAX_WANTED_LEVEL(s == "off" ? 0 : 5); nat::CLEAR_PLAYER_WANTED_LEVEL(nat::PLAYER_ID()); }
         else if (w == "out") { Vehicle v = currentVehicle(me); if (v) nat::TASK_LEAVE_VEHICLE(me, v, 16); }
         else if (w == "status")
-            logLine(std::string("Test-Status: mission=") + (nat::GET_MISSION_FLAG() ? "ja" : "nein") + " auto=" +
+            logLine(std::string("Test-Status: pos=") + std::to_string((int)nat::GET_ENTITY_COORDS(me, TRUE).x) + "/" +
+                    std::to_string((int)nat::GET_ENTITY_COORDS(me, TRUE).y) + "/" + std::to_string((int)nat::GET_ENTITY_COORDS(me, TRUE).z) +
+                    " mission=" + (nat::GET_MISSION_FLAG() ? "ja" : "nein") + " auto=" +
                     (currentVehicle(me) ? "ja" : "nein") + " begleiter=" + std::to_string(followPerson_) + " ziel=" +
                     (objective_.valid ? objective_.kind : "-") + " modus=" + mode_ + " task=" + (task_.active ? task_.cmd : "-"));
     }

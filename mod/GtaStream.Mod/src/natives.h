@@ -195,6 +195,7 @@ inline void TASK_VEHICLE_ESCORT(Ped ped_, Vehicle vehicle_, Vehicle targetVehicl
 inline void TASK_VEHICLE_FOLLOW(Ped driver_, Vehicle vehicle_, Entity targetEntity_, float speed_, int drivingStyle_, int minDistance_) { return shv::invoke<void>(0xFC545A9F0626E3B6ULL, driver_, vehicle_, targetEntity_, speed_, drivingStyle_, minDistance_); }
 inline void TASK_SHOOT_AT_ENTITY(Entity entity_, Entity target_, int duration_, Hash firingPattern_) { return shv::invoke<void>(0x08DA95E8298AE772ULL, entity_, target_, duration_, firingPattern_); }
 inline void TASK_AIM_GUN_AT_ENTITY(Ped ped_, Entity entity_, int duration_, BOOL instantBlendToAim_) { return shv::invoke<void>(0x9B53BB6E8943AF53ULL, ped_, entity_, duration_, instantBlendToAim_); }
+inline void CLEAR_PED_TASKS_IMMEDIATELY(Ped ped_) { return shv::invoke<void>(0xAAA34F8A7CB32098ULL, ped_); }
 // VEHICLE
 inline const char* GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(Hash modelHash_) { return shv::invoke<const char*>(0xB215AAC32D25D019ULL, modelHash_); }
 inline float GET_VEHICLE_ENGINE_HEALTH(Vehicle vehicle_) { return shv::invoke<float>(0xC45D23BAF168AAB8ULL, vehicle_); }
