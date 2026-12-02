@@ -155,6 +155,11 @@ bool redBlipOf(Ped p) {
 
 /// An enemy, not a companion: a person objective is often Lamar (blue blip, in combat with the Vagos too), so
 /// "in combat" alone is not enough. Red blip or fighting the player.
+/// Dead, dying, writhing on the floor or at 0 HP (Rückführung 2.12.: Vagos at 0/130 stayed targets for seconds).
+bool downPed(Ped p) {
+    return !p || !nat::DOES_ENTITY_EXIST(p) || nat::IS_PED_DEAD_OR_DYING(p, TRUE) || nat::IS_PED_INJURED(p) || nat::GET_ENTITY_HEALTH(p) <= 0;
+}
+
 bool hostilePed(Ped p, Ped me) {
     return p && p != me && nat::DOES_ENTITY_EXIST(p) && !nat::IS_PED_DEAD_OR_DYING(p, TRUE) && !nat::IS_PED_INJURED(p) && nat::GET_ENTITY_HEALTH(p) > 0 &&
            (redBlipOf(p) || nat::IS_PED_IN_COMBAT(p, me));
@@ -765,7 +770,7 @@ void Game::defend() {
     float best = range, bestScore = 1e9f;
     for (int i = 0; i < n; i++) {
         // Writhing on the floor counts as down: Matthias 1.12. saw Viktor keep shooting a Vago whose blip was gone.
-        if (peds[i] == ped || peds[i] == buddy || nat::IS_PED_DEAD_OR_DYING(peds[i], TRUE) || nat::IS_PED_INJURED(peds[i])) continue;
+        if (peds[i] == ped || peds[i] == buddy || downPed(peds[i])) continue;
         // Enemies in a mission carry a red blip on the map right away (Matthias 30.11.), even before they shoot.
         Blip b = mission ? nat::GET_BLIP_FROM_ENTITY(peds[i]) : 0;
         bool redBlip = b && redBlipOf(peds[i]);
@@ -800,11 +805,12 @@ void Game::defend() {
     // but 0 km/h and taking hits), give it again; standing still right next to him also counts as ended.
     bool engaged = fighting && (best > 4.f || nat::GET_ENTITY_SPEED(ped) > 0.2f);
     if (attacker == defendAgainst_ && nowMs() < defendUntil_ && engaged) return;
+    // Same target, still up, combat given less than 4 s ago: the player ped drops out of "in combat" between the
+    // bursts of shootControl(); re-issuing every second (Rückführung 2.12.) only restarted its aim each time.
+    if (mission && attacker == defendAgainst_ && nowMs() < defendUntil_ && !downPed(attacker) && nowMs() - lastCombatIssue_ < 4000) return;
     // Already fighting: a new nearest gunman must not restart the combat task (23:2x: re-issued every 2 s, which
     // pulled him out of cover each time; 36 deaths in an hour).
-    if (mission && defendAgainst_ && nowMs() < defendUntil_ && fighting &&
-        nat::DOES_ENTITY_EXIST(defendAgainst_) && !nat::IS_PED_DEAD_OR_DYING(defendAgainst_, TRUE) &&
-        !nat::IS_PED_INJURED(defendAgainst_) && !(mission && !redBlipOf(defendAgainst_) && attacker != defendAgainst_)) return;   // target down: next one
+    if (mission && defendAgainst_ && nowMs() < defendUntil_ && fighting && !downPed(defendAgainst_) && !(mission && !redBlipOf(defendAgainst_) && attacker != defendAgainst_)) return;   // target down: next one
     if (mission) {
         // A story shoot-out is the objective itself: no running away. Without a gun, the objective marker usually
         // is the pistol on the floor ("Nimm die Waffe"), so the mission default walks there first.
@@ -892,6 +898,7 @@ void Game::defend() {
         // A concrete target: "hated targets around" left the player ped without a real enemy, he aimed at the
         // floor (Matthias 1.12.). The nearest gunman (red blip / in combat with us or Lamar) it is.
         nat::TASK_COMBAT_PED(ped, attacker, 0, 16);
+        lastCombatIssue_ = nowMs();
         defaultActive_ = false;
         logLine("Schießerei in der Mission: zielt auf den nächsten Gegner (" + std::to_string((int)best) + " m)");
         event("defending");
@@ -1367,60 +1374,6 @@ void Game::defaultBehavior() {
             logLine(std::string("Kampf-Spur: befohlen ") + who(defendAgainst_) + " | Engine-Ziel " +
                     (engineTarget == defendAgainst_ ? "gleich" : who(engineTarget)) + " | " + mine + sight);
         }
-        // Shoot fallback (Kampf-Spur 1.12.: pistol in hand, enemy 8 m away in clear sight, firing at us, and the
-        // combat task never pulls the trigger). Gun in hand with ammo, target visible, 2.5 s without a shot: a
-        // direct shoot task for 3 s; defend() and the watchdog leave it alone meanwhile.
-        if (fighting && !currentVehicle(me) && now >= shootUntil_) {
-            Ped t = defendAgainst_ && hostilePed(defendAgainst_, me) ? defendAgainst_ : 0;
-            Hash w = nat::GET_SELECTED_PED_WEAPON(me);
-            bool loaded = t && w != kUnarmed && nat::GET_AMMO_IN_PED_WEAPON(me, w) > 0;
-            float tDist = t ? dist2d(nat::GET_ENTITY_COORDS(t, TRUE), p.x, p.y) : 1e9f;
-            // Point blank the sight ray is unreliable (camera behind the shoulder): just shoot.
-            bool canShoot = loaded && t == aimTarget_ && (targetVisible_ || tDist < 6.f);
-            // Hidden for 1.5 s while another gunman stands in the open (test 2.12.: shot into a sand dune while
-            // two others fired at him): switch to the visible one.
-            if (loaded && t == aimTarget_ && !targetVisible_ && tDist >= 6.f && hiddenSince_ && now - hiddenSince_ > 1500 &&
-                now - lastRetarget_ > 2500) {
-                lastRetarget_ = now;
-                static int scan[256];
-                int sn = shv::api().worldGetAllPeds(scan, 256);
-                Ped alt = 0;
-                float altDist = 60.f;
-                for (int i = 0; i < sn; i++) {
-                    Ped q = scan[i];
-                    if (q == t || q == followPerson_ || !hostilePed(q, me)) continue;
-                    float qd = dist2d(nat::GET_ENTITY_COORDS(q, TRUE), p.x, p.y);
-                    if (qd < altDist && (boneVisible(me, q, 24818) || boneVisible(me, q, 31086))) { altDist = qd; alt = q; }
-                }
-                if (alt) {
-                    defendAgainst_ = alt;
-                    defendUntil_ = now + 30000;
-                    nat::TASK_COMBAT_PED(me, alt, 0, 16);
-                    defaultActive_ = false;
-                    hiddenSince_ = 0;
-                    logLine("Ziel verdeckt: wechselt auf freien Gegner #" + std::to_string(alt) + " (" + std::to_string((int)altDist) + " m)");
-                    t = 0;   // aimFrame picks the new one up next frame
-                }
-            }
-            // Hidden behind cover for 3 s (test 2.12.: 50 shots into a bus): walk at him while aiming, firing
-            // the moment he shows. Again every 5 s while he stays hidden.
-            if (t && loaded && t == aimTarget_ && !targetVisible_ && tDist >= 6.f && hiddenSince_ && now - hiddenSince_ > 3000 && now >= flankUntil_) {
-                flankUntil_ = now + 5000;
-                shootUntil_ = now + 4000;
-                nat::TASK_GO_TO_ENTITY_WHILE_AIMING_AT_ENTITY(me, t, t, 2.f, TRUE, 4.f, 6.f, TRUE, FALSE, 0xC6EE6B4Cu);
-                defaultActive_ = false;
-                logLine("Gegner in Deckung: geht zielend auf ihn zu (#" + std::to_string(t) + ")");
-            }
-            if (!canShoot || nat::IS_PED_SHOOTING(me)) noShotSince_ = 0;
-            else if (!noShotSince_) noShotSince_ = now;
-            else if (now - noShotSince_ > 2500) {
-                noShotSince_ = 0;
-                shootUntil_ = now + 3000;
-                nat::TASK_SHOOT_AT_ENTITY(me, t, 3000, 0xC6EE6B4Cu);   // FIRING_PATTERN_FULL_AUTO
-                defaultActive_ = false;
-                logLine("Schießt nicht trotz Sicht: direkter Schießbefehl auf #" + std::to_string(t));
-            }
-        }
         if (now < shootUntil_) {
             // a direct shoot / advance task runs: the 6 s watchdog neither fires nor resets (it used to reset here,
             // so it never fired while the fallback shot every 6 s)
@@ -1431,8 +1384,7 @@ void Game::defaultBehavior() {
                 combatWatchSince_ = now;
                 // defend() picked defendAgainst_ as an attacker (it may only be fighting Lamar, no red blip: 1.12.
                 // garage, the watchdog then never fired). Alive and up is enough here.
-                bool attackerUp = defendAgainst_ && nat::DOES_ENTITY_EXIST(defendAgainst_) &&
-                                  !nat::IS_PED_DEAD_OR_DYING(defendAgainst_, TRUE) && !nat::IS_PED_INJURED(defendAgainst_);
+                bool attackerUp = defendAgainst_ && !downPed(defendAgainst_);
                 Ped target = attackerUp ? defendAgainst_ : enemyObjective ? objective_.entity : 0;
                 if (target) {
                     Vector3 tp = nat::GET_ENTITY_COORDS(target, TRUE);
@@ -1967,6 +1919,84 @@ void Game::aimFrame() {
     nat::SET_GAMEPLAY_CAM_RELATIVE_PITCH(pitch, 1.f);
 }
 
+/// Five times a second while fighting on foot in a mission: fire in short bursts whenever the target shows (the
+/// combat task on the player ped hardly pulls the trigger: 7 shots in 45 s in the Rückführung garage, 2.12.),
+/// switch to a gunman in the open when ours hides, and walk at a hidden one while aiming.
+void Game::shootControl() {
+    uint64_t now = nowMs();
+    if (mode_ != "autopilot" || !inMission() || !unsafeReason().empty()) return;
+    Ped me = nat::PLAYER_PED_ID();
+    if (currentVehicle(me) || nat::IS_PED_DEAD_OR_DYING(me, TRUE)) return;
+    bool fighting = (defendAgainst_ && now < defendUntil_) || nat::IS_PED_IN_COMBAT(me, 0);
+    if (!fighting) { flanking_ = false; return; }
+    Ped t = defendAgainst_ && hostilePed(defendAgainst_, me) ? defendAgainst_ : 0;
+    Hash w = nat::GET_SELECTED_PED_WEAPON(me);
+    bool loaded = t && t == aimTarget_ && w != kUnarmed && nat::GET_AMMO_IN_PED_WEAPON(me, w) > 0;
+    if (!loaded) { noShotSince_ = 0; return; }
+    Vector3 p = nat::GET_ENTITY_COORDS(me, TRUE);
+    float tDist = dist2d(nat::GET_ENTITY_COORDS(t, TRUE), p.x, p.y);
+    // Point blank the sight ray is unreliable (camera behind the shoulder): just shoot.
+    bool canShoot = targetVisible_ || tDist < 6.f;
+    auto burst = [&](const char* why) {
+        noShotSince_ = 0;
+        flanking_ = false;
+        shootUntil_ = now + 2000;
+        nat::TASK_SHOOT_AT_ENTITY(me, t, 2000, 0xC6EE6B4Cu);   // FIRING_PATTERN_FULL_AUTO
+        defaultActive_ = false;
+        bursts_++;
+        if (now - lastBurstLog_ > 5000) {
+            lastBurstLog_ = now;
+            logLine(std::string("Feuerstoß (") + why + ") auf #" + std::to_string(t) + ", " + std::to_string((int)tDist) + " m, Stöße bisher " + std::to_string(bursts_));
+        }
+    };
+    if (now < shootUntil_) {
+        // walking at a hidden gunman: he shows, shoot now instead of finishing the walk
+        if (flanking_ && canShoot) burst("taucht auf");
+        return;
+    }
+    if (canShoot) {
+        if (nat::IS_PED_SHOOTING(me)) noShotSince_ = 0;
+        else if (!noShotSince_) noShotSince_ = now;
+        else if (now - noShotSince_ > 600) burst("frei");
+        return;
+    }
+    noShotSince_ = 0;
+    // Hidden for 1.5 s while another gunman stands in the open (test 2.12.: shot into a sand dune while two
+    // others fired at him): switch to the visible one.
+    if (hiddenSince_ && now - hiddenSince_ > 1500 && now - lastRetarget_ > 2500) {
+        lastRetarget_ = now;
+        static int scan[256];
+        int sn = shv::api().worldGetAllPeds(scan, 256);
+        Ped alt = 0;
+        float altDist = 60.f;
+        for (int i = 0; i < sn; i++) {
+            Ped q = scan[i];
+            if (q == t || q == followPerson_ || !hostilePed(q, me)) continue;
+            float qd = dist2d(nat::GET_ENTITY_COORDS(q, TRUE), p.x, p.y);
+            if (qd < altDist && (boneVisible(me, q, 24818) || boneVisible(me, q, 31086))) { altDist = qd; alt = q; }
+        }
+        if (alt) {
+            defendAgainst_ = alt;
+            defendUntil_ = now + 30000;
+            nat::TASK_COMBAT_PED(me, alt, 0, 16);
+            defaultActive_ = false;
+            hiddenSince_ = 0;
+            logLine("Ziel verdeckt: wechselt auf freien Gegner #" + std::to_string(alt) + " (" + std::to_string((int)altDist) + " m)");
+            return;
+        }
+    }
+    // Hidden behind cover for 3 s (test 2.12.: 50 shots into a bus): walk at him while aiming; the moment he
+    // shows, the burst above takes over. Again every 5 s while he stays hidden.
+    if (hiddenSince_ && now - hiddenSince_ > 3000 && now >= flankUntil_) {
+        flankUntil_ = now + 5000;
+        shootUntil_ = now + 4000;
+        flanking_ = true;
+        nat::TASK_GO_TO_ENTITY_WHILE_AIMING_AT_ENTITY(me, t, t, 2.f, TRUE, 4.f, 6.f, TRUE, FALSE, 0xC6EE6B4Cu);
+        defaultActive_ = false;
+        logLine("Gegner in Deckung: geht zielend auf ihn zu (#" + std::to_string(t) + ", " + std::to_string((int)tDist) + " m)");
+    }
+}
+
 bool Game::boneVisible(Ped me, Ped t, int bone) {
     Vector3 from = nat::GET_GAMEPLAY_CAM_COORD();
     Vector3 to = nat::GET_PED_BONE_COORDS(t, bone, 0.f, 0.f, 0.f);
@@ -2270,6 +2300,10 @@ void Game::tick() {
     cutsceneSkipper();
     // answerPhone() stays unused: injected controls did not take calls; the studio host presses Enter instead.
 
+    if (now - lastShootCheck_ >= 200) {
+        lastShootCheck_ = now;
+        shootControl();
+    }
     if (now - lastState_ >= 500) {
         lastState_ = now;
         detectEvents();

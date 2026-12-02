@@ -166,6 +166,10 @@ private:
     int aimBone_ = 24818;
     uint64_t lastSightCheck_ = 0, hiddenSince_ = 0, flankUntil_ = 0, lastRetarget_ = 0;
     bool boneVisible(Ped me, Ped t, int bone);
+    void shootControl();
+    bool flanking_ = false;
+    int bursts_ = 0;
+    uint64_t lastShootCheck_ = 0, lastBurstLog_ = 0, lastCombatIssue_ = 0;
     void fleeFromPolice(Ped ped, Vehicle veh);
     int defendAgainst_ = 0;
     void defend();
