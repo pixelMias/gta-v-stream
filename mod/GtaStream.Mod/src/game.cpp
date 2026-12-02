@@ -1573,7 +1573,11 @@ void Game::defaultBehavior() {
     if (inMission()) {   // story mission: follow its objective instead of cruising around
         if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
         // Wanted in a car: losing the police comes first (the mission usually asks for exactly that).
-        if (veh && nat::GET_PLAYER_WANTED_LEVEL(nat::PLAYER_ID()) > 0 && nat::GET_PED_IN_VEHICLE_SEAT(veh, -1, FALSE) == ped) {
+        // ...except during a chase: losing the cops let the biker escape (2.12., 132 m behind him at 140 km/h).
+        bool chasing = objective_.valid && objective_.entity && objective_.kind != "marker" && nat::DOES_ENTITY_EXIST(objective_.entity) &&
+                       nat::GET_ENTITY_SPEED(objective_.entity) > 4.f &&
+                       (objective_.kind == "vehicle" ? nat::GET_PED_IN_VEHICLE_SEAT(objective_.entity, -1, FALSE) != 0 : !isLamar(objective_.entity));
+        if (veh && !chasing && nat::GET_PLAYER_WANTED_LEVEL(nat::PLAYER_ID()) > 0 && nat::GET_PED_IN_VEHICLE_SEAT(veh, -1, FALSE) == ped) {
             // Starting off the road (behind a curb, in a yard), the wander task can hang: standing for 3 s means
             // reverse for a moment, next time full throttle (over the curb), then wander again.
             uint64_t now = nowMs();
