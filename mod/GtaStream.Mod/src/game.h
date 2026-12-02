@@ -169,7 +169,7 @@ private:
     void shootControl();
     bool flanking_ = false;
     int targetDrove_ = 0, lastObjectiveEntity_ = 0;
-    uint64_t targetDroveAt_ = 0;
+    uint64_t targetDroveAt_ = 0, lastChaseTrace_ = 0;
     char blockKind_ = '-';
     float blockAt_ = 0, blockOf_ = 0;
     int bursts_ = 0;

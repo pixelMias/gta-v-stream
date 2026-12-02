@@ -147,9 +147,15 @@ bool ensureBestWeaponEquipped(Ped ped) {
 /// gunman became the "person" objective and Viktor walked along beside him instead of shooting.
 bool enemyColour(int c) { return c == 1 || c == 6 || c == 49 || c == 59 || c == 75 || c == 76; }
 
+/// Lamar carries the same blip colour 49 as the Vagos in "Rückführung" (2.12.): never an enemy.
+bool isLamar(Entity e) {
+    Hash m = nat::GET_ENTITY_MODEL(e);
+    return m == joaat("ig_lamardavis") || m == joaat("cs_lamardavis");
+}
+
 bool redBlipOf(Ped p) {
     Blip b = nat::GET_BLIP_FROM_ENTITY(p);
-    if (!b || !nat::DOES_BLIP_EXIST(b)) return false;
+    if (!b || !nat::DOES_BLIP_EXIST(b) || isLamar(p)) return false;
     return enemyColour(nat::GET_BLIP_COLOUR(b));
 }
 
@@ -160,13 +166,8 @@ bool downPed(Ped p) {
     return !p || !nat::DOES_ENTITY_EXIST(p) || nat::IS_PED_DEAD_OR_DYING(p, TRUE) || nat::IS_PED_INJURED(p) || nat::GET_ENTITY_HEALTH(p) <= 0;
 }
 
-bool isLamar(Entity e) {
-    Hash m = nat::GET_ENTITY_MODEL(e);
-    return m == joaat("ig_lamardavis") || m == joaat("cs_lamardavis");
-}
-
 bool hostilePed(Ped p, Ped me) {
-    return p && p != me && nat::DOES_ENTITY_EXIST(p) && !nat::IS_PED_DEAD_OR_DYING(p, TRUE) && !nat::IS_PED_INJURED(p) && nat::GET_ENTITY_HEALTH(p) > 0 &&
+    return p && p != me && nat::DOES_ENTITY_EXIST(p) && !isLamar(p) && !nat::IS_PED_DEAD_OR_DYING(p, TRUE) && !nat::IS_PED_INJURED(p) && nat::GET_ENTITY_HEALTH(p) > 0 &&
            (redBlipOf(p) || nat::IS_PED_IN_COMBAT(p, me));
 }
 
@@ -1029,6 +1030,11 @@ void Game::findObjective() {
             // ...but the Vagos carry 49 as well (Kampf-Spur 1.12.): a person in an enemy colour who is not Lamar is
             // an enemy for defend(), not an objective (2.12.: Viktor left the bike chase for a Vago on foot).
             if (!route && e && nat::IS_ENTITY_A_PED(e) && enemyColour(colour) && !isLamar(e)) continue;
+            // A vehicle in an enemy colour with someone at the wheel (the biker, 2.12.) is the one to catch: it goes
+            // before Lamar (rank 3, often nearer), or Viktor left the chase to walk with him.
+            if (!route && e && rank == 3 && nat::IS_ENTITY_A_VEHICLE(e) && enemyColour(colour) &&
+                nat::GET_PED_IN_VEHICLE_SEAT(e, -1, FALSE) != 0)
+                rank = 2;
             if (rank == 99) continue;
             if (rank > bestRank || (rank == bestRank && d >= bestDist)) continue;
             bestRank = rank;
@@ -1267,7 +1273,8 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         if (defaultActive_ && defaultEntity_ == spare && !inVehicle) return true;
         nat::TASK_ENTER_VEHICLE(ped, spare, 20000, -1, 2.f, 1, nullptr);
         defaultEntity_ = spare;
-        logLine("Missionsziel: sitzt im Auto, steige ins zweite Auto");
+        logLine("Missionsziel: sitzt im Auto, steige ins zweite Auto (" +
+                std::to_string((int)dist2d(nat::GET_ENTITY_COORDS(spare, TRUE), me.x, me.y)) + " m entfernt)");
         defaultActive_ = true; defaultInVehicle_ = false; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
         return true;
     } else if (o.kind == "person" && o.entity && !nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE) &&
@@ -1310,6 +1317,15 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         if (target && target != veh) {
             // Again every 8 s, or after 3 s nearly standing (a crash knocks the engine task out of its rhythm).
             uint64_t now = nowMs();
+            if (now - lastChaseTrace_ > 3000) {
+                lastChaseTrace_ = now;
+                char buf[160];
+                std::snprintf(buf, sizeof buf, "Verfolgungs-Spur: %dm, ich %.0f km/h, Ziel %.0f km/h, Fahrer=%s",
+                              (int)dist2d(nat::GET_ENTITY_COORDS(target, TRUE), me.x, me.y), nat::GET_ENTITY_SPEED(veh) * 3.6f,
+                              nat::GET_ENTITY_SPEED(target) * 3.6f,
+                              nat::IS_ENTITY_A_VEHICLE(target) && nat::GET_PED_IN_VEHICLE_SEAT(target, -1, FALSE) ? "ja" : "nein");
+                logLine(buf);
+            }
             bool slow = nat::GET_ENTITY_SPEED(veh) < 3.f;
             if (!slow) slowSince_ = 0; else if (!slowSince_) slowSince_ = now;
             bool kick = (slowSince_ && now - slowSince_ > 3000) || now - defaultIssued_ > 8000;
