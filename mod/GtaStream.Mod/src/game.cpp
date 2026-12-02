@@ -1359,6 +1359,17 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             defaultActive_ = true; defaultInVehicle_ = true; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
             return true;
         }
+        // The objective vehicle stands empty next to us (biker knocked off, "Schnapp dir das Motorrad", 2.12.):
+        // out of the car and onto it.
+        if (target && target != veh && o.kind == "vehicle" && nat::IS_ENTITY_A_VEHICLE(target) &&
+            nat::GET_PED_IN_VEHICLE_SEAT(target, -1, FALSE) == 0 && nat::GET_ENTITY_SPEED(target) < 2.f &&
+            dist2d(nat::GET_ENTITY_COORDS(target, TRUE), me.x, me.y) < 40.f && nat::IS_VEHICLE_DRIVEABLE(target, FALSE)) {
+            nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
+            defaultActive_ = false;
+            holdDefaultUntil_ = nowMs() + 1500;
+            logLine("Missionsfahrzeug steht leer: steigt aus und holt es sich");
+            return true;
+        }
         if (target && target != veh) {
             // Again every 8 s, or after 3 s nearly standing (a crash knocks the engine task out of its rhythm).
             uint64_t now = nowMs();
