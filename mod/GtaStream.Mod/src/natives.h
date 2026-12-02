@@ -56,6 +56,7 @@ inline BOOL HAS_ENTITY_COLLIDED_WITH_ANYTHING(Entity entity_) { return shv::invo
 inline BOOL HAS_ENTITY_CLEAR_LOS_TO_ENTITY(Entity entity1_, Entity entity2_, int traceType_) { return shv::invoke<BOOL>(0xFCDFF7B72D23A1ACULL, entity1_, entity2_, traceType_); }
 inline BOOL HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY(Entity entity1_, Entity entity2_, BOOL p2_) { return shv::invoke<BOOL>(0xC86D67D52A707CF8ULL, entity1_, entity2_, p2_); }
 inline void SET_ENTITY_INVINCIBLE(Entity entity_, BOOL toggle_, BOOL dontResetOnCleanup_) { return shv::invoke<void>(0x3882114BDE571AD4ULL, entity_, toggle_, dontResetOnCleanup_); }
+inline void SET_ENTITY_COORDS(Entity entity_, float xPos_, float yPos_, float zPos_, BOOL xAxis_, BOOL yAxis_, BOOL zAxis_, BOOL clearArea_) { return shv::invoke<void>(0x06843DA7060A026BULL, entity_, xPos_, yPos_, zPos_, xAxis_, yAxis_, zAxis_, clearArea_); }
 // GRAPHICS
 inline void ANIMPOSTFX_PLAY(const char* effectName_, int duration_, BOOL looped_) { return shv::invoke<void>(0x2206BF9A37B7F724ULL, effectName_, duration_, looped_); }
 inline void ANIMPOSTFX_STOP(const char* effectName_) { return shv::invoke<void>(0x068E835A1D0DC0E3ULL, effectName_); }
@@ -157,6 +158,7 @@ inline BOOL IS_PLAYER_PLAYING(Player player_) { return shv::invoke<BOOL>(0x5E956
 inline BOOL IS_PLAYER_CONTROL_ON(Player player_) { return shv::invoke<BOOL>(0x49C32D60007AFA47ULL, player_); }
 inline void SET_PLAYER_CONTROL(Player player_, BOOL bHasControl_, int flags_) { return shv::invoke<void>(0x8D32347D6D4C40A2ULL, player_, bHasControl_, flags_); }
 inline void SET_PLAYER_INVINCIBLE(Player player_, BOOL toggle_) { return shv::invoke<void>(0x239528EACDC3E7DEULL, player_, toggle_); }
+inline void SET_MAX_WANTED_LEVEL(int maxWantedLevel_) { return shv::invoke<void>(0xAA5F02DB48D704B9ULL, maxWantedLevel_); }
 // SCRIPT
 inline int GET_NUMBER_OF_THREADS_RUNNING_THE_SCRIPT_WITH_THIS_HASH(Hash scriptHash_) { return shv::invoke<int>(0x2C83A9DA6BFFC4F9ULL, scriptHash_); }
 // STREAMING

@@ -1841,6 +1841,11 @@ void Game::testCommands() {
         else if (w == "clear") cleanupSpawns(true);
         else if (w == "heal") { nat::SET_ENTITY_HEALTH(me, nat::GET_ENTITY_MAX_HEALTH(me), 0, 0); nat::SET_PED_ARMOUR(me, 100); }
         else if (w == "autopilot") setMode("autopilot", "studio");
+        else if (w == "tp") {   // tp x y z
+            float x = 0, y = 0, z = 0;
+            if (std::sscanf(l.c_str(), "%*s %f %f %f", &x, &y, &z) == 3) nat::SET_ENTITY_COORDS(me, x, y, z, FALSE, FALSE, FALSE, TRUE);
+        }
+        else if (w == "police") { nat::SET_MAX_WANTED_LEVEL(s == "off" ? 0 : 5); nat::CLEAR_PLAYER_WANTED_LEVEL(nat::PLAYER_ID()); }
         else if (w == "out") { Vehicle v = currentVehicle(me); if (v) nat::TASK_LEAVE_VEHICLE(me, v, 16); }
         else if (w == "status")
             logLine(std::string("Test-Status: mission=") + (nat::GET_MISSION_FLAG() ? "ja" : "nein") + " auto=" +
@@ -1901,7 +1906,7 @@ void Game::cleanupSpawns(bool all) {
         if (s.blip && nat::DOES_BLIP_EXIST(s.blip)) nat::REMOVE_BLIP(&s.blip);
         if (exists) {
             int h = s.handle;
-            if (s.effect == "tpose_anomaly") {
+            if (s.effect == "tpose_anomaly" || s.effect == "test_gunmen") {
                 nat::SET_ENTITY_AS_MISSION_ENTITY(h, TRUE, TRUE);
                 nat::DELETE_ENTITY(&h);   // anomalies vanish, they are not part of the world
             } else if (s.vehicle) {
