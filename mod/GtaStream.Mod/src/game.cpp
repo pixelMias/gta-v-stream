@@ -1196,6 +1196,14 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         markerNearSince_ = 0;
         probeIdx_ = 0;
     }
+    // The biker in "Rückführung" (2.12.) fell off and got back on several times; each time Viktor left the car to
+    // follow on foot, needed a new car and lost him. Someone who drove in the last 20 s, or an enemy, is chased by car.
+    if (o.kind == "person" && o.entity && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE)) { targetDroveAt_ = nowMs(); targetDrove_ = o.entity; }
+    // Not Lamar: he leaves his car and climbs a fence on foot in the same mission (30.11.).
+    Hash personModel = o.kind == "person" && o.entity ? nat::GET_ENTITY_MODEL(o.entity) : 0;
+    bool lamar = personModel == joaat("ig_lamardavis") || personModel == joaat("cs_lamardavis");
+    bool chaseByCar = o.kind == "person" && o.entity && !lamar &&
+                      ((targetDrove_ == o.entity && nowMs() - targetDroveAt_ < 20000) || hostilePed(o.entity, ped));
     bool following = inVehicle && o.entity && o.kind != "marker";
     if (defaultActive_ && defaultInVehicle_ == inVehicle && defaultKind_ == o.kind && !moved && !stalled && !following) return true;
     // Following someone who sits in a car while we are on foot: take the nearest other free car (Lamar waits in his
@@ -1240,7 +1248,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         defaultActive_ = true; defaultInVehicle_ = false; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
         return true;
     } else if (o.kind == "person" && o.entity && !nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE) &&
-               dist2d(me, o.x, o.y) < (inVehicle ? 60.f : 1e9f) &&
+               !(inVehicle && chaseByCar) && dist2d(me, o.x, o.y) < (inVehicle ? 60.f : 1e9f) &&
                // ...but only if he walks away from us; one coming towards the car wants to get in
                (!inVehicle || walkingAway)) {
         // Someone to follow who walks (Lamar over the fence in "Rückführung", Matthias 30.11.): out of the car,
@@ -1262,6 +1270,19 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         // Someone to follow (Lamar racing ahead): the engine's follow task keeps up, issued once per target.
         Entity target = o.kind == "vehicle" ? o.entity
                       : o.kind == "person" && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE) ? nat::GET_VEHICLE_PED_IS_IN(o.entity, FALSE) : 0;
+        if (!target && chaseByCar) {
+            // enemy / biker on foot for the moment: stay in the car and drive at him
+            uint64_t now = nowMs();
+            if (defaultActive_ && defaultEntity_ == o.entity && defaultInVehicle_ && now - defaultIssued_ < 4000) return true;
+            nat::SET_DRIVER_ABILITY(ped, 1.f);
+            nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+            nat::TASK_VEHICLE_CHASE(ped, o.entity);
+            defaultIssued_ = now;
+            if (!defaultActive_ || defaultEntity_ != o.entity) logLine("Missionsziel zu Fuß, aber Verfolgung: bleibt im Auto und jagt ihn");
+            defaultEntity_ = o.entity;
+            defaultActive_ = true; defaultInVehicle_ = true; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
+            return true;
+        }
         if (target && target != veh) {
             // Again every 8 s, or after 3 s nearly standing (a crash knocks the engine task out of its rhythm).
             uint64_t now = nowMs();
