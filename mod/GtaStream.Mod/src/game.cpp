@@ -1301,7 +1301,8 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         if (chaseCar_ && nowMs() < chaseCarUntil_ && chaseCar_ != theirs && nat::DOES_ENTITY_EXIST(chaseCar_) &&
             nat::IS_VEHICLE_DRIVEABLE(chaseCar_, FALSE) && nat::GET_PED_IN_VEHICLE_SEAT(chaseCar_, -1, FALSE) == 0)
             spare = chaseCar_;
-        for (int i = 0; i < n && spare != chaseCar_; i++) {
+        bool kept = spare != 0;
+        for (int i = 0; i < n && !kept; i++) {
             if (handles[i] == theirs || !nat::IS_VEHICLE_DRIVEABLE(handles[i], FALSE)) continue;
             if (nat::GET_PED_IN_VEHICLE_SEAT(handles[i], -1, FALSE) != 0) continue;   // someone drives it
             float d = dist2d(nat::GET_ENTITY_COORDS(handles[i], TRUE), pos.x, pos.y);
