@@ -2006,13 +2006,27 @@ void Game::shootControl() {
 bool Game::boneVisible(Ped me, Ped t, int bone) {
     Vector3 from = nat::GET_GAMEPLAY_CAM_COORD();
     Vector3 to = nat::GET_PED_BONE_COORDS(t, bone, 0.f, 0.f, 0.f);
-    // 1 world, 2 vehicles, 16 objects; the figure itself is ignored (the camera looks over its shoulder)
-    int h = nat::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(from.x, from.y, from.z, to.x, to.y, to.z, 1 | 2 | 16, me, 7);
+    // 1 world, 2 vehicles, 16 objects; the figure itself is ignored (the camera looks over its shoulder).
+    // Objects attached to someone (the guns in both hands, Rückführung 2.12.: "blocked" 0.5 m before every Vago
+    // and 3 m in front of Viktor) do not count as cover: cast on from just behind them.
+    Vector3 start = from;
+    Entity ignore = me;
     BOOL hit = FALSE;
     Vector3 end{}, normal{};
     Entity what = 0;
-    nat::GET_SHAPE_TEST_RESULT(h, &hit, &end, &normal, &what);
-    if (!hit || what == t) return true;
+    for (int pass = 0; pass < 3; pass++) {
+        int h = nat::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(start.x, start.y, start.z, to.x, to.y, to.z, 1 | 2 | 16, ignore, 7);
+        hit = FALSE; what = 0;
+        nat::GET_SHAPE_TEST_RESULT(h, &hit, &end, &normal, &what);
+        if (!hit || what == t) return true;
+        if (!what || nat::IS_ENTITY_A_PED(what) || nat::IS_ENTITY_A_VEHICLE(what) || !nat::IS_ENTITY_ATTACHED(what)) break;
+        float rx = to.x - end.x, ry = to.y - end.y, rz = to.z - end.z;
+        float len = std::sqrt(rx * rx + ry * ry + rz * rz);
+        if (len < 0.3f) return true;
+        start = end;
+        start.x += rx / len * 0.15f; start.y += ry / len * 0.15f; start.z += rz / len * 0.15f;
+        ignore = what;
+    }
     // Hit something within half a metre of the bone: the target's own clothes/limbs or the edge of cover, count it.
     float dx = end.x - to.x, dy = end.y - to.y, dz = end.z - to.z;
     bool nearBone = dx * dx + dy * dy + dz * dz < 0.25f;

@@ -57,6 +57,8 @@ inline BOOL HAS_ENTITY_CLEAR_LOS_TO_ENTITY(Entity entity1_, Entity entity2_, int
 inline BOOL HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY(Entity entity1_, Entity entity2_, BOOL p2_) { return shv::invoke<BOOL>(0xC86D67D52A707CF8ULL, entity1_, entity2_, p2_); }
 inline void SET_ENTITY_INVINCIBLE(Entity entity_, BOOL toggle_, BOOL dontResetOnCleanup_) { return shv::invoke<void>(0x3882114BDE571AD4ULL, entity_, toggle_, dontResetOnCleanup_); }
 inline void SET_ENTITY_COORDS(Entity entity_, float xPos_, float yPos_, float zPos_, BOOL xAxis_, BOOL yAxis_, BOOL zAxis_, BOOL clearArea_) { return shv::invoke<void>(0x06843DA7060A026BULL, entity_, xPos_, yPos_, zPos_, xAxis_, yAxis_, zAxis_, clearArea_); }
+inline BOOL IS_ENTITY_ATTACHED(Entity entity_) { return shv::invoke<BOOL>(0xB346476EF1A64897ULL, entity_); }
+inline Entity GET_ENTITY_ATTACHED_TO(Entity entity_) { return shv::invoke<Entity>(0x48C2BED9180FE123ULL, entity_); }
 // GRAPHICS
 inline void ANIMPOSTFX_PLAY(const char* effectName_, int duration_, BOOL looped_) { return shv::invoke<void>(0x2206BF9A37B7F724ULL, effectName_, duration_, looped_); }
 inline void ANIMPOSTFX_STOP(const char* effectName_) { return shv::invoke<void>(0x068E835A1D0DC0E3ULL, effectName_); }
