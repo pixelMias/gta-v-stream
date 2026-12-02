@@ -156,7 +156,7 @@ bool redBlipOf(Ped p) {
 /// An enemy, not a companion: a person objective is often Lamar (blue blip, in combat with the Vagos too), so
 /// "in combat" alone is not enough. Red blip or fighting the player.
 bool hostilePed(Ped p, Ped me) {
-    return p && p != me && nat::DOES_ENTITY_EXIST(p) && !nat::IS_PED_DEAD_OR_DYING(p, TRUE) && !nat::IS_PED_INJURED(p) &&
+    return p && p != me && nat::DOES_ENTITY_EXIST(p) && !nat::IS_PED_DEAD_OR_DYING(p, TRUE) && !nat::IS_PED_INJURED(p) && nat::GET_ENTITY_HEALTH(p) > 0 &&
            (redBlipOf(p) || nat::IS_PED_IN_COMBAT(p, me));
 }
 
