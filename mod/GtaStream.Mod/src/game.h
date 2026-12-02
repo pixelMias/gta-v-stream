@@ -164,7 +164,7 @@ private:
     // for a gunman crouched behind a bus (test 2.12.), so the shots went into the bus.
     bool targetVisible_ = false;
     int aimBone_ = 24818;
-    uint64_t lastSightCheck_ = 0, hiddenSince_ = 0, flankUntil_ = 0;
+    uint64_t lastSightCheck_ = 0, hiddenSince_ = 0, flankUntil_ = 0, lastRetarget_ = 0;
     bool boneVisible(Ped me, Ped t, int bone);
     void fleeFromPolice(Ped ped, Vehicle veh);
     int defendAgainst_ = 0;

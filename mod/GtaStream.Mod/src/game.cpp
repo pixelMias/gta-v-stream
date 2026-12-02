@@ -1374,10 +1374,37 @@ void Game::defaultBehavior() {
             Ped t = defendAgainst_ && hostilePed(defendAgainst_, me) ? defendAgainst_ : 0;
             Hash w = nat::GET_SELECTED_PED_WEAPON(me);
             bool loaded = t && w != kUnarmed && nat::GET_AMMO_IN_PED_WEAPON(me, w) > 0;
-            bool canShoot = loaded && t == aimTarget_ && targetVisible_;
+            float tDist = t ? dist2d(nat::GET_ENTITY_COORDS(t, TRUE), p.x, p.y) : 1e9f;
+            // Point blank the sight ray is unreliable (camera behind the shoulder): just shoot.
+            bool canShoot = loaded && t == aimTarget_ && (targetVisible_ || tDist < 6.f);
+            // Hidden for 1.5 s while another gunman stands in the open (test 2.12.: shot into a sand dune while
+            // two others fired at him): switch to the visible one.
+            if (loaded && t == aimTarget_ && !targetVisible_ && tDist >= 6.f && hiddenSince_ && now - hiddenSince_ > 1500 &&
+                now - lastRetarget_ > 2500) {
+                lastRetarget_ = now;
+                static int scan[256];
+                int sn = shv::api().worldGetAllPeds(scan, 256);
+                Ped alt = 0;
+                float altDist = 60.f;
+                for (int i = 0; i < sn; i++) {
+                    Ped q = scan[i];
+                    if (q == t || q == followPerson_ || !hostilePed(q, me)) continue;
+                    float qd = dist2d(nat::GET_ENTITY_COORDS(q, TRUE), p.x, p.y);
+                    if (qd < altDist && (boneVisible(me, q, 24818) || boneVisible(me, q, 31086))) { altDist = qd; alt = q; }
+                }
+                if (alt) {
+                    defendAgainst_ = alt;
+                    defendUntil_ = now + 30000;
+                    nat::TASK_COMBAT_PED(me, alt, 0, 16);
+                    defaultActive_ = false;
+                    hiddenSince_ = 0;
+                    logLine("Ziel verdeckt: wechselt auf freien Gegner #" + std::to_string(alt) + " (" + std::to_string((int)altDist) + " m)");
+                    t = 0;   // aimFrame picks the new one up next frame
+                }
+            }
             // Hidden behind cover for 3 s (test 2.12.: 50 shots into a bus): walk at him while aiming, firing
             // the moment he shows. Again every 5 s while he stays hidden.
-            if (loaded && t == aimTarget_ && !targetVisible_ && hiddenSince_ && now - hiddenSince_ > 3000 && now >= flankUntil_) {
+            if (t && loaded && t == aimTarget_ && !targetVisible_ && tDist >= 6.f && hiddenSince_ && now - hiddenSince_ > 3000 && now >= flankUntil_) {
                 flankUntil_ = now + 5000;
                 shootUntil_ = now + 4000;
                 nat::TASK_GO_TO_ENTITY_WHILE_AIMING_AT_ENTITY(me, t, t, 2.f, TRUE, 4.f, 6.f, TRUE, FALSE, 0xC6EE6B4Cu);
