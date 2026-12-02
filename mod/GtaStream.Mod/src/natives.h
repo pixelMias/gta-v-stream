@@ -161,6 +161,9 @@ inline void SET_PLAYER_INVINCIBLE(Player player_, BOOL toggle_) { return shv::in
 inline void SET_MAX_WANTED_LEVEL(int maxWantedLevel_) { return shv::invoke<void>(0xAA5F02DB48D704B9ULL, maxWantedLevel_); }
 // SCRIPT
 inline int GET_NUMBER_OF_THREADS_RUNNING_THE_SCRIPT_WITH_THIS_HASH(Hash scriptHash_) { return shv::invoke<int>(0x2C83A9DA6BFFC4F9ULL, scriptHash_); }
+// SHAPETEST
+inline int START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(float x1_, float y1_, float z1_, float x2_, float y2_, float z2_, int flags_, Entity entity_, int p8_) { return shv::invoke<int>(0x377906D8A31E5586ULL, x1_, y1_, z1_, x2_, y2_, z2_, flags_, entity_, p8_); }
+inline int GET_SHAPE_TEST_RESULT(int shapeTestHandle_, BOOL* hit_, Vector3* endCoords_, Vector3* surfaceNormal_, Entity* entityHit_) { return shv::invoke<int>(0x3D87450E15D98694ULL, shapeTestHandle_, hit_, endCoords_, surfaceNormal_, entityHit_); }
 // STREAMING
 inline BOOL IS_PLAYER_SWITCH_IN_PROGRESS() { return shv::invoke<BOOL>(0xD9D2CFFF49FAB35FULL); }
 inline void REQUEST_NAMED_PTFX_ASSET(const char* fxName_) { return shv::invoke<void>(0xB80D8756B4668AB6ULL, fxName_); }
@@ -196,6 +199,7 @@ inline void TASK_VEHICLE_FOLLOW(Ped driver_, Vehicle vehicle_, Entity targetEnti
 inline void TASK_SHOOT_AT_ENTITY(Entity entity_, Entity target_, int duration_, Hash firingPattern_) { return shv::invoke<void>(0x08DA95E8298AE772ULL, entity_, target_, duration_, firingPattern_); }
 inline void TASK_AIM_GUN_AT_ENTITY(Ped ped_, Entity entity_, int duration_, BOOL instantBlendToAim_) { return shv::invoke<void>(0x9B53BB6E8943AF53ULL, ped_, entity_, duration_, instantBlendToAim_); }
 inline void CLEAR_PED_TASKS_IMMEDIATELY(Ped ped_) { return shv::invoke<void>(0xAAA34F8A7CB32098ULL, ped_); }
+inline void TASK_GO_TO_ENTITY_WHILE_AIMING_AT_ENTITY(Ped ped_, Entity entityToWalkTo_, Entity entityToAimAt_, float speed_, BOOL shootatEntity_, float targetRadius_, float slowDistance_, BOOL useNavMesh_, BOOL instantBlendToAim_, Hash firingPattern_) { return shv::invoke<void>(0x97465886D35210E9ULL, ped_, entityToWalkTo_, entityToAimAt_, speed_, shootatEntity_, targetRadius_, slowDistance_, useNavMesh_, instantBlendToAim_, firingPattern_); }
 // VEHICLE
 inline const char* GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(Hash modelHash_) { return shv::invoke<const char*>(0xB215AAC32D25D019ULL, modelHash_); }
 inline float GET_VEHICLE_ENGINE_HEALTH(Vehicle vehicle_) { return shv::invoke<float>(0xC45D23BAF168AAB8ULL, vehicle_); }

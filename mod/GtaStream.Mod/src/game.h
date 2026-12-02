@@ -160,6 +160,12 @@ private:
     int aimMode_ = 1;   // 0 off, 1 camera onto target
     int lastAmmo_ = -1, shots_ = 0, hits_ = 0, aimTarget_ = 0;
     float lastMiss_ = -1.f, camError_ = 0.f;
+    // Real sight: a ray from the camera to chest or head, ignoring the figure. The engine LOS check said "visible"
+    // for a gunman crouched behind a bus (test 2.12.), so the shots went into the bus.
+    bool targetVisible_ = false;
+    int aimBone_ = 24818;
+    uint64_t lastSightCheck_ = 0, hiddenSince_ = 0, flankUntil_ = 0;
+    bool boneVisible(Ped me, Ped t, int bone);
     void fleeFromPolice(Ped ped, Vehicle veh);
     int defendAgainst_ = 0;
     void defend();

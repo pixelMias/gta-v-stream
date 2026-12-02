@@ -1357,8 +1357,9 @@ void Game::defaultBehavior() {
                           nat::GET_AMMO_IN_PED_WEAPON(me, nat::GET_SELECTED_PED_WEAPON(me)),
                           nat::GET_ENTITY_SPEED(me), now < advanceUntil_ ? "ja" : "nein", reds, visible,
                           aimMode_, shots_, hits_, lastMiss_, camError_);
+            std::string sight = std::string(" frei=") + (targetVisible_ ? (aimBone_ == 31086 ? "kopf" : "brust") : "nein");
             logLine(std::string("Kampf-Spur: befohlen ") + who(defendAgainst_) + " | Engine-Ziel " +
-                    (engineTarget == defendAgainst_ ? "gleich" : who(engineTarget)) + " | " + mine);
+                    (engineTarget == defendAgainst_ ? "gleich" : who(engineTarget)) + " | " + mine + sight);
         }
         // Shoot fallback (Kampf-Spur 1.12.: pistol in hand, enemy 8 m away in clear sight, firing at us, and the
         // combat task never pulls the trigger). Gun in hand with ammo, target visible, 2.5 s without a shot: a
@@ -1366,8 +1367,17 @@ void Game::defaultBehavior() {
         if (fighting && !currentVehicle(me) && now >= shootUntil_) {
             Ped t = defendAgainst_ && hostilePed(defendAgainst_, me) ? defendAgainst_ : 0;
             Hash w = nat::GET_SELECTED_PED_WEAPON(me);
-            bool canShoot = t && w != kUnarmed && nat::GET_AMMO_IN_PED_WEAPON(me, w) > 0 &&
-                            nat::HAS_ENTITY_CLEAR_LOS_TO_ENTITY(me, t, 17);
+            bool loaded = t && w != kUnarmed && nat::GET_AMMO_IN_PED_WEAPON(me, w) > 0;
+            bool canShoot = loaded && t == aimTarget_ && targetVisible_;
+            // Hidden behind cover for 3 s (test 2.12.: 50 shots into a bus): walk at him while aiming, firing
+            // the moment he shows. Again every 5 s while he stays hidden.
+            if (loaded && t == aimTarget_ && !targetVisible_ && hiddenSince_ && now - hiddenSince_ > 3000 && now >= flankUntil_) {
+                flankUntil_ = now + 5000;
+                shootUntil_ = now + 4000;
+                nat::TASK_GO_TO_ENTITY_WHILE_AIMING_AT_ENTITY(me, t, t, 2.f, TRUE, 4.f, 6.f, TRUE, FALSE, 0xC6EE6B4Cu);
+                defaultActive_ = false;
+                logLine("Gegner in Deckung: geht zielend auf ihn zu (#" + std::to_string(t) + ")");
+            }
             if (!canShoot || nat::IS_PED_SHOOTING(me)) noShotSince_ = 0;
             else if (!noShotSince_) noShotSince_ = now;
             else if (now - noShotSince_ > 2500) {
@@ -1378,6 +1388,10 @@ void Game::defaultBehavior() {
                 logLine("Schießt nicht trotz Sicht: direkter Schießbefehl auf #" + std::to_string(t));
             }
         }
+        if (now < shootUntil_) {
+            // a direct shoot / advance task runs: the 6 s watchdog neither fires nor resets (it used to reset here,
+            // so it never fired while the fallback shot every 6 s)
+        } else
         if ((fighting || enemyObjective) && !currentVehicle(me) && now >= shootUntil_) {
             if (dist2d(p, combatWatchX_, combatWatchY_) > 1.5f) { combatWatchX_ = p.x; combatWatchY_ = p.y; combatWatchSince_ = now; }
             else if (now - combatWatchSince_ > 6000) {
@@ -1883,9 +1897,21 @@ void Game::aimFrame() {
         hits_++;
         nat::CLEAR_ENTITY_LAST_DAMAGE_ENTITY(t);
     }
-    if (!t || !gun || aimMode_ == 0) return;
+    if (!t) { targetVisible_ = false; hiddenSince_ = 0; return; }
+    uint64_t now = nowMs();
+    if (now - lastSightCheck_ >= 150) {
+        lastSightCheck_ = now;
+        // Chest first (bigger), then head (peeking over cover), then pelvis (standing behind a low wall: no).
+        targetVisible_ = false;
+        for (int bone : {24818, 31086}) {
+            if (boneVisible(me, t, bone)) { targetVisible_ = true; aimBone_ = bone; break; }
+        }
+        if (targetVisible_) hiddenSince_ = 0;
+        else if (!hiddenSince_) hiddenSince_ = now;
+    }
+    if (!gun || aimMode_ == 0) return;
     Vector3 cam = nat::GET_GAMEPLAY_CAM_COORD();
-    Vector3 aim = nat::GET_PED_BONE_COORDS(t, 24818, 0.f, 0.f, 0.f);   // SKEL_Spine3: upper chest
+    Vector3 aim = nat::GET_PED_BONE_COORDS(t, targetVisible_ ? aimBone_ : 24818, 0.f, 0.f, 0.f);
     float dx = aim.x - cam.x, dy = aim.y - cam.y, dz = aim.z - cam.z;
     constexpr float kDeg = 57.2957795f;
     float heading = std::atan2(-dx, dy) * kDeg;
@@ -1895,6 +1921,21 @@ void Game::aimFrame() {
     camError_ = std::fabs(wrap(heading - rot.z)) + std::fabs(pitch - rot.x);
     nat::SET_GAMEPLAY_CAM_RELATIVE_HEADING(wrap(heading - nat::GET_ENTITY_HEADING(me)));
     nat::SET_GAMEPLAY_CAM_RELATIVE_PITCH(pitch, 1.f);
+}
+
+bool Game::boneVisible(Ped me, Ped t, int bone) {
+    Vector3 from = nat::GET_GAMEPLAY_CAM_COORD();
+    Vector3 to = nat::GET_PED_BONE_COORDS(t, bone, 0.f, 0.f, 0.f);
+    // 1 world, 2 vehicles, 16 objects; the figure itself is ignored (the camera looks over its shoulder)
+    int h = nat::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(from.x, from.y, from.z, to.x, to.y, to.z, 1 | 2 | 16, me, 7);
+    BOOL hit = FALSE;
+    Vector3 end{}, normal{};
+    Entity what = 0;
+    nat::GET_SHAPE_TEST_RESULT(h, &hit, &end, &normal, &what);
+    if (!hit || what == t) return true;
+    // Hit something within half a metre of the bone: the target's own clothes/limbs or the edge of cover, count it.
+    float dx = end.x - to.x, dy = end.y - to.y, dz = end.z - to.z;
+    return dx * dx + dy * dy + dz * dz < 0.25f;
 }
 
 /// Spawned entities go back to the game after their time, or right away (all = true, on panic).
