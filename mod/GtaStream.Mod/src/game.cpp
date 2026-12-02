@@ -959,7 +959,7 @@ void Game::findObjective() {
     Ped ped = nat::PLAYER_PED_ID();
     Vehicle own = currentVehicle(ped);
     Vector3 pos = nat::GET_ENTITY_COORDS(ped, TRUE);
-    bool mission = inMission();
+    bool mission = nat::GET_MISSION_FLAG() != 0;
     // In missions every 30 s when no objective is found; in free roam every 5 min, to learn the story-mission
     // start blips (letters for the characters) that Viktor should drive to next.
     bool dump = mission ? nowMs() - lastBlipDump_ > 30000 : nowMs() - lastBlipDump_ > 300000;
@@ -1446,6 +1446,7 @@ void Game::defaultBehavior() {
     noControlLogged_ = false;
     Ped ped = nat::PLAYER_PED_ID();
     Vehicle veh = currentVehicle(ped);
+    if (testMission_ && !nat::GET_MISSION_FLAG()) { defaultActive_ = false; return; }   // test bench: hold position
     if (inMission()) {   // story mission: follow its objective instead of cruising around
         if (nat::IS_PED_DEAD_OR_DYING(ped, TRUE)) return;
         // Wanted in a car: losing the police comes first (the mission usually asks for exactly that).
@@ -2043,7 +2044,7 @@ void Game::detectEvents() {
     }
     // In a story mission the shoot-out often starts on Lamar, or from afar without a hit yet (Rückführung, 30.11.:
     // died without ever fighting back). Look for gunmen once a second, not only after taking damage.
-    else if (!s.dead && s.mission && now - lastDefendScan_ > 1000) {
+    else if (!s.dead && (s.mission || testMission_) && now - lastDefendScan_ > 1000) {
         lastDefendScan_ = now;
         defend();
     }
