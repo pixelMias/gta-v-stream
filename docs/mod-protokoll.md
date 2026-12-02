@@ -73,7 +73,7 @@ laufen; ohne Ziel auf der Karte (Dialog, Zwischensequenz) wartet sie.
 
 | cmd | Felder | Ende |
 |---|---|---|
-| `goto` | `target.place` (Ort-ID aus `hello`, `waypoint` = Wegpunkt auf der Karte, `objective` = Missionsziel, folgt ihm, wenn es sich bewegt) oder `target.pos` `[x,y,z]`; `mode` `drive`/`walk`/`run`; `style` `careful`/`normal`/`reckless`; `timeoutS` (Standard 600) | `done` bei Ankunft (+ `arrived`), sonst `failed` |
+| `goto` | `target.place` (Ort-ID aus `hello`, `waypoint` = Wegpunkt auf der Karte, `objective` = Missionsziel; fährt oder läuft es gerade, `ack` mit `objective_moving`: die Verfolgung macht der Mod selbst) oder `target.pos` `[x,y,z]`; `mode` `drive`/`walk`/`run`; `style` `careful`/`normal`/`reckless`; `timeoutS` (Standard 600) | `done` bei Ankunft (+ `arrived`), sonst `failed` |
 | `enter_vehicle` | – (das Auto des Missionsziels, sonst das nächste fahrbereite im Umkreis von 80 m) | `done`, wenn sie sitzt |
 | `exit_vehicle` | – | `done`, wenn sie draußen ist |
 | `wander` | `style`; `timeoutS` (120) | `done` nach Ablauf |
@@ -119,6 +119,14 @@ g++ -std=c++20 -I mod/GtaStream.Mod/src mod/GtaStream.Mod/tests/test_main.cpp -o
 mod/install.sh            # neuestes .asi von main in den GTA-Ordner
 mod/install.sh --remove   # wieder entfernen
 ```
+
+Schneller zum Testen: `mod/build-local.sh` baut nur den Kern (`GtaStreamCore.dll`) mit mingw-w64 hier und kopiert
+ihn ins Spiel, der Lader lädt ihn im laufenden Spiel nach (ca. 15 s statt 2 min über GitHub).
+
+Testbank: eine Datei `GtaStream.cmd` im GTA-Ordner, eine Zeile pro Befehl, wird einmal pro Sekunde gelesen und
+gelöscht: `gunmen N M` (N Schützen mit Blipfarbe 49 in M m), `mission on|off` (Kampflogik wie in einer Mission,
+Figur bleibt stehen), `aim 0|1` (Kamera aufs Ziel aus/an), `god on|off`, `police off|on`, `arm`, `heal`, `tp x y z`,
+`out`, `clear`, `status`. Die Kampf-Spur im Log zählt Schüsse, Treffer und zeigt, was die Sicht blockiert.
 
 Die Natives stehen in `mod/GtaStream.Mod/tools/natives.txt`; `src/natives.h` wird daraus mit der Native-Datenbank von
 alloc8or erzeugt (`tools/gen_natives.py`).
