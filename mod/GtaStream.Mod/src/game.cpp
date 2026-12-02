@@ -2015,15 +2015,15 @@ bool Game::boneVisible(Ped me, Ped t, int bone) {
     if (!hit || what == t) return true;
     // Hit something within half a metre of the bone: the target's own clothes/limbs or the edge of cover, count it.
     float dx = end.x - to.x, dy = end.y - to.y, dz = end.z - to.z;
-    bool near = dx * dx + dy * dy + dz * dz < 0.25f;
-    if (!near && bone == 24818) {   // for the trace: what blocks the chest, and how far before the target
+    bool nearBone = dx * dx + dy * dy + dz * dz < 0.25f;
+    if (!nearBone && bone == 24818) {   // for the trace: what blocks the chest, and how far before the target
         blockKind_ = !what ? 'w' : nat::IS_ENTITY_A_PED(what) ? 'p' : nat::IS_ENTITY_A_VEHICLE(what) ? 'v' : 'o';
         float fx = end.x - from.x, fy = end.y - from.y, fz = end.z - from.z;
         blockAt_ = std::sqrt(fx * fx + fy * fy + fz * fz);
         float tx = to.x - from.x, ty = to.y - from.y, tz = to.z - from.z;
         blockOf_ = std::sqrt(tx * tx + ty * ty + tz * tz);
     }
-    return near;
+    return nearBone;
 }
 
 /// Spawned entities go back to the game after their time, or right away (all = true, on panic).
