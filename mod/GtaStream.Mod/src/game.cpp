@@ -149,10 +149,13 @@ bool ensureBestWeaponEquipped(Ped ped) {
 /// gunman became the "person" objective and Viktor walked along beside him instead of shooting.
 bool enemyColour(int c) { return c == 1 || c == 6 || c == 49 || c == 59 || c == 75 || c == 76; }
 
-/// Lamar carries the same blip colour 49 as the Vagos in "Rückführung" (2.12.): never an enemy.
+/// Lamar carries the same blip colour 49 as the Vagos in "Rückführung" (2.12.): never an enemy. Nor an animal with
+/// a blip: in "Chop" (3.12.) the dog had colour 49 too, and Viktor sneaked up on him to knock him out instead of
+/// following him to D, who got away. Animals that attack still count via "in combat" in defend().
 bool isLamar(Entity e) {
     Hash m = nat::GET_ENTITY_MODEL(e);
-    return m == joaat("ig_lamardavis") || m == joaat("cs_lamardavis");
+    if (m == joaat("ig_lamardavis") || m == joaat("cs_lamardavis")) return true;
+    return nat::IS_ENTITY_A_PED(e) && nat::GET_PED_TYPE(e) == 28;   // PED_TYPE_ANIMAL
 }
 
 bool redBlipOf(Ped p) {
