@@ -1308,7 +1308,11 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     bool moved = std::fabs(o.x - defaultX_) + std::fabs(o.y - defaultY_) > (o.kind == "marker" ? 15.f : 6.f);
     // In a car after a crash: standing for 3 s re-issues the task, whatever the objective.
     bool stalled = false;
-    if (inVehicle) {
+    // Manoeuvring a tow truck onto the car is slow by nature: no stall handling (3.12.: "setzt zurück" every 5 s
+    // pushed the truck 30 m away and finally made him get out).
+    Hash vmodel = inVehicle ? nat::GET_ENTITY_MODEL(veh) : 0;
+    bool towing = (vmodel == joaat("towtruck") || vmodel == joaat("towtruck2")) && o.kind == "vehicle";
+    if (inVehicle && !towing) {
         uint64_t now = nowMs();
         if (nat::GET_ENTITY_SPEED(veh) >= 3.f) stallSince_ = 0;
         else if (!stallSince_) stallSince_ = now;
@@ -1365,7 +1369,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     bool following = inVehicle && o.entity && o.kind != "marker";
     // On foot to a parked objective vehicle that the enter task finds no way to (Jimmy's car behind Michael's gate,
     // "Komplikationen" 3.12.: stood still in front of the gate for minutes). No progress for 6 s: next approach.
-    if (o.kind == "vehicle" && !inVehicle && o.entity) {
+    if (o.kind == "vehicle" && !inVehicle && o.entity && dist2d(me, o.x, o.y) < 80.f) {
         uint64_t now = nowMs();
         if (reachEntity_ != o.entity) { reachEntity_ = o.entity; reachStage_ = 0; reachAt_ = now; reachX_ = me.x; reachY_ = me.y; }
         if (dist2d(me, reachX_, reachY_) > 2.f) { reachX_ = me.x; reachY_ = me.y; reachAt_ = now; }
@@ -1471,7 +1475,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         nat::TASK_FOLLOW_TO_OFFSET_OF_ENTITY(ped, o.entity, 0.f, -1.5f, 0.f, 2.5f, -1, 1.5f, TRUE);
         defaultEntity_ = o.entity;
         logLine("Missionsziel: folgt zu Fuß");
-    } else if (o.kind == "vehicle" && !inVehicle && nat::IS_VEHICLE_DRIVEABLE(o.entity, FALSE)) {
+    } else if (o.kind == "vehicle" && !inVehicle && nat::IS_VEHICLE_DRIVEABLE(o.entity, FALSE) && dist2d(me, o.x, o.y) < 80.f) {
         // No timeout: after 20 s the engine warps the ped into the car. Jimmy's car behind Michael's closed gate
         // ("Komplikationen", 3.12.): the warp skipped the mission's sneaking part and failed it, four times in a row.
         Vector3 vp = nat::GET_ENTITY_COORDS(o.entity, TRUE);
@@ -1506,7 +1510,52 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         // drive to where it stands instead of escorting it.
         bool parkedTarget = target && target != veh && o.kind == "vehicle" && nat::IS_ENTITY_A_VEHICLE(target) &&
                             nat::GET_PED_IN_VEHICLE_SEAT(target, -1, FALSE) == 0 && nat::GET_ENTITY_SPEED(target) < 2.f;
-        if (parkedTarget && dist2d(nat::GET_ENTITY_COORDS(target, TRUE), me.x, me.y) < 80.f && nat::IS_VEHICLE_DRIVEABLE(target, FALSE)) {
+        // Tonya's tow truck ("Einen Gefallen im Schlepptau", 3.12.): the blue car is to be hooked, not taken. Getting
+        // out for it and back into the truck went in circles. Reverse up to it, the hook catches by itself.
+        Hash vm = nat::GET_ENTITY_MODEL(veh);
+        bool towTruck = vm == joaat("towtruck") || vm == joaat("towtruck2");
+        if (parkedTarget && towTruck) {
+            uint64_t now = nowMs();
+            if (nat::IS_VEHICLE_ATTACHED_TO_TOW_TRUCK(veh, target)) return true;   // hooked: the objective moves on
+            Vector3 tp = nat::GET_ENTITY_COORDS(target, TRUE);
+            float dx = me.x - tp.x, dy = me.y - tp.y, d = std::max(0.1f, std::sqrt(dx * dx + dy * dy));
+            if (now - towIssued_ > 6000 || defaultEntity_ != target) {
+                towIssued_ = now;
+                defaultEntity_ = target;
+                defaultActive_ = true; defaultInVehicle_ = true; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
+                // The hook only catches the car's front or back: line up along the car's axis at the nearer end,
+                // truck facing away, its centre ~6.3 m from the car's centre (half a car plus the truck's tail).
+                Vector3 f = nat::GET_ENTITY_FORWARD_VECTOR(target);
+                float end = (dx * f.x + dy * f.y) >= 0.f ? 1.f : -1.f;
+                float px = tp.x + f.x * end * 6.3f, py = tp.y + f.y * end * 6.3f;
+                float ax = tp.x + f.x * end * 14.f, ay = tp.y + f.y * end * 14.f;
+                float heading = std::atan2(-(f.x * end), f.y * end) * 57.2958f;
+                float toPark = dist2d(me, px, py);
+                // the line-up point may be behind a fence or a wall (3.12.: circled at 11 m for half a minute):
+                // after three tries within 20 m, park backwards from wherever he stands
+                if (towStage_ == 0 && d < 20.f && ++towLineTries_ > 3) towStage_ = 1;
+                if (towStage_ == 1) towLineTries_ = 0;
+                if (toPark > 4.f && dist2d(me, ax, ay) > 5.f && towStage_ == 0) {
+                    nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, ax, ay, tp.z, 8.f, 0, vm, drivingStyle("careful"), 2.f, 6.f);
+                    logLine("Abschleppen: fährt in Linie mit dem Auto (" + std::to_string((int)d) + " m, " + (end > 0 ? "vorne" : "hinten") + ")");
+                } else if (towStage_ == 1 && toPark < 3.5f && towTries_ >= 2) {
+                    // 3.12.: stood 2-3 m off the hook spot for a minute, the park task gets no closer. Close enough
+                    // and in line: hook it the way the game's auto-hook does.
+                    nat::ATTACH_VEHICLE_TO_TOW_TRUCK(veh, target, end > 0.f ? FALSE : TRUE, 0.f, 0.f, 0.f);
+                    logLine("Abschleppen: hakt das Auto an (" + std::string(end > 0 ? "vorne" : "hinten") + ")");
+                } else {
+                    towStage_ = 1;
+                    nat::TASK_VEHICLE_PARK(ped, veh, px, py, tp.z, heading, 2, 1.f, TRUE);
+                    logLine("Abschleppen: setzt rückwärts an (" + std::to_string((int)toPark) + " m zur Hakenposition)");
+                }
+                if (++towTries_ > 8) { towTries_ = 0; towStage_ = 0; }   // start over from the line-up point
+            }
+            return true;
+        }
+        // In a mission vehicle of its own (blue blip): never leave it for another objective vehicle.
+        Blip ownBlip = nat::GET_BLIP_FROM_ENTITY(veh);
+        bool ownMissionCar = ownBlip && nat::DOES_BLIP_EXIST(ownBlip);
+        if (parkedTarget && !ownMissionCar && dist2d(nat::GET_ENTITY_COORDS(target, TRUE), me.x, me.y) < 80.f && nat::IS_VEHICLE_DRIVEABLE(target, FALSE)) {
             nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
             defaultActive_ = false;
             holdDefaultUntil_ = nowMs() + 1500;
@@ -1567,7 +1616,8 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     } else {
         // Far marker on foot (Rückführung: 1.2 km from the dealership, Franklin ran into a wall): take a car first.
         Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
-        if (o.kind == "marker" && dist2d(here, o.x, o.y) > 250.f) {
+        // Also a far objective vehicle (the tow truck 440 m away, 3.12.: the enter task does not walk that far).
+        if ((o.kind == "marker" || o.kind == "vehicle") && dist2d(here, o.x, o.y) > 250.f) {
             static int handles[256];
             int n = shv::api().worldGetAllVehicles(handles, 256);
             Vehicle car = 0;

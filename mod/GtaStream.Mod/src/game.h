@@ -183,6 +183,8 @@ private:
     // "climb" hint from the help box: walk at the objective, climb where he gets no further
     uint64_t climbAt_ = 0, climbSince_ = 0, climbWalk_ = 0, climbPicked_ = 0;
     int climbStep_ = 0;
+    uint64_t towIssued_ = 0;
+    int towStage_ = 0, towTries_ = 0, towLineTries_ = 0;
     float climbX_ = 0, climbY_ = 0, climbZ_ = 0;
     uint64_t stalkIssued_ = 0;
     uint64_t reachAt_ = 0;

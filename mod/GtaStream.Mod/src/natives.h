@@ -210,6 +210,7 @@ inline void TASK_DRIVE_BY(Ped driverPed_, Ped targetPed_, Vehicle targetVehicle_
 inline void TASK_GO_STRAIGHT_TO_COORD(Ped ped_, float x_, float y_, float z_, float speed_, int timeout_, float targetHeading_, float distanceToSlide_) { return shv::invoke<void>(0xD76B57B44F1E6F8BULL, ped_, x_, y_, z_, speed_, timeout_, targetHeading_, distanceToSlide_); }
 inline void TASK_CLIMB(Ped ped_, BOOL usePlayerLaunchForce_) { return shv::invoke<void>(0x89D9FCC2435112F1ULL, ped_, usePlayerLaunchForce_); }
 inline void TASK_GO_TO_ENTITY(Entity entity_, Entity target_, int duration_, float distance_, float moveBlendRatio_, float slowDownDistance_, int flags_) { return shv::invoke<void>(0x6A071245EB0D1882ULL, entity_, target_, duration_, distance_, moveBlendRatio_, slowDownDistance_, flags_); }
+inline void TASK_VEHICLE_PARK(Ped ped_, Vehicle vehicle_, float x_, float y_, float z_, float heading_, int mode_, float radius_, BOOL keepEngineOn_) { return shv::invoke<void>(0x0F3E34E968EA374EULL, ped_, vehicle_, x_, y_, z_, heading_, mode_, radius_, keepEngineOn_); }
 // VEHICLE
 inline const char* GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(Hash modelHash_) { return shv::invoke<const char*>(0xB215AAC32D25D019ULL, modelHash_); }
 inline float GET_VEHICLE_ENGINE_HEALTH(Vehicle vehicle_) { return shv::invoke<float>(0xC45D23BAF168AAB8ULL, vehicle_); }
@@ -232,6 +233,9 @@ inline Ped GET_PED_IN_VEHICLE_SEAT(Vehicle vehicle_, int seatIndex_, BOOL p2_) {
 inline BOOL IS_VEHICLE_DRIVEABLE(Vehicle vehicle_, BOOL isOnFireCheck_) { return shv::invoke<BOOL>(0x4C241E39B23DF959ULL, vehicle_, isOnFireCheck_); }
 inline BOOL IS_VEHICLE_STOPPED_AT_TRAFFIC_LIGHTS(Vehicle vehicle_) { return shv::invoke<BOOL>(0x2959F696AE390A99ULL, vehicle_); }
 inline float GET_VEHICLE_ESTIMATED_MAX_SPEED(Vehicle vehicle_) { return shv::invoke<float>(0x53AF99BAA671CA47ULL, vehicle_); }
+inline BOOL IS_VEHICLE_ATTACHED_TO_TOW_TRUCK(Vehicle towTruck_, Vehicle vehicle_) { return shv::invoke<BOOL>(0x146DF9EC4C4B9FD4ULL, towTruck_, vehicle_); }
+inline Entity GET_ENTITY_ATTACHED_TO_TOW_TRUCK(Vehicle towTruck_) { return shv::invoke<Entity>(0xEFEA18DCF10F8F75ULL, towTruck_); }
+inline void ATTACH_VEHICLE_TO_TOW_TRUCK(Vehicle towTruck_, Vehicle vehicle_, BOOL rear_, float hookOffsetX_, float hookOffsetY_, float hookOffsetZ_) { return shv::invoke<void>(0x29A16F8D621C4508ULL, towTruck_, vehicle_, rear_, hookOffsetX_, hookOffsetY_, hookOffsetZ_); }
 // WEAPON
 inline void GIVE_WEAPON_TO_PED(Ped ped_, Hash weaponHash_, int ammoCount_, BOOL isHidden_, BOOL bForceInHand_) { return shv::invoke<void>(0xBF0FD6E56C964FCBULL, ped_, weaponHash_, ammoCount_, isHidden_, bForceInHand_); }
 inline BOOL IS_PED_ARMED(Ped ped_, int typeFlags_) { return shv::invoke<BOOL>(0x475768A975D5AD17ULL, ped_, typeFlags_); }
