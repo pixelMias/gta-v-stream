@@ -73,7 +73,7 @@ laufen; ohne Ziel auf der Karte (Dialog, Zwischensequenz) wartet sie.
 
 | cmd | Felder | Ende |
 |---|---|---|
-| `goto` | `target.place` (Ort-ID aus `hello`, `waypoint` = Wegpunkt auf der Karte, `objective` = Missionsziel; fährt oder läuft es gerade, `ack` mit `objective_moving`: die Verfolgung macht der Mod selbst) oder `target.pos` `[x,y,z]`; `mode` `drive`/`walk`/`run`; `style` `careful`/`normal`/`reckless`; `timeoutS` (Standard 600) | `done` bei Ankunft (+ `arrived`), sonst `failed` |
+| `goto` | `target.place` (Ort-ID aus `hello`, `waypoint` = Wegpunkt auf der Karte, `objective` = Missionsziel; fährt oder läuft es gerade, `ack` mit `objective_moving`: die Verfolgung macht der Mod selbst; in einer Mission im Autopilot mit erkanntem Ziel `mission_default`, weil der Mod dem Ziel ohnehin folgt) oder `target.pos` `[x,y,z]`; `mode` `drive`/`walk`/`run`; `style` `careful`/`normal`/`reckless`; `timeoutS` (Standard 600) | `done` bei Ankunft (+ `arrived`), sonst `failed` |
 | `enter_vehicle` | – (das Auto des Missionsziels, sonst das nächste fahrbereite im Umkreis von 80 m) | `done`, wenn sie sitzt |
 | `exit_vehicle` | – | `done`, wenn sie draußen ist |
 | `wander` | `style`; `timeoutS` (120) | `done` nach Ablauf |
@@ -91,7 +91,7 @@ laufen; ohne Ziel auf der Karte (Dialog, Zwischensequenz) wartet sie.
 | `effect.stop_all` | – | Notabschaltung: alle Effekte zurück, erzeugte Gegner und Objekte weg |
 | `mode.set` | `mode` `autopilot`/`copilot`/`pause` | – |
 | `cutscene.skip` | – | laufende Zwischensequenz überspringen (`no_cutscene`, wenn keine läuft) |
-| `mission.hint` | `action` (`wait`\|`exit`\|`climb`\|`sneak`), `seconds` (3–45, Standard 20; `sneak` bis 300) | Hinweis aus der Anweisungszeile unten bzw. dem Hilfe-Kasten oben links (vom Studio gelesen): kurz warten, aussteigen, zum Ziel gehen und dort klettern („über das Auto aufs Dach“), oder schleichen und unbewaffnete Bewohner, die nichts bemerkt haben, in Ruhe lassen; nur in einer Story-Mission (`no_mission`), wirkt nur im Autopilot |
+| `mission.hint` | `action` (`wait`\|`exit`\|`climb`\|`sneak`\|`detach`), `seconds` (3–45, Standard 20; `sneak` bis 300) | Hinweis aus der Anweisungszeile unten bzw. dem Hilfe-Kasten oben links (vom Studio gelesen): kurz warten, aussteigen, zum Ziel gehen und dort klettern („über das Auto aufs Dach“), oder schleichen und unbewaffnete Bewohner, die nichts bemerkt haben, in Ruhe lassen, oder ein abgeschlepptes Auto am Ziel absetzen; nur in einer Story-Mission (`no_mission`), wirkt nur im Autopilot |
 | `player.control_on` | – | Notfall: gibt dem Spieler die Steuerung zurück, wenn ein Missionsskript sie nicht mehr freigibt |
 
 Der Modus (autopilot/copilot/pause) steht in `GtaStream.mode` und übersteht so ein Neuladen des Kerns (Datei jünger als 30 min).
