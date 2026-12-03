@@ -236,6 +236,8 @@ inline float GET_VEHICLE_ESTIMATED_MAX_SPEED(Vehicle vehicle_) { return shv::inv
 inline BOOL IS_VEHICLE_ATTACHED_TO_TOW_TRUCK(Vehicle towTruck_, Vehicle vehicle_) { return shv::invoke<BOOL>(0x146DF9EC4C4B9FD4ULL, towTruck_, vehicle_); }
 inline Entity GET_ENTITY_ATTACHED_TO_TOW_TRUCK(Vehicle towTruck_) { return shv::invoke<Entity>(0xEFEA18DCF10F8F75ULL, towTruck_); }
 inline void ATTACH_VEHICLE_TO_TOW_TRUCK(Vehicle towTruck_, Vehicle vehicle_, BOOL rear_, float hookOffsetX_, float hookOffsetY_, float hookOffsetZ_) { return shv::invoke<void>(0x29A16F8D621C4508ULL, towTruck_, vehicle_, rear_, hookOffsetX_, hookOffsetY_, hookOffsetZ_); }
+inline void SET_VEHICLE_TOW_TRUCK_ARM_POSITION(Vehicle vehicle_, float position_) { return shv::invoke<void>(0xFE54B92A344583CAULL, vehicle_, position_); }
+inline void DETACH_VEHICLE_FROM_TOW_TRUCK(Vehicle towTruck_, Vehicle vehicle_) { return shv::invoke<void>(0xC2DB6B6708350ED8ULL, towTruck_, vehicle_); }
 // WEAPON
 inline void GIVE_WEAPON_TO_PED(Ped ped_, Hash weaponHash_, int ammoCount_, BOOL isHidden_, BOOL bForceInHand_) { return shv::invoke<void>(0xBF0FD6E56C964FCBULL, ped_, weaponHash_, ammoCount_, isHidden_, bForceInHand_); }
 inline BOOL IS_PED_ARMED(Ped ped_, int typeFlags_) { return shv::invoke<BOOL>(0x475768A975D5AD17ULL, ped_, typeFlags_); }

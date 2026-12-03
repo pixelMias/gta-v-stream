@@ -80,6 +80,9 @@ public sealed class ScreenReader(AnthropicClient client, string model, ModConnec
         if (t.Contains("klettern") || t.Contains("klettere")) return "climb";
         // "Vermeide es, die Bewohner zu alarmieren": leave the unarmed residents alone, move in stealth mode
         if (t.Contains("alarmier") || t.Contains("unbemerkt") || t.Contains("nicht entdeck")) return "sneak";
+        // "Halte [H] gedrückt, um das Fahrzeug abzusetzen" at the drop-off (Tonya's tow job, 3.12.). Not "sollte bald
+        // abgekoppelt werden", which shows right after hooking.
+        if (t.Contains("abzusetzen") || t.Contains("absetzen")) return "detach";
         return null;
     }
 

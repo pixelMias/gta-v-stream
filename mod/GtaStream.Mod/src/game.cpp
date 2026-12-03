@@ -411,7 +411,7 @@ void Game::command(const std::string& id, const json::Value& body) {
     // the mission default follows, because scripts cannot read that text.
     if (cmd == "mission.hint") {
         std::string action = body["action"].asString();
-        if (action != "wait" && action != "exit" && action != "climb" && action != "sneak") { ack(id, false, "bad_action"); return; }
+        if (action != "wait" && action != "exit" && action != "climb" && action != "sneak" && action != "detach") { ack(id, false, "bad_action"); return; }
         if (!nat::GET_MISSION_FLAG()) { ack(id, false, "no_mission"); return; }
         ack(id, true);
         double secs = body["seconds"].isNumber() ? body["seconds"].asNumber() : 20.0;
@@ -494,6 +494,10 @@ std::string Game::startTask(const std::string& id, const json::Value& body) {
             if (inMission() && objective_.entity && objective_.kind != "marker" && nat::DOES_ENTITY_EXIST(objective_.entity) &&
                 nat::GET_ENTITY_SPEED(objective_.entity) > 2.f)
                 return "objective_moving";
+            // In autopilot the mission default already follows the objective, with more care than a plain goto
+            // (reversing out, chasing, towing). Tonya's tow job 3.12.: a studio goto hung 5 minutes on the way to
+            // the car, blocked the mission default, and the job's timer ran out.
+            if (inMission() && objective_.valid && mode_ == "autopilot") return "mission_default";
             // An empty objective vehicle close by while we sit in a car (the bike in the house, 3.12.): the mission
             // default walks over to it; a drive there ends in front of the entrance.
             if (inMission() && veh && objective_.kind == "vehicle" && objective_.entity && nat::DOES_ENTITY_EXIST(objective_.entity) &&
@@ -1307,11 +1311,26 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     personLastDist_ = personDist;
     bool moved = std::fabs(o.x - defaultX_) + std::fabs(o.y - defaultY_) > (o.kind == "marker" ? 15.f : 6.f);
     // In a car after a crash: standing for 3 s re-issues the task, whatever the objective.
+    // At the drop-off with the car on the hook: set it down ("Halte [H] gedrückt, um das Fahrzeug abzusetzen",
+    // 3.12.: stood there with the car until the job's timer ran out). On the hint, or standing at the marker.
+    if (inVehicle && o.kind == "marker") {
+        Hash tm = nat::GET_ENTITY_MODEL(veh);
+        Entity hooked = (tm == joaat("towtruck") || tm == joaat("towtruck2")) ? nat::GET_ENTITY_ATTACHED_TO_TOW_TRUCK(veh) : 0;
+        float md = dist2d(nat::GET_ENTITY_COORDS(ped, TRUE), o.x, o.y);
+        bool hinted = hint_ == "detach" && nowMs() < hintUntil_;
+        if (hooked && ((hinted && md < 40.f) || (md < 12.f && nat::GET_ENTITY_SPEED(veh) < 1.f))) {
+            nat::DETACH_VEHICLE_FROM_TOW_TRUCK(veh, hooked);
+            if (hinted) hint_.clear();
+            logLine("Abschleppen: setzt das Auto am Ziel ab (" + std::to_string((int)md) + " m)");
+        }
+    }
     bool stalled = false;
     // Manoeuvring a tow truck onto the car is slow by nature: no stall handling (3.12.: "setzt zurück" every 5 s
     // pushed the truck 30 m away and finally made him get out).
     Hash vmodel = inVehicle ? nat::GET_ENTITY_MODEL(veh) : 0;
-    bool towing = (vmodel == joaat("towtruck") || vmodel == joaat("towtruck2")) && o.kind == "vehicle";
+    bool towTruckNow = vmodel == joaat("towtruck") || vmodel == joaat("towtruck2");
+    // also on the way with the car on the hook: reversing shook it off (3.12.)
+    bool towing = towTruckNow && (o.kind == "vehicle" || nat::GET_ENTITY_ATTACHED_TO_TOW_TRUCK(veh) != 0);
     if (inVehicle && !towing) {
         uint64_t now = nowMs();
         if (nat::GET_ENTITY_SPEED(veh) >= 3.f) stallSince_ = 0;
@@ -1326,7 +1345,8 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             stallSince_ = now;
             Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
             if (dist2d(here, trapX_, trapY_) < 60.f) trapCount_++; else { trapCount_ = 1; trapX_ = here.x; trapY_ = here.y; }
-            if (trapCount_ >= 5) {   // 20 minutes in a showroom (30.11.): this car goes nowhere, leave it
+            // never with a tow truck: it is the mission vehicle (3.12.: got out right after hooking the car)
+            if (trapCount_ >= 5 && !towTruckNow) {   // 20 minutes in a showroom (30.11.): this car goes nowhere, leave it
                 trapCount_ = 0;
                 abandoned_ = veh;
                 nat::TASK_LEAVE_VEHICLE(ped, veh, 0);
@@ -1533,15 +1553,21 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
                 float toPark = dist2d(me, px, py);
                 // the line-up point may be behind a fence or a wall (3.12.: circled at 11 m for half a minute):
                 // after three tries within 20 m, park backwards from wherever he stands
-                if (towStage_ == 0 && d < 20.f && ++towLineTries_ > 3) towStage_ = 1;
+                if (towStage_ == 0 && (d < 15.f || ++towLineTries_ > 3)) towStage_ = 1;
                 if (towStage_ == 1) towLineTries_ = 0;
                 if (toPark > 4.f && dist2d(me, ax, ay) > 5.f && towStage_ == 0) {
                     nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, ax, ay, tp.z, 8.f, 0, vm, drivingStyle("careful"), 2.f, 6.f);
                     logLine("Abschleppen: fährt in Linie mit dem Auto (" + std::to_string((int)d) + " m, " + (end > 0 ? "vorne" : "hinten") + ")");
-                } else if (towStage_ == 1 && toPark < 3.5f && towTries_ >= 2) {
+                } else if (towStage_ == 1 && ((towTries_ >= 2 && toPark < 6.5f &&
+                           std::fabs(std::remainder(nat::GET_ENTITY_HEADING(veh) - heading, 360.f)) < 35.f) ||
+                           (towTries_ >= 5 && toPark < 10.f))) {
+                    // 3.12. second try: the park task stopped 4-5 m short every time; facing the right way that
+                    // close is good enough for the hook
                     // 3.12.: stood 2-3 m off the hook spot for a minute, the park task gets no closer. Close enough
                     // and in line: hook it the way the game's auto-hook does.
                     nat::ATTACH_VEHICLE_TO_TOW_TRUCK(veh, target, end > 0.f ? FALSE : TRUE, 0.f, 0.f, 0.f);
+                    // raise the crane like a player does: a lowered one dropped the car on the first bend (3.12.)
+                    nat::SET_VEHICLE_TOW_TRUCK_ARM_POSITION(veh, 1.f);
                     logLine("Abschleppen: hakt das Auto an (" + std::string(end > 0 ? "vorne" : "hinten") + ")");
                 } else {
                     towStage_ = 1;
