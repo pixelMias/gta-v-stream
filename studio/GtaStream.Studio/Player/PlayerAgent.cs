@@ -20,7 +20,13 @@ public sealed class PlayerAgent
     public Vision.SceneWatcher? Scene { get; init; }
     /// <summary>Optional: cheat sheets for story missions, chosen by the title read from the screen.</summary>
     public MissionNotes? Notes { get; init; }
+    /// <summary>Optional: where the current mission's title is kept, so a studio restart mid-mission keeps the notes.</summary>
+    public string? NotesFile { get; init; }
     private string? _missionNotes;
+    private bool _notesRestored;
+    private DateTimeOffset _missionEndedAt = DateTimeOffset.MinValue;
+    /// <summary>The cheat sheet of the running mission, if any.</summary>
+    public string? CurrentNotes => _missionNotes;
 
     private readonly ModConnection _mod;
     private readonly IGameAdapter _game;
@@ -58,6 +64,20 @@ public sealed class PlayerAgent
         };
     }
 
+    /// <summary>Once: the title of the mission that ran when the studio stopped (file younger than 30 minutes).</summary>
+    private void RestoreNotes(DateTimeOffset now)
+    {
+        if (_notesRestored) return;
+        _notesRestored = true;
+        if (NotesFile is null || Notes is null || !File.Exists(NotesFile)) return;
+        if (now - new DateTimeOffset(File.GetLastWriteTimeUtc(NotesFile), TimeSpan.Zero) > TimeSpan.FromMinutes(30)) return;
+        var title = File.ReadAllText(NotesFile).Trim();
+        if (Notes.Find(title) is not { } found) return;
+        _missionNotes = found;
+        _missionEndedAt = now;   // a mission start right after the restart is the same mission
+        Console.WriteLine($"[spieler] Spickzettel für {title} nach Neustart wieder geladen");
+    }
+
     public async Task RunForever(CancellationToken stop)
     {
         while (!stop.IsCancellationRequested)
@@ -72,14 +92,26 @@ public sealed class PlayerAgent
     public async Task Step(CancellationToken ct)
     {
         var now = _time.GetUtcNow();
+        RestoreNotes(now);
         while (_events.TryDequeue(out var e))
         {
             if (e.Name == "mission_title" && Notes?.Find((string?)e.Data["name"] ?? "") is { } found)
             {
                 _missionNotes = found;
                 Console.WriteLine($"[spieler] Spickzettel für {(string?)e.Data["name"]} geladen");
+                if (NotesFile is not null)
+                    try { File.WriteAllText(NotesFile, (string?)e.Data["name"] ?? ""); } catch (IOException) { }
             }
-            if (e.Name == "mission_ended") _missionNotes = null;
+            // 3.12.: the notes were dropped at the first failure; the retry from the checkpoint shows no title, so
+            // Viktor played every retry of "Komplikationen" without them. A mission starting within 3 minutes of
+            // the last one ending is a retry and keeps them; a later one is new and waits for its title.
+            if (e.Name == "mission_ended") _missionEndedAt = e.At;
+            if (e.Name == "mission_started" && _missionNotes is not null && e.At - _missionEndedAt > TimeSpan.FromMinutes(3))
+            {
+                _missionNotes = null;
+                if (NotesFile is not null)
+                    try { File.Delete(NotesFile); } catch (IOException) { }
+            }
             var line = PlayerLimits.Describe(e.Name, e.Data);
             if (line is null) continue;
             Remember(line, e.Name);

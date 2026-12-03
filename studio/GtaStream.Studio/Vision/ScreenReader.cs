@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Diagnostics;
 using Anthropic;
 using Anthropic.Models.Messages;
@@ -54,11 +55,32 @@ public sealed class ScreenReader(AnthropicClient client, string model, ModConnec
                         _lastHelp = help;
                         Console.WriteLine($"[bildtext] Hinweis: {help}");
                         mod.Raise(new ModEvent("help_text", new() { ["text"] = help }, now));
+                        // A hint the mod can act on itself (Matthias 3.12.: "die Hinweise sollte man mit in Betracht ziehen").
+                        var action = HelpAction(help);
+                        if (action is not null && (string?)mod.State?["mode"] == "autopilot")
+                        {
+                            var outcome = await mod.Command("mission.hint", new JsonObject { ["action"] = action, ["seconds"] = action == "sneak" ? 240 : 45 },
+                                TimeSpan.FromSeconds(3), null, stop);
+                            Console.WriteLine($"[bildtext] Hinweis an den Mod: {action} ({(outcome.Accepted ? "angenommen" : outcome.Reason)})");
+                        }
                     }
                 }
             }
             catch (Exception e) when (e is not OperationCanceledException) { Console.WriteLine($"[bildtext] {e.GetType().Name}: {e.Message}"); }
         }
+    }
+
+    /// <summary>
+    /// The help box as a mod hint: "Drücke [Leertaste], um über das Auto auf das Dach zu klettern" means the blue
+    /// car is a step to climb, not a car to get into ("Komplikationen", 3.12.). Null when the mod has nothing to do.
+    /// </summary>
+    public static string? HelpAction(string help)
+    {
+        var t = help.ToLowerInvariant();
+        if (t.Contains("klettern") || t.Contains("klettere")) return "climb";
+        // "Vermeide es, die Bewohner zu alarmieren": leave the unarmed residents alone, move in stealth mode
+        if (t.Contains("alarmier") || t.Contains("unbemerkt") || t.Contains("nicht entdeck")) return "sneak";
+        return null;
     }
 
     private async Task<string?> Read(double x, double y, double w, double h, string prompt, CancellationToken ct)

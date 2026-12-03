@@ -103,6 +103,7 @@ else
     {
         Scene = scene,
         Notes = MissionNotes.Load(Env("GTASTREAM_MISSIONS") ?? "studio/GtaStream.Studio/Player/missions.json"),
+        NotesFile = "studio/current-mission.txt",
         Name = playerName,
         Interval = TimeSpan.FromSeconds(int.TryParse(Env("GTASTREAM_PLAYER_EVERY"), out var every) ? Math.Clamp(every, 10, 300) : 30),
     };

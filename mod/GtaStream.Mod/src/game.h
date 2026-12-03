@@ -154,6 +154,7 @@ private:
     void spawnGunmen(int n, float dist);
     bool inMission() const;
     bool testMission_ = false;
+    bool modeLoaded_ = false;
     // Aim: the player ped's shots follow the gameplay camera, not the task (Matthias 1.12.: "zielt in die Mitte").
     // While fighting, the camera is turned onto the target every frame; shots and hits are counted for the trace.
     void aimFrame();
@@ -172,6 +173,20 @@ private:
     bool combatTarget(Ped p, Ped me);
     uint64_t targetDroveAt_ = 0, lastChaseTrace_ = 0, chaseCarUntil_ = 0;
     int chaseCar_ = 0;
+    // Reaching a parked objective vehicle on foot: 0 enter task, 1 nav mesh, 2 straight (pushes gates open), 3 climb
+    int reachEntity_ = 0, reachStage_ = 0;
+    // An unarmed mission target that has not noticed us ("Schalte den Gärtner aus", 3.12.): sneak up, shoot close.
+    int stalking_ = 0;
+    int stalkPhase_ = -1, takedownTries_ = 0;
+    uint64_t takedownUntil_ = 0, sneakUntil_ = 0;
+    bool sneaking_ = false;
+    // "climb" hint from the help box: walk at the objective, climb where he gets no further
+    uint64_t climbAt_ = 0, climbSince_ = 0, climbWalk_ = 0, climbPicked_ = 0;
+    int climbStep_ = 0;
+    float climbX_ = 0, climbY_ = 0, climbZ_ = 0;
+    uint64_t stalkIssued_ = 0;
+    uint64_t reachAt_ = 0;
+    float reachX_ = 0, reachY_ = 0;
     char blockKind_ = '-';
     float blockAt_ = 0, blockOf_ = 0;
     int bursts_ = 0;

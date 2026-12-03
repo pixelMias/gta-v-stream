@@ -91,8 +91,10 @@ laufen; ohne Ziel auf der Karte (Dialog, Zwischensequenz) wartet sie.
 | `effect.stop_all` | – | Notabschaltung: alle Effekte zurück, erzeugte Gegner und Objekte weg |
 | `mode.set` | `mode` `autopilot`/`copilot`/`pause` | – |
 | `cutscene.skip` | – | laufende Zwischensequenz überspringen (`no_cutscene`, wenn keine läuft) |
-| `mission.hint` | `action` (`wait`\|`exit`), `seconds` (3–45, Standard 20) | Hinweis aus der Anweisungszeile unten im Bild (vom Studio gelesen): kurz warten bzw. aussteigen; nur in einer Story-Mission (`no_mission`), wirkt nur im Autopilot |
+| `mission.hint` | `action` (`wait`\|`exit`\|`climb`\|`sneak`), `seconds` (3–45, Standard 20; `sneak` bis 300) | Hinweis aus der Anweisungszeile unten bzw. dem Hilfe-Kasten oben links (vom Studio gelesen): kurz warten, aussteigen, zum Ziel gehen und dort klettern („über das Auto aufs Dach“), oder schleichen und unbewaffnete Bewohner, die nichts bemerkt haben, in Ruhe lassen; nur in einer Story-Mission (`no_mission`), wirkt nur im Autopilot |
 | `player.control_on` | – | Notfall: gibt dem Spieler die Steuerung zurück, wenn ein Missionsskript sie nicht mehr freigibt |
+
+Der Modus (autopilot/copilot/pause) steht in `GtaStream.mode` und übersteht so ein Neuladen des Kerns (Datei jünger als 30 min).
 
 Zwischensequenzen, die schon einmal liefen (gemerkt in `GtaStream.seen.txt` im Spielordner, erkannt an Ort und Länge),
 überspringt der Mod im Autopilot nach 3 s von selbst und meldet `cutscene_skipped`. Beim ersten Mal sehen die

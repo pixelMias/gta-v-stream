@@ -25,4 +25,52 @@ public class MissionNotesTests
         }
         finally { File.Delete(path); }
     }
+
+    private sealed class SilentOutput : IPlayerOutput
+    {
+        public Task Thought(string? goal, string? thought) => Task.CompletedTask;
+        public Task Speak(string text, double speed) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Cheat_sheet_survives_a_retry_and_a_studio_restart_but_not_a_new_mission()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"notes-{Guid.NewGuid():n}");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "missions.json");
+        File.WriteAllText(path, """[{"name_de":"Komplikationen","name_en":"Complications","steps":["Gärtner ausschalten"],"traps":["Keine Schüsse."]}]""");
+        var notesFile = Path.Combine(dir, "current.txt");
+        var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(DateTimeOffset.UtcNow);
+        var mod = new GtaStream.Studio.Game.ModConnection(new Uri("ws://127.0.0.1:1/agent"), time);
+        PlayerAgent Agent() => new(mod, new GtaStream.Studio.Game.GtaAdapter(mod), new RulePlayerBrain(new Random(1)), new SilentOutput(), time)
+            { Notes = MissionNotes.Load(path), NotesFile = notesFile, Interval = TimeSpan.FromHours(1), QuietInterval = TimeSpan.FromHours(1) };
+        void Raise(string name, System.Text.Json.Nodes.JsonObject? data = null) =>
+            mod.Raise(new GtaStream.Studio.Game.ModEvent(name, data ?? [], time.GetUtcNow()));
+
+        var agent = Agent();
+        Raise("mission_started");
+        Raise("mission_title", new() { ["name"] = "Komplikationen" });
+        await agent.Step(CancellationToken.None);
+        Assert.Contains("Gärtner", agent.CurrentNotes);
+
+        // failed, retried from the checkpoint a minute later: no title on screen, the notes stay
+        Raise("mission_ended");
+        time.Advance(TimeSpan.FromMinutes(1));
+        Raise("mission_started");
+        await agent.Step(CancellationToken.None);
+        Assert.Contains("Gärtner", agent.CurrentNotes);
+
+        // the studio restarts mid-mission: the notes come back from the file
+        var restarted = Agent();
+        await restarted.Step(CancellationToken.None);
+        Assert.Contains("Gärtner", restarted.CurrentNotes);
+
+        // a different mission ten minutes later: notes gone until its title is read
+        Raise("mission_ended");
+        time.Advance(TimeSpan.FromMinutes(10));
+        Raise("mission_started");
+        await restarted.Step(CancellationToken.None);
+        Assert.Null(restarted.CurrentNotes);
+        Directory.Delete(dir, true);
+    }
 }

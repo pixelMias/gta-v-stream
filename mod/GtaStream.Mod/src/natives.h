@@ -59,6 +59,7 @@ inline void SET_ENTITY_INVINCIBLE(Entity entity_, BOOL toggle_, BOOL dontResetOn
 inline void SET_ENTITY_COORDS(Entity entity_, float xPos_, float yPos_, float zPos_, BOOL xAxis_, BOOL yAxis_, BOOL zAxis_, BOOL clearArea_) { return shv::invoke<void>(0x06843DA7060A026BULL, entity_, xPos_, yPos_, zPos_, xAxis_, yAxis_, zAxis_, clearArea_); }
 inline BOOL IS_ENTITY_ATTACHED(Entity entity_) { return shv::invoke<BOOL>(0xB346476EF1A64897ULL, entity_); }
 inline Entity GET_ENTITY_ATTACHED_TO(Entity entity_) { return shv::invoke<Entity>(0x48C2BED9180FE123ULL, entity_); }
+inline void SET_ENTITY_HEADING(Entity entity_, float heading_) { return shv::invoke<void>(0x8E2530AA8ADA980EULL, entity_, heading_); }
 // GRAPHICS
 inline void ANIMPOSTFX_PLAY(const char* effectName_, int duration_, BOOL looped_) { return shv::invoke<void>(0x2206BF9A37B7F724ULL, effectName_, duration_, looped_); }
 inline void ANIMPOSTFX_STOP(const char* effectName_) { return shv::invoke<void>(0x068E835A1D0DC0E3ULL, effectName_); }
@@ -147,6 +148,7 @@ inline BOOL IS_PED_RAGDOLL(Ped ped_) { return shv::invoke<BOOL>(0x47E4E977581C5B
 inline BOOL IS_PED_FLEEING(Ped ped_) { return shv::invoke<BOOL>(0xBBCCE00B381F8482ULL, ped_); }
 inline Vector3 GET_PED_BONE_COORDS(Ped ped_, int boneId_, float offsetX_, float offsetY_, float offsetZ_) { return shv::invoke<Vector3>(0x17C07FC640E86B4EULL, ped_, boneId_, offsetX_, offsetY_, offsetZ_); }
 inline void SET_PED_SHOOTS_AT_COORD(Ped ped_, float x_, float y_, float z_, BOOL toggle_) { return shv::invoke<void>(0x96A05E4FB321B1BAULL, ped_, x_, y_, z_, toggle_); }
+inline void SET_PED_STEALTH_MOVEMENT(Ped ped_, BOOL p1_, const char* action_) { return shv::invoke<void>(0x88CBB5CEB96B7BD2ULL, ped_, p1_, action_); }
 // PLAYER
 inline Ped PLAYER_PED_ID() { return shv::invoke<Ped>(0xD80958FC74E988A6ULL); }
 inline Player PLAYER_ID() { return shv::invoke<Player>(0x4F8644AF03D0E0D6ULL); }
@@ -205,6 +207,9 @@ inline void TASK_GO_TO_ENTITY_WHILE_AIMING_AT_ENTITY(Ped ped_, Entity entityToWa
 inline void SET_TASK_VEHICLE_CHASE_BEHAVIOR_FLAG(Ped ped_, int flag_, BOOL set_) { return shv::invoke<void>(0xCC665AAC360D31E7ULL, ped_, flag_, set_); }
 inline void SET_TASK_VEHICLE_CHASE_IDEAL_PURSUIT_DISTANCE(Ped ped_, float distance_) { return shv::invoke<void>(0x639B642FACBE4EDDULL, ped_, distance_); }
 inline void TASK_DRIVE_BY(Ped driverPed_, Ped targetPed_, Vehicle targetVehicle_, float targetX_, float targetY_, float targetZ_, float distanceToShoot_, int pedAccuracy_, BOOL pushUnderneathDrivingTaskIfDriving_, Hash firingPattern_) { return shv::invoke<void>(0x2F8AF0E82773A171ULL, driverPed_, targetPed_, targetVehicle_, targetX_, targetY_, targetZ_, distanceToShoot_, pedAccuracy_, pushUnderneathDrivingTaskIfDriving_, firingPattern_); }
+inline void TASK_GO_STRAIGHT_TO_COORD(Ped ped_, float x_, float y_, float z_, float speed_, int timeout_, float targetHeading_, float distanceToSlide_) { return shv::invoke<void>(0xD76B57B44F1E6F8BULL, ped_, x_, y_, z_, speed_, timeout_, targetHeading_, distanceToSlide_); }
+inline void TASK_CLIMB(Ped ped_, BOOL usePlayerLaunchForce_) { return shv::invoke<void>(0x89D9FCC2435112F1ULL, ped_, usePlayerLaunchForce_); }
+inline void TASK_GO_TO_ENTITY(Entity entity_, Entity target_, int duration_, float distance_, float moveBlendRatio_, float slowDownDistance_, int flags_) { return shv::invoke<void>(0x6A071245EB0D1882ULL, entity_, target_, duration_, distance_, moveBlendRatio_, slowDownDistance_, flags_); }
 // VEHICLE
 inline const char* GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(Hash modelHash_) { return shv::invoke<const char*>(0xB215AAC32D25D019ULL, modelHash_); }
 inline float GET_VEHICLE_ENGINE_HEALTH(Vehicle vehicle_) { return shv::invoke<float>(0xC45D23BAF168AAB8ULL, vehicle_); }

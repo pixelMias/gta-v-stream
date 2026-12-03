@@ -3,147 +3,184 @@
     "order": 1,
     "name_en": "Franklin and Lamar",
     "name_de": "Franklin und Lamar",
-    "character": "Franklin",
+    "character": "Franklin (Lamar als Begleiter in eigenem Auto)",
     "steps": [
-      "Eines der beiden Cabrios (blau markiert) wählen und einsteigen.",
-      "Lamar im Rennen folgen, dicht dranbleiben bis zum Parkhaus (Union Depository).",
-      "Neben Lamar parken (gelber Marker).",
-      "Fahndungslevel (2 Sterne) abschütteln, außer Sichtweite der Polizei fahren.",
-      "Auto zum Autohaus (Simeon) zurückbringen und im Marker abstellen.",
-      "In Franklins eigenes Auto steigen und zu Franklins Haus fahren."
+      "Nach Zwischensequenz Lamar zum Bertolt Beach House folgen, nicht weglaufen.",
+      "Eines der zwei Cabrios wählen und einsteigen: roter Rapid GT oder weißer 9F (egal). Autos vorher nicht beschädigen.",
+      "Warten, bis das Dach eingefahren ist; dann Lamar im Rennen folgen (Great Ocean Hwy, Del Perro, Filmstudio Richards Majestic, Vespucci, Pillbox Hill).",
+      "Dicht an Lamar bleiben, nie aussteigen. Im Filmstudio den Darstellern (Aliens) ausweichen. Spezialfähigkeit (Zeitlupe) nutzen.",
+      "Bei der Union Depository in die Tiefgarage fahren und neben Lamar parken.",
+      "Nach Zwischensequenz 2 Fahndungssterne abschütteln: außer Sicht der Polizei in Gassen/Nebenstraßen fahren, bis die Sterne weg sind. Auto schonen.",
+      "Erst ohne Fahndung das Auto zum Autohaus Premium Deluxe Motorsport (Pillbox Hill) bringen und im Marker abstellen.",
+      "Nach Zwischensequenz in Franklins eigenes Auto (Buffalo S) steigen und zu Franklins Haus in Strawberry fahren; Mission endet dort."
     ],
     "traps": [
-      "Autos vor dem Einsteigen nicht beschädigen; Lamar nicht stehen lassen.",
-      "Nicht aussteigen während des Rennens, sonst verliert man Lamar = Fehlschlag.",
-      "Erst Polizei abhängen, dann zum Autohaus; mit Sternen dorthin = Fehlschlag.",
-      "Im Autohaus nichts rammen, keine Schaufensterautos anfassen, niemanden angreifen.",
-      "Das Originalauto muss ans Ziel, nicht umsteigen; zerstörtes Auto = Fehlschlag."
+      "Lamar zu weit abhängen/verlieren oder ihn im Stich lassen = Fehlschlag.",
+      "Aussteigen während des Rennens = Lamar nicht mehr einholbar, Fehlschlag.",
+      "Auto zerstört, festgefahren oder zu stark beschädigt = Fehlschlag. Vorsichtig fahren.",
+      "Polizei zum Autohaus führen = Fehlschlag; erst Sterne komplett verlieren.",
+      "Im Autohaus nichts beschädigen, nicht hineinfahren, keine Ausstellungsautos aufbrechen, Simeon/Jimmy nicht stören oder verletzen.",
+      "Rennen verlieren und Aliens anfahren kostet nur die Goldmedaille, nicht die Mission."
     ],
-    "source": "https://gta.fandom.com/wiki/Franklin_and_Lamar"
+    "source": "https://gta.fandom.com/wiki/Franklin_and_Lamar https://gta.fandom.com/de/wiki/Franklin_und_Lamar"
   },
   {
     "order": 2,
     "name_en": "Repossession",
     "name_de": "Rückführung",
-    "character": "Franklin",
+    "character": "Franklin (mit Lamar)",
     "steps": [
-      "Mit Lamar zum Vespucci Beach fahren (eigenes Auto oder eines vor dem Autohaus).",
-      "Lamar zu Fuß folgen, über den Zaun, durch die Gasse.",
-      "Garagen durchsuchen: die erste öffnen und hineingehen, dann die Garage auf der anderen Seite öffnen und hineingehen.",
-      "Dann tauchen bewaffnete Vagos auf und schießen auf Viktor und Lamar: Pistole vom Boden aufheben, in Deckung gehen, zielen und alle erschießen.",
-      "Biker vom Motorrad schießen bzw. verfolgen, dann aufs Motorrad steigen.",
-      "Mit dem Motorrad zur Waschanlage in Strawberry fahren."
+      "Am Autohaus eines der drei geparkten Autos (oder eigenes) nehmen, auf Lamar warten, bis er eingestiegen ist.",
+      "Nach Vespucci Beach (Gasse an der Magellan Ave) fahren, Lamar immer dabei haben.",
+      "Lamar zu Fuß folgen: über den Zaun klettern, ruhig durch die Gasse gehen. Tor nicht rammen, keinen Ärger machen (Betrunkenen höchstens niederschlagen, optional).",
+      "Am Ende der Gasse die Garagen durchsuchen: zur Garagentür gehen; die größte Garage löst direkt die Zwischensequenz aus.",
+      "Falls unbewaffnet: die Pistole vom Boden aufheben.",
+      "Vagos erschießen: in Deckung am Garagenausgang gehen, aus Deckung zielen und schießen. Gasflasche am Gerüst kann gesprengt werden. Vorsicht vor Gegner mit Schrotflinte.",
+      "Wenn der blaue Penumbra flieht: auf die Benzinspur am Boden schießen, Auto explodiert. Danach letzte Gegner aus Gassen/Gebäude töten.",
+      "Am Ausgang den Biker (Bagger) sofort vom Motorrad schießen. Sonst mit Auto verfolgen, Lamar mitnehmen, Fahrer abschießen/rammen bis er runterfällt.",
+      "Auf das Motorrad steigen und zur Autowaschanlage in Strawberry (Innocence Blvd) fahren."
     ],
     "traps": [
-      "In der Gasse keinen Lärm machen, Tor nicht rammen, nicht vor der Schießerei schießen.",
-      "Lamar nicht zurücklassen; bei 'Kehr zu Lamar zurück' sofort umdrehen.",
-      "Biker nicht entkommen lassen; Motorrad nicht zerstören oder stehen lassen.",
-      "Beim Schusswechsel in Deckung bleiben, Gegner mit Schrotflinte zuerst.",
-      "Die Steuerung nicht unterbrechen, während Franklin ein Tor anhebt (sonst hängt das Spiel)."
+      "Vor der Schießerei Tor rammen oder Nachbarschaft alarmieren (schießen, prügeln, Waffe ziehen) = Fehlschlag.",
+      "Lamar zurücklassen oder Lamar stirbt = Fehlschlag; bei der Verfolgung warten, bis Lamar im Auto sitzt.",
+      "Biker entkommen lassen = Fehlschlag.",
+      "Motorrad zerstören oder stehen lassen = Fehlschlag: auf den Fahrer zielen, nicht auf das Motorrad, keine Explosivwaffen.",
+      "Polizei alarmieren = Fehlschlag.",
+      "Simeon nicht angreifen, im Autohaus keinen Ärger machen.",
+      "Die Steuerung nicht unterbrechen, während Franklin ein Garagentor anhebt (sonst hängt das Spiel)."
     ],
-    "source": "https://gta.fandom.com/wiki/Repossession"
+    "source": "https://gta.fandom.com/wiki/Repossession https://gta.fandom.com/de/wiki/Rückführung"
   },
   {
     "order": 3,
     "name_en": "Complications",
     "name_de": "Komplikationen",
-    "character": "Franklin, dann Michael",
+    "character": "Franklin, am Ende Michael (Kampf)",
     "steps": [
-      "Zum Haus in Rockford Hills fahren (gelber Marker).",
-      "Den Gärtner leise ausschalten (Nahkampf von hinten).",
-      "Leise durch Haus/Küche in die Garage schleichen.",
-      "Den gelben SUV (BeeJay XL) nehmen und Richtung Autohaus fahren.",
-      "Michael-Befehlen folgen: anhalten, dann durchs Schaufenster des Autohauses rammen.",
-      "Als Michael Simeon verprügeln, bis die Zwischensequenz startet."
+      "Am Autohaus irgendein Auto nehmen und zur De-Santa-Villa in Rockford Hills fahren. Simeons Verkaufsgespräch vor dem Autohaus nicht stören.",
+      "Auto vor dem Grundstück abstellen, unbewaffnet (Fäuste) über das Gartentor/die Mauer springen.",
+      "Schleichmodus (Strg) aktivieren, langsam von hinten an den Gärtner (links vom Tor) heran, Nahkampftaste: bewusstlos schlagen, bevor er dich sieht.",
+      "Haustüren sind verschlossen: seitlich am Haus nach hinten zum geparkten weißen Kombi/Pick-up unter dem Carport gehen.",
+      "Auf das Fahrzeug klettern, von dort auf das Hausdach springen/klettern, dann durch das offene Fenster ins Obergeschoss (Badezimmer).",
+      "Warten, bis Tracey in ihrem Zimmer ist; dann geduckt/schleichend die Treppe hinunter.",
+      "Unten sofort nach links an der Küche vorbei zur Garage schleichen; Amanda und Tennislehrer in der Küche nicht ansprechen, nicht stehen bleiben.",
+      "In der Garage in den gelben Karin BeeJay XL steigen und losfahren.",
+      "Michael (Rücksitz) bedroht dich: seinen Anweisungen genau folgen, zum gelben Marker beim Autohaus fahren.",
+      "Auf Befehl Vollgas durch das Schaufenster von Premium Deluxe Motorsport fahren.",
+      "Als Michael Simeon unbewaffnet verprügeln: Schläge und Tritte am Stück, nicht aufhören; nicht töten, nicht wegrennen."
     ],
     "traps": [
-      "Familie nicht alarmieren: keine Schüsse, nicht rennen, niemanden im Haus töten.",
-      "Michaels Anweisungen befolgen (nicht abhauen, nicht anders fahren).",
-      "Beim Prügeln nicht vom Autohaus weglaufen, keine Waffe benutzen.",
-      "SUV nicht zerstören."
+      "Familie (Jimmy, Tracey, Amanda, Tennislehrer) alarmiert = Fehlschlag. Nicht rennen/springen im Haus, keine Waffe ziehen.",
+      "Jemanden in der Familie verletzen/töten oder darauf schießen = 'Auftrag verpfuscht'.",
+      "Gärtner von vorne angreifen oder er sieht dich = Alarm. Nur von hinten im Schleichmodus.",
+      "Vor der Fahrt das Autohaus beschädigen oder Simeons Deal stören = Fehlschlag.",
+      "Michaels Anweisungen ignorieren (falsch abbiegen, nicht durchs Fenster) = Fehlschlag.",
+      "Simeon töten (Waffe!) oder aus dem Kampf fliehen = Fehlschlag. Nur Fäuste.",
+      "Polizei alarmieren oder BeeJay XL zerstören = Fehlschlag."
     ],
-    "source": "https://gta.fandom.com/wiki/Complications"
+    "source": "https://gta.fandom.com/wiki/Complications https://gta.fandom.com/de/wiki/Komplikationen https://gamerguides.com/grand-theft-auto-v/guide/gold-medal-walkthrough/main-missions/complications https://www.gosunoob.com/grand-theft-auto-5/gta-5-mission-5-complications/"
   },
   {
     "order": 4,
     "name_en": "Chop",
     "name_de": "Chop",
-    "character": "Franklin",
+    "character": "Franklin (mit Lamar und Hund Chop)",
     "steps": [
-      "Lamar und Chop zu Fuß folgen (kein Marker), in Lamars Van steigen.",
-      "Warten bis Lamar einsteigt, zum Vinewood Boulevard fahren.",
-      "D auf dem Motorrad mit dem Van folgen, bis er am Busbahnhof stürzt.",
-      "Zu Fuß durch den Rangierbahnhof hinterher, Chop folgen.",
-      "Güterwaggons öffnen; Chop vom anderen Hund wegziehen; D im bellenden Waggon.",
-      "D zu Lamars Haus fahren bzw. den Anweisungen folgen, Lamar absetzen."
+      "Lamar und Chop zu Fuß in eine Gasse in der Nähe folgen (kein Kartenmarker), im Tempo von Lamar bleiben.",
+      "In den weißen Lieferwagen (Speedo) als Fahrer einsteigen und warten, bis Lamar Chop hinten eingeladen hat und eingestiegen ist.",
+      "Zur Gasse am Vinewood Boulevard fahren (gelber Marker).",
+      "Nach Zwischensequenz sofort in den Van und D auf dem Motorrad folgen; dicht dranbleiben, nicht überholen, er kann nicht abgedrängt werden.",
+      "Am Busbahnhof La Mesa (D von Bus erfasst) aussteigen, D zu Fuß durch den Busbahnhof in den Rangierbahnhof folgen; Vorsicht vor fahrenden Bussen.",
+      "Chop folgen, die ersten zwei Güterwaggons öffnen (leer).",
+      "Wenn Chop einen anderen Hund besteigt: hingehen und Chop wegziehen.",
+      "Den nördlichsten Waggon öffnen, an dem Chop bellt. Chop fasst D; zu D und Chop hingehen.",
+      "Mit Lamar, Chop und D Richtung Lamars Haus fahren. Wenn verlangt: sofort anhalten und D aussteigen lassen.",
+      "Lamar am BJ Smith Recreational Center absetzen (Marker); Mission endet."
     ],
     "traps": [
-      "Auf dem Fußweg zu Beginn keine Polizei anlocken.",
-      "Lamar und Chop nicht zurücklassen; Chop darf nicht sterben.",
-      "D nicht töten oder rammen, nicht entkommen lassen; Abstand beim Folgen halten.",
-      "Am Busbahnhof auf fahrende Busse achten.",
-      "Van nicht zerstören oder festfahren."
+      "Lamar oder Chop zurücklassen/sterben = Fehlschlag. Vor Abfahrt immer warten, bis alle eingestiegen sind.",
+      "D angreifen, erschrecken oder töten = Fehlschlag; D darf nicht entkommen.",
+      "Polizei beim Fußweg nahe Franklins Haus aufmerksam machen = Fehlschlag.",
+      "Van zerstört, festgefahren oder stehen gelassen = Fehlschlag. Busse und Verkehr meiden.",
+      "Bei 'Van anhalten' weiterfahren gibt 2 Sterne; dann erst Polizei abschütteln, dann anhalten.",
+      "Chop rufen bringt beim anderen Hund nichts; selbst hinlaufen."
     ],
-    "source": "https://gta.fandom.com/wiki/Chop_(mission)"
+    "source": "https://gta.fandom.com/wiki/Chop_(mission) https://gta.fandom.com/de/wiki/Chop_(Mission)"
   },
   {
     "order": 5,
     "name_en": "Father/Son",
     "name_de": "Vater & Sohn",
-    "character": "Michael (oder Franklin)",
+    "character": "Michael (Fahrer), Franklin als Beifahrer/auf der Jacht; am Ende Franklin",
     "steps": [
-      "In Amandas Auto (blau) steigen, nach Pacific Bluffs fahren.",
-      "Die Yacht auf dem Anhänger verfolgen und dicht ranfahren.",
-      "Franklin nah an die Yacht bringen, damit er rüberspringt; Dieb abschießen.",
-      "Weiter der Yacht folgen und unter Jimmy fahren, um ihn aufzufangen.",
-      "Unter Franklin fahren, um ihn aufzufangen.",
-      "Zu Los Santos Customs fahren, Auto reparieren; danach zu Michaels Haus."
+      "In Amandas Auto (Ubermacht Sentinel, Cabrio) als Fahrer steigen und warten, bis Franklin eingestiegen ist.",
+      "Nach Pacific Bluffs (Great Ocean Hwy) fahren; Zwischensequenz: Laster mit Jacht fährt vorbei.",
+      "Sofort dem Laster folgen (Tunnel, Del Perro Freeway). Franklin klettert auf die Motorhaube: ruhig geradeaus fahren, nicht ruckartig lenken.",
+      "Dicht und gleichmäßig hinter das Heck des Bootsanhängers fahren, bis Franklin aufspringt.",
+      "Hinter der Jacht bleiben; wenn Franklin mit einem Dieb ringt: aus dem Auto zielen (Drive-by) und den Dieb erschießen, nicht Franklin treffen.",
+      "Jimmy hängt am ausgeschwenkten Baum über der Fahrbahn: sofort genau unter ihn fahren und Tempo halten, bis er ins Auto fällt (Gold: < 10 s).",
+      "Wieder hinter das Heck der Jacht fahren, bis Franklin auf die Motorhaube zurückspringt.",
+      "Motor fällt aus: zu Los Santos Customs (nahe Flughafen) fahren, im Marker parken.",
+      "Jetzt als Franklin in die Werkstatt fahren und die kostenlose Reparatur wählen.",
+      "Jimmy vorsichtig ohne Schaden zu Michaels Haus fahren."
     ],
     "traps": [
-      "Auto nicht verlassen und nicht zerstören, nicht festfahren.",
-      "Den Anhänger nicht aus den Augen verlieren; nicht zu weit zurückfallen.",
-      "Jimmy/Franklin rechtzeitig auffangen, sonst Fehlschlag (Zeitdruck).",
-      "Bei Los Santos Customs die Reparatur tatsächlich kaufen."
+      "Franklin zurücklassen oder Franklin/Jimmy sterben = Fehlschlag (nicht auf Franklin schießen, nicht crashen, während er auf der Haube ist).",
+      "Jacht verlieren, bevor alle gerettet sind, oder zu langsam retten = Fehlschlag. Dranbleiben.",
+      "Amandas Auto zerstören, stehen lassen oder festfahren = Fehlschlag.",
+      "Auto bei Los Santos Customs nicht reparieren = Fehlschlag.",
+      "Spezialfähigkeit und Charakterwechsel sind in der Verfolgung gesperrt; kein Wechsel zu Franklin möglich."
     ],
-    "source": "https://gta.fandom.com/wiki/Father/Son"
+    "source": "https://gta.fandom.com/wiki/Father/Son https://gta.fandom.com/de/wiki/Vater_%26_Sohn https://www.gamepressure.com/gtav/6-fatherson/ze54d1"
   },
   {
     "order": 6,
     "name_en": "Marriage Counseling",
     "name_de": "Eheberatung",
-    "character": "Michael",
+    "character": "Michael (Fahrer), Franklin Beifahrer (Wechsel zu Franklin zum Schießen möglich)",
     "steps": [
-      "In den Truck (Bison) steigen und dem Tennislehrer folgen.",
-      "Zum Haus am Canyon fahren (gelber Marker), Zwischensequenz abwarten.",
-      "Wieder in den Truck steigen und losfahren, um die Veranda einzureißen.",
-      "Zurück zu Michaels Haus fahren.",
-      "Madrazos Männer abhängen bzw. erschießen (Franklin schießt mit)."
+      "Aus der Villa laufen, in den Pick-up des Gärtners (Bravado Bison) in der Einfahrt steigen und warten, bis Franklin drin ist.",
+      "Dem Tennislehrer (Kyle) durch die Vinewood Hills folgen; nur folgen, nicht rammen oder schießen.",
+      "Verlierst du ihn (Van blockiert Weg, ist geskriptet): einfach drumherum und dem GPS zum Canyon/Haus folgen.",
+      "Beim Haus Zwischensequenz abwarten; Franklin befestigt das Seil der Winde an den Stützen.",
+      "Wieder in den Pick-up steigen und Gas gedrückt halten, bis die Stützen brechen und das Haus den Hang runterrutscht.",
+      "Richtung Michaels Haus fahren; nach Madrazos Anruf verfolgen bewaffnete Autos dich.",
+      "Madrazos Leute abhängen: als Michael weiterfahren, oder zu Franklin wechseln und aus dem Fahrzeug die Fahrer der Verfolgerautos erschießen.",
+      "Falls Polizei kommt: Sterne verlieren. Dann zu Michaels Haus fahren (Marker); Endsequenz mit Madrazo."
     ],
     "traps": [
-      "Den Tennislehrer nicht entkommen lassen; dicht dranbleiben.",
-      "Truck nicht zerstören, Franklin nicht zurücklassen.",
-      "Auf der Rückfahrt nicht anhalten, Verfolger abschütteln, nicht frontal kämpfen."
+      "Tennislehrer angreifen, töten oder verschrecken (zu aggressiv auffahren, schießen) = Fehlschlag.",
+      "Franklin zurücklassen oder Franklin stirbt = Fehlschlag; immer warten bis er im Pick-up sitzt.",
+      "Pick-up zerstört oder festgefahren = Fehlschlag. Im Gelände am Canyon vorsichtig fahren.",
+      "Beim Winden-Ziehen nicht loslassen/wegfahren, sondern Gas gerade halten.",
+      "Madrazos Männer schießen auf euch: nicht stehen bleiben, nicht aussteigen."
     ],
-    "source": "https://gta.fandom.com/wiki/Marriage_Counseling"
+    "source": "https://gta.fandom.com/wiki/Marriage_Counseling https://gta.fandom.com/de/wiki/Eheberatung https://www.gamepressure.com/gtav/8-marriage-counseling/z054d3"
   },
   {
     "order": 7,
     "name_en": "Daddy's Little Girl",
     "name_de": "Papis kleines Mädchen",
-    "character": "Michael",
+    "character": "Michael (mit Jimmy, später Tracey als Beifahrerin)",
     "steps": [
-      "Zum Fahrradverleih am Vespucci Beach gehen und ein Fahrrad auswählen.",
-      "Mit Jimmy um die Wette zum Pier radeln.",
-      "Vom Pier ins Wasser springen und zur Yacht schwimmen (blau).",
-      "Nach der Szene mit Tracey auf dem Jetski zum Ausgang (Kanal) fahren.",
-      "Verfolger abhängen, dann zum Strand fahren."
+      "Mit Jimmy ins Auto steigen, warten bis er drin ist, zum Fahrradverleih Mr. Spoke am Vespucci Beach fahren.",
+      "Am Verleihstand ein Fahrrad auswählen (z. B. gelbes Rennrad); den Verleiher nicht angreifen.",
+      "Rennen gegen Jimmy zum Del Perro Pier: vorsichtig fahren, Fußgängern/Wänden/Treppen ausweichen; gewinnen ist nicht nötig.",
+      "Am Pier ins Wasser springen und zur Jacht (Dignity) schwimmen; nahe der Oberfläche mit Sprint-Schwimmen.",
+      "Auf der Jacht Zwischensequenz abwarten; dann mit Tracey auf dem Seashark (Jetski) losfahren.",
+      "Zum Auslass (Outlet, Kanal-Mündung, Marker) fahren; gerade und parallel zur Küste fahren, nicht auf Strand/Ufer auflaufen.",
+      "Verfolger abhängen: schnell weiterfahren; alternativ anhalten und die Verfolger erschießen, ohne Tracey zu gefährden.",
+      "Zum Ufer bei Jimmy fahren (Marker); Endsequenz."
     ],
     "traps": [
-      "Beim Fahrradrennen wird gestrampelt (Taste wiederholt drücken), sonst zu langsam.",
-      "Tracey nicht verlieren; Jetski nicht verlassen.",
-      "Verfolger schießen: im Zickzack fahren, nicht anhalten."
+      "Jimmy/Tracey verletzt, erschreckt, zurückgelassen oder tot = Fehlschlag. Nicht auf sie zielen, keine harten Crashs.",
+      "Fahrräder demolieren, Michaels Rad stehen lassen oder unfahrbar machen = Fehlschlag.",
+      "Verleiher töten oder erschrecken = Fehlschlag. Keine Waffe am Stand ziehen.",
+      "Seashark zerstören oder auf Grund setzen (Strand, Felsen) = Fehlschlag.",
+      "Missionsgebiet verlassen = Fehlschlag.",
+      "Vom Rad fallen kostet nur Gold; trotzdem langsam fahren."
     ],
-    "source": "https://gta.fandom.com/wiki/Daddy%27s_Little_Girl"
+    "source": "https://gta.fandom.com/wiki/Daddy%27s_Little_Girl https://gta.fandom.com/de/wiki/Papis_kleines_M%C3%A4dchen https://gamerguides.com/grand-theft-auto-v/guide/gold-medal-walkthrough/main-missions/daddys-little-girl"
   },
   {
     "order": 8,
@@ -151,19 +188,26 @@
     "name_de": "Freundschaftsanfrage",
     "character": "Michael",
     "steps": [
-      "Zum SubUrban-Laden in Vinewood fahren und das vorgegebene Outfit kaufen.",
-      "Zu den Lifeinvader-Büros fahren, zum Hintereingang gehen.",
-      "Dem Programmierer folgen; am PC Popups schließen, Antivirus starten.",
-      "Im Demoraum den Prototyp präparieren, Gebäude verlassen.",
-      "Zu Michaels Haus fahren, Fernseher/Keynote schauen.",
-      "Wenn Jay Norris das Telefon zeigt, ihn anrufen (Handy)."
+      "Zu Lesters Haus (El Burro Heights) fahren, Zwischensequenz abwarten; Michael bekommt Rucksack mit Sprengsatz.",
+      "Zum gelben Marker Sub-Urban-Laden (Vinewood/Hawick Ave) fahren, mit Verkäuferin sprechen, aus der Auswahl ein Oberteil und eine (kurze) Hose kaufen (je ca. $120). Ohne Geld gibt Lester $200.",
+      "Mit dem Outfit zum Lifeinvader-Büro (Rockford Hills) fahren, auf dem Marker parken, Treppe hoch zum Hintereingang gehen und dort warten.",
+      "Wenn der Programmierer zur Zigarettenpause rauskommt (Zwischensequenz), ihm ruhig gehend (nicht rennen) bis an seinen Schreibtisch folgen.",
+      "Computer-Minispiel: virtuellen Cursor mit linkem Stick/Maus auf das X oben rechts jedes Pop-ups bewegen und bestätigen (A/Enter/Linksklick); neue Pop-ups erscheinen, bis alle weg sind.",
+      "Erst wenn alle Pop-ups zu sind: Icon 'AntEater' auf dem Desktop anklicken, 'Scan Computer' wählen, nach dem Scan 'Exterminate' klicken.",
+      "Zum grünen Marker im Demo-Raum neben dem Schreibtisch gehen; Zwischensequenz: Michael präpariert den Prototyp.",
+      "Gebäude zu Fuß verlassen: rechts den Flur entlang, rechts, Treppe runter, links durch Küche und gelbe Tür, geradeaus raus; Auto steht links um die Ecke.",
+      "Zu Michaels Haus (Rockford Hills) fahren, ins Wohnzimmer zum Marker; Tracey wird verscheucht, TV-Sender mit links/rechts wechseln bis zur Lifeinvader-Keynote (Weazel News).",
+      "Warten, bis Jay Norris das Prototyp-Handy hochhält, dann sofort Handy öffnen > Kontakte > 'Jay Norris' anrufen. Explosion beendet die Mission."
     ],
     "traps": [
-      "Outfit muss gekauft werden, sonst geht es nicht weiter (Shop-Menü nötig).",
-      "Im Büro keine Waffe ziehen, nicht rennen, niemanden angreifen.",
-      "PC-Minispiel und Anruf brauchen Menü-/Handy-Eingaben, nicht nur Laufen."
+      "Gebäude verlassen, bevor der Prototyp präpariert ist = Fehlschlag. Im Lifeinvader-Büro nicht rennen, keine Waffe ziehen, niemanden angreifen (Tarnung fliegt auf).",
+      "Keine Fahndung: mit Sternen lässt sich der Job nicht ausführen ('too much heat'). Erst Polizei abschütteln.",
+      "Pop-ups nicht per Antivirus überspringen: AntEater startet erst, wenn alle Pop-ups geschlossen sind. Cursorsteuerung ist das größte Bot-Hindernis.",
+      "Anruf zu spät oder gar nicht = Norris wirft das Handy weg, Mission scheitert. Zu früh (vor dem Hochhalten) nicht anrufen.",
+      "Nicht ohne Schalldämpfer in der Nähe von Michaels Haus schießen: verscheucht Tracey = Fehlschlag.",
+      "Nicht genug Geld für Outfit kann scheitern; nur Teile aus der Missions-Auswahl zählen."
     ],
-    "source": "https://gta.fandom.com/wiki/Friend_Request"
+    "source": "https://gta.fandom.com/wiki/Friend_Request https://www.powerpyx.com/gta-v-friend-request-gold-medal-walkthrough/ https://www.gamepressure.com/gtav/10-friend-request/z254d5 https://www.pcgames.de/GTA-5-Grand-Theft-Auto-5-Spiel-4795/Tipps/GTA-5-Komplettloesung-Tipps-zu-allen-Hauptmissionen-1088792/17/"
   },
   {
     "order": 9,
@@ -171,20 +215,25 @@
     "name_de": "Stretch ist raus",
     "character": "Franklin",
     "steps": [
-      "Mit Lamar und Stretch zu Ammu-Nation fahren.",
-      "Pumpgun mit Taschenlampe kaufen (Shop-Menü).",
-      "Zum Treffen an der Recyclinganlage fahren.",
-      "Aus der Anlage kämpfen, Ballas (rot) erschießen, Hubschrauber abschießen.",
-      "Über den Schrottplatz fliehen, Auto nehmen, Polizei abhängen.",
-      "Zurück zu Franklins Haus fahren."
+      "An Franklins Haus (Forum Drive, Strawberry) Mission bei Lamar starten; Zwischensequenz mit Stretch abwarten.",
+      "In Stretchs/Lamars Auto (Emperor) als Fahrer einsteigen, warten bis beide drin sind, zur Ammu-Nation (Adam's Apple Blvd/Elgin Ave) fahren.",
+      "Im Laden Pump-Schrotflinte (ca. $550) kaufen, dann den Taschenlampen-Aufsatz dafür (ca. $472). Optional Schutzweste. Fehlt Geld, leiht Lamar $1500.",
+      "Zum Recycling-Werk (Rogers Salvage, La Puerta) fahren, reingehen, Treppe hoch; Zwischensequenz: Hinterhalt der Ballas, Stretch erschießt D.",
+      "Schießerei: Deckung nutzen (Kisten/Wände), Gegner raum für Raum erledigen; durch gelbe Türen, Flur, Treppe runter, links durch Doppeltür, links hinter Holzkisten in Deckung. Lamar und Stretch schützen.",
+      "Großer Raum: links hinter Kistenreihe Deckung, ca. 12 Gegner + Schütze auf dem Laufsteg hinten rechts; rechte Seite meiden (fängt Feuer). Dann zum Ausgang, 2 Gegner am Flurende.",
+      "Draußen Polizeihubschrauber: Scharfschützen in der Seitentür und Pilot abschießen (Sturmgewehr). Lamar/Stretch die gelbe Leiter hoch und über Laufsteg folgen; 2. Hubschrauber: Pilot durch die Scheibe.",
+      "Über das Dach und die Mauer zur Straße unter dem Freeway springen; sofort ein viertüriges Auto stehlen (Jackal), kurz vorfahren, warten bis Lamar und Stretch eingestiegen sind.",
+      "Fahndung (3 Sterne + Heli) abschütteln: Sichtlinie brechen, Kurven/Gassen, unter Brücken/Tunnel oder unter Freeway-Kreuz Olympic/La Puerta verstecken.",
+      "Ohne Fahndung zu Franklins Haus fahren und auf dem Marker in der Einfahrt halten."
     ],
     "traps": [
-      "Genug Geld für Pumpgun+Lampe nötig (Lamar leiht sonst 1500$).",
-      "In Ammu-Nation nicht zielen/schießen, sonst Hausverbot = Fehlschlag.",
-      "Lamar und Stretch nicht sterben lassen oder zurücklassen.",
-      "Im Gebäude Deckung nutzen; Feuer meiden."
+      "Lamar oder Stretch stirbt oder wird zurückgelassen = Fehlschlag; immer bei ihnen bleiben, beim Autoklau auf beide warten.",
+      "In Ammu-Nation nicht die Waffe ziehen oder den Verkäufer bedrohen (Hausverbot/Fehlschlag).",
+      "Ohne genug Geld für Schrotflinte + Taschenlampe scheitert es nicht sofort (Lamar leiht), aber Kauf ist Pflicht zum Weiterkommen.",
+      "In der Halle nicht offen stehen: Gegner schießen durch Pappballen; nach Türsprengung kommen sofort 2 Gegner.",
+      "Mit Fahndung nicht zum Ziel fahren; Heli verliert man nur unter Dächern/Tunnel."
     ],
-    "source": "https://gta.fandom.com/wiki/The_Long_Stretch"
+    "source": "https://gta.fandom.com/wiki/The_Long_Stretch https://www.powerpyx.com/gta-v-the-long-stretch-gold-medal-walkthrough/ https://www.gamepressure.com/gtav/7-the-long-stretch/zf54d2 https://www.pcgames.de/GTA-5-Grand-Theft-Auto-5-Spiel-4795/Tipps/GTA-5-Komplettloesung-Tipps-zu-allen-Hauptmissionen-1088792/15/"
   },
   {
     "order": 10,
@@ -192,19 +241,28 @@
     "name_de": "Inspektion des Juweliers",
     "character": "Michael",
     "steps": [
-      "Mit Lester zum Juwelier Vangelico fahren und hineingehen.",
-      "Mit der Brillenkamera Alarmanlage, Lüftung und Kamera fotografieren.",
-      "Mit der Verkäuferin sprechen, dann zurück zu Lester.",
-      "Ums Gebäude zur Baustelle, aufs Dach steigen, Lüftung fotografieren.",
-      "Zurück zu Lester, zur Darnell Bros. Fabrik fahren.",
-      "Methode wählen (schlau/brachial) und Crew auswählen."
+      "Michael muss einen Anzug tragen (Kleiderschrank im Haus, Reiter Anzüge), sonst schickt Lester ihn weg. Zur Textilfabrik Darnell Bros. (La Mesa) fahren.",
+      "Mit Lester im Tailgater nach Rockford Hills zum Vangelico fahren, auf Marker parken, zu Fuß (Gehtempo) durch die Fußgängerpassage zum Eingang.",
+      "Im Laden Brillenkamera aktivieren (Steuerkreuz rechts), kurz nach dem Eintreten leicht nach links drehen und Foto auslösen (A/Kreuz): Alarm-Tastenfeld, Kamera und Lüftung im Bild.",
+      "Mit der Verkäuferin am Tresen sprechen (Interaktion), Dialog abwarten, Laden verlassen und zurück zum Auto zu Lester.",
+      "Um den Block fahren (Portola Dr. südöstlich, links in Carcer Way) zur Max-Renda-Baustelle, auf Marker parken, reingehen.",
+      "Dachweg: Treppe hoch, rechts durch Tür zur Leiter, Leiter aufs Gerüst, 2. Leiter durch Deckenloch, Dachluke, umdrehen, Tür aufs Dach.",
+      "Auf dem Dach links laufen bis Treppe, hoch, Leiter an der Wand hoch, um die ummauerte Klimaanlage herum geradeaus bis Dachkante, aufs nächste Dach runter.",
+      "Rechts auf die Klimaanlagen-Kästen bis ganz oben klettern (gelber Marker = Aussichtspunkt), zur ummauerten Anlage drehen und Foto der Lüftung machen (wieder Steuerkreuz rechts, dann A).",
+      "Vorsichtig zurück runter, zum Auto, Lester einsteigen lassen und zur Textilfabrik fahren.",
+      "Planungstafel: Ansatz wählen. Bot-Empfehlung 'Laut' (brachial): nur 1 Vorbereitungsmission, kein Gasgranatenwurf. 'Schlau' führt zu Missionen 12+13.",
+      "Crew wählen: Fahrer Eddie Toh (gibt Richtung an, Geländemotorräder), Schütze Gustavo Mota (oder Packie), Hacker Paige Harris (90 s). Nie Norm Richards, nie Karim Denz."
     ],
     "traps": [
-      "Im Laden keine Waffe ziehen, nicht rennen.",
-      "Fotos brauchen Zielen mit der Kamera; ohne Fotos geht es nicht weiter.",
-      "Planungstafel ist ein Menü: Auswahl bestimmt die nächsten Vorbereitungsmissionen."
+      "Fehlschlag: mit Fahndung oder sichtbarer Waffe den Laden betreten, hinter die Theke oder ins Managerbüro gehen, im Laden rennen.",
+      "Mit dem Auto durch die Fußgängerzone fahren = vom Personal gesehen, Fehlschlag. Zu Fuß reingehen.",
+      "Lester stirbt/wird zurückgelassen, Auto zerstört oder festgefahren = Fehlschlag. Lester immer mitnehmen.",
+      "Verkäuferin oder Wachmann verletzen/töten = Fehlschlag.",
+      "Dach nicht bis zum höchsten Punkt (Klimaanlage) erklettert = 'Dach nicht überprüft'. Unterer Punkt reicht nicht.",
+      "Fotos gehen nur mit der Brille (Steuerkreuz rechts), nicht mit der Handykamera.",
+      "Ansatzwahl ist endgültig: Laut = nur 'Karabiner'; Schlau = 'Bugstars-Ausrüstung' + 'BZ-Gasgranaten'."
     ],
-    "source": "https://gta.fandom.com/wiki/Casing_the_Jewel_Store"
+    "source": "https://gta.fandom.com/wiki/Casing_the_Jewel_Store https://gta.fandom.com/de/wiki/Inspektion_des_Juweliers https://www.powerpyx.com/gta-v-casing-the-jewel-store-gold-medal-walkthrough/ https://www.gamepressure.com/gtav/11-casing-the-jewel-store/z554d8 https://www.pcgames.de/GTA-5-Grand-Theft-Auto-5-Spiel-4795/Tipps/GTA-5-Komplettloesung-Tipps-zu-allen-Hauptmissionen-1088792/18/"
   },
   {
     "order": 11,
@@ -212,17 +270,22 @@
     "name_de": "Karabiner",
     "character": "Michael",
     "steps": [
-      "Nur bei brachialer Methode: dem Polizei-Einsatzwagen (Marker) nachfahren.",
-      "Wagen stoppen, NOOSE-Wachen erschießen und den Truck stehlen.",
-      "Mit dem Truck das 3-Sterne-Fahndungslevel abhängen.",
-      "Truck zur Kleiderfabrik (Darnell Bros.) bringen."
+      "Nur bei Ansatz 'Laut'. Nach Lesters SMS zum Kartensymbol fahren: LSPD-Taktik-SUV (FIB Granger) fährt auf Straßen/Highways bei der Fabrik und bewegt sich ständig.",
+      "Vorher Schutzweste anlegen und automatische Waffe (Sturmgewehr/MP) mitnehmen.",
+      "Dem SUV hinterherfahren; es hält nirgends an. Aus dem Auto (Drive-by) zuerst Fahrer und Beifahrer erschießen oder SUV abdrängen/blockieren.",
+      "Aussteigende NOOSE-Leute (mit Sturmgewehren) aus Deckung bzw. mit Abstand erledigen, bevor man zum SUV geht.",
+      "In den FIB Granger einsteigen: sofort 3 Sterne.",
+      "Fahndung abschütteln: schnell weg, oft abbiegen, Gassen, unter Dach/Tunnel (U-Bahn-Tunnel bei Burton) gegen den Heli; notfalls aussteigen und verstecken, SUV danach wieder holen.",
+      "Ohne Sterne zur Textilfabrik fahren und den SUV auf dem Marker im Tunnel unter der Brücke parken, aussteigen."
     ],
     "traps": [
-      "Truck nicht zerstören (keine Explosivwaffen auf den Truck).",
-      "Wachen sind stark bewaffnet: aus Deckung/aus dem Auto angreifen.",
-      "Erst Polizei abhängen, dann zur Fabrik."
+      "SUV zerstört oder festgefahren = Fehlschlag. Nicht auf den Tank/Motor feuern, keine Explosivwaffen.",
+      "SUV erreicht das Revier ('truck reached the station') = Fehlschlag. Nicht zu lange zögern.",
+      "Beifahrer nicht vergessen: rutscht sonst auf den Fahrersitz.",
+      "SUV ist träge: in engen Gassen vorsichtig; Reifen sind kugelsicher (Reifen schießen bringt nichts).",
+      "Mit Fahndung nicht abliefern; Gold: Sterne binnen 2 Minuten verlieren."
     ],
-    "source": "https://gta.fandom.com/wiki/Carbine_Rifles"
+    "source": "https://gta.fandom.com/wiki/Carbine_Rifles https://gta.fandom.com/de/wiki/Karabiner_(Mission) https://www.powerpyx.com/gta-v-carbine-rifles-gold-medal-walkthrough/ https://www.gamepressure.com/gtav/12-carbine-rifles/z654d9"
   },
   {
     "order": 12,
@@ -230,16 +293,21 @@
     "name_de": "Bugstars-Ausrüstung",
     "character": "Michael",
     "steps": [
-      "Nur bei schlauer Methode: zum Bugstars-Lager am Hafen fahren.",
-      "Am besten von hinten reinschleichen, einen Mitarbeiter leise ausschalten.",
-      "Einen Bugstars-Van stehlen.",
-      "Van zur Kleiderfabrik (Darnell Bros.) bringen."
+      "Nur bei Ansatz 'Schlau'. Nach Lesters SMS zum Bugstars-Lager im Hafen (Elysian Island, South LS) fahren.",
+      "Nicht vorne vorfahren (zu viele Zeugen); außen herum zur Rückseite des Lagers fahren. Waffe vorher wegstecken (unbewaffnet).",
+      "Auto auf die gelbe Ladezone an der Rückseite stellen, bis ein Angestellter es bemerkt und herkommt; dann zurücksetzen, aus dem Türbereich weg, aussteigen.",
+      "Neben der Wand außer Sicht warten (Schleichmodus/Ducken), Angestellten von hinten mit Nahkampf/Stealth-Takedown niederschlagen.",
+      "Ruhig ins Lager gehen und in den nächsten Bugstars-Van (Burrito) einsteigen.",
+      "Langsam rückwärts aus dem Lager, dann nach Norden zur Straße; nicht laut beschleunigen nahe den Angestellten.",
+      "Zur Textilfabrik fahren, Van auf Marker im Tunnel unter der Brücke parken, aussteigen."
     ],
     "traps": [
-      "Mit gezogener Waffe vorne rein = sofort 2 Sterne; vorher abhängen.",
-      "Van nicht zerstören."
+      "Van zerstört, festgefahren, fahruntüchtig oder zurückgelassen = Fehlschlag. Vorsichtig fahren.",
+      "Vorderer Eingang oder gezogene Waffe: Angestellte werden aggressiv/fliehen, 2 Sterne. Dann erst Polizei abschütteln, Van nicht verlieren.",
+      "Nicht nah an die Rückseite heranfahren, wenn kein Köder gewollt: Motorengeräusch weckt Aufmerksamkeit.",
+      "Van muss in dieser Mission als Michael gestohlen werden; vorher gestohlene Vans zählen nicht."
     ],
-    "source": "https://gta.fandom.com/wiki/Bugstars_Equipment"
+    "source": "https://gta.fandom.com/wiki/Bugstars_Equipment https://www.powerpyx.com/gta-v-bugstars-equipment-gold-medal-walkthrough/ https://www.gamepressure.com/gtav/14-bugstars-equipment/zf54db https://www.pcgames.de/GTA-5-Grand-Theft-Auto-5-Spiel-4795/Tipps/GTA-5-Komplettloesung-Tipps-zu-allen-Hauptmissionen-1088792/20/"
   },
   {
     "order": 13,
@@ -247,57 +315,76 @@
     "name_de": "BZ-Gasgranaten",
     "character": "Michael",
     "steps": [
-      "Nur bei schlauer Methode: zum Humane-Van (Symbol H) fahren.",
-      "Van stehlen oder Hecktüren aufschießen und die Ladung aufnehmen.",
-      "Polizei abhängen.",
-      "Die Granaten zur Kleiderfabrik bringen."
+      "Nur bei Ansatz 'Schlau'. Nach Lesters SMS zum 'H'-Symbol fahren: Humane-Labs-Transporter (Boxville) fährt auf dem Highway Richtung Flughafen und bewegt sich ständig.",
+      "Eigenes schnelles Auto nehmen; Sturmgewehr/Schrotflinte/MP für Drive-by ausrüsten.",
+      "Direkt hinter den Transporter fahren, auf die Mitte der Hecktüren zielen und schnell feuern (Pistole 4-5 Treffer); er beschleunigt nach dem ersten Treffer.",
+      "Türen springen auf, Kisten fallen auf die Straße: anhalten, aussteigen, eine Kiste BZ-Granaten aufheben (auf Verkehr achten).",
+      "Alternative: Fahrer erschießen/abdrängen und den ganzen Transporter stehlen.",
+      "Fahndung (1-2 Sterne) abschütteln, dann zur Textilfabrik fahren.",
+      "In die Fabrik gehen, Treppe hoch, Kiste im Raum neben Lesters Büro (Lagerraum, Marker) abstellen."
     ],
     "traps": [
-      "Ladung nicht zerstören; Van nicht in die Luft jagen.",
-      "Mit Sternen nicht zur Fabrik fahren, erst abhängen."
+      "Transporter entkommt = Fehlschlag. Dranbleiben, nicht zu weit zurückfallen.",
+      "Fracht verloren/zurückgelassen = Fehlschlag. Kiste nicht auf der Straße liegen lassen; nicht mit Sprengstoff auf den Wagen schießen.",
+      "Wächter im Transporter töten erhöht auf 2 Sterne.",
+      "Panische Autofahrer können einen beim Aufheben überfahren.",
+      "Mit Fahndung nicht zur Fabrik."
     ],
-    "source": "https://gta.fandom.com/wiki/BZ_Gas_Grenades"
+    "source": "https://gta.fandom.com/wiki/BZ_Gas_Grenades https://www.powerpyx.com/gta-v-bz-gas-grenades-gold-medal-walkthrough/ https://www.gamepressure.com/gtav/15-bz-gas-grenades/z054dc https://www.pcgames.de/GTA-5-Grand-Theft-Auto-5-Spiel-4795/Tipps/GTA-5-Komplettloesung-Tipps-zu-allen-Hauptmissionen-1088792/21/"
   },
   {
     "order": 14,
     "name_en": "The Jewel Store Job",
     "name_de": "Der Juwelenraub",
-    "character": "Michael, dann Franklin",
+    "character": "Michael und Franklin (Wechsel)",
     "steps": [
-      "Schlau: als Franklin übers Baustellendach, Gasgranate in die Lüftung werfen.",
-      "Brachial: mit Van vorfahren, Laden stürmen.",
-      "Als Michael schnell alle Vitrinen zertrümmern, bevor der Alarm losgeht.",
-      "Als Franklin aufs Motorrad, der Crew folgen, in den Tunnel/Kanal.",
-      "Durch die Kanalisation fahren bis zum Fluss, Truck schiebt Polizei weg.",
-      "Polizei verlieren, Motorräder in den Truck, zu Lesters Lager."
+      "Schlau: Michael steigt in den Primo, wartet bis Franklin eingestiegen ist, fährt zur Baustelle hinter dem Juwelier. Laut: Franklin steigt in den Burrito, wartet auf die Crew, fährt zum Vangelico.",
+      "Schlau, Franklin: gleicher Dachweg wie in 'Inspektion' (Treppe, Leitern, Dach, Klimaanlage ganz oben). BZ-Gas im Waffenrad (Wurfwaffen) wählen, in den markierten Lüftungsschacht werfen (5 Versuche).",
+      "Michael (Wechsel automatisch) plündert: grün markierte Vitrinen anlaufen und Interaktion; Vitrinen am Eingang zuerst. Glas vorher anschießen spart Zeit.",
+      "Hacker-Timer beachten (Paige 90 s, Christian 60 s, Rickie 50 s); mindestens ca. $3,3 Mio. stehlen und vor Ablauf den Laden verlassen.",
+      "Laut: Gegner nicht erschießen; guter Schütze hält Geiseln. Bei schlechtem Schützen Manager/Wachmann sofort stoppen, bevor er die Polizei ruft.",
+      "Wechsel zu Franklin auf dem Motorrad (4 Sterne): der Crew dicht folgen, Spezialfähigkeit (Zeitlupe) in engen Kurven, Freeway runter in den markierten Tunneleingang.",
+      "Crasht Norm vor dem Tunnel: über seine Beutetasche fahren, um sie aufzunehmen. Dann der Crew durch Kanäle/Sturmabfluss bis zum LS River folgen.",
+      "Wechsel zu Michael im Benson-Lkw im LS River: Streifenwagen rammen/abdrängen (keine Waffe nötig): erst 2 vorne, dann 2 hinter den Bikes, dann die aus Seitentunneln.",
+      "Nach der Verfolgung auf dem Marker halten, Motorräder werden eingeladen; Rampe hoch und zur Lockup-Garage (zwischen Davis und Rancho) fahren, drinnen parken."
     ],
     "traps": [
-      "Gas nicht neben die Lüftung werfen (Gas auf Straße = Polizei).",
-      "Nicht vor dem Gas in den Laden; Juwelier hat Öffnungszeiten.",
-      "Genug Vitrinen leeren, sonst reicht die Beute nicht = Fehlschlag.",
-      "Crew bei der Flucht nicht verlieren; Motorrad nicht verlassen.",
-      "Bei schlechtem Schützen: herausgefallene Beutetasche aufheben."
+      "Zeit abgelaufen, während Michael noch im Laden ist = Polizei, Fehlschlag. Nicht genug Beute = Fehlschlag.",
+      "Schlau: Gas auf die Straße werfen oder alle 5 Granaten verbrauchen = Fehlschlag; keine normalen Granaten werfen; Michael nicht vor dem Gas in den Laden (Tarnung).",
+      "Crew-Mitglied stirbt oder wird zurückgelassen = Fehlschlag; Franklin darf die Crew nicht verlieren und nicht vom Bike fallen.",
+      "Primo, Burrito, Bikes oder Benson zerstört bzw. zurückgelassen = Fehlschlag.",
+      "Laut mit schlechtem Schützen: Wachmann entkommt oder Managerin ruft Polizei = Fehlschlag.",
+      "Franklin darf im LS River nicht sterben: Michael muss die Polizeiautos schnell wegrammen.",
+      "Mit Fahndung nicht in die Lockup-Garage fahren: erst Polizei abschütteln."
     ],
-    "source": "https://gta.fandom.com/wiki/The_Jewel_Store_Job"
+    "source": "https://gta.fandom.com/wiki/The_Jewel_Store_Job https://gta.fandom.com/de/wiki/Der_Juwelenraub https://www.powerpyx.com/gta-v-the-jewel-store-job-smart-approach-gold-medal-walkthrough/ https://www.gamepressure.com/gtav/16-the-jewel-store-job-smart-variant/z154dd https://www.gamepressure.com/gtav/13-the-jewel-store-job-loud-variant/ze54da https://www.pcgames.de/GTA-5-Grand-Theft-Auto-5-Spiel-4795/Tipps/GTA-5-Komplettloesung-Tipps-zu-allen-Hauptmissionen-1088792/22/"
   },
   {
     "order": 15,
     "name_en": "Mr. Philips",
     "name_de": "Mr. Philips",
-    "character": "Trevor",
+    "character": "Trevor (Start per Michael/Franklin im Wohnzimmer von Michaels Haus, danach nur Trevor)",
     "steps": [
-      "Nach Grapeseed fahren und die Lost-Biker konfrontieren.",
-      "Dem Van zu ihrem Versteck folgen.",
-      "Alle Lost-MC-Mitglieder (rot) töten.",
-      "Zu Ortegas Wohnwagen fahren und ihn mit dem Auto in den Fluss schieben.",
-      "Ortegas Schicksal wählen, dann zu Trevors Wohnwagen fahren."
+      "Als Michael oder Franklin Michaels Haus betreten und ins Wohnzimmer gehen; lange Zwischensequenz, danach steuerst du Trevor in Sandy Shores.",
+      "Optional zuerst zu Ammu-Nation: Schutzweste und Munition kaufen (Trevor hat anfangs nur Pistole und Schrotflinte).",
+      "In Trevors Pickup (Bodhi) steigen, Ron und Wade steigen mit ein; nach Grapeseed zum gelben Ziel fahren, Zwischensequenz mit den Bikern abwarten.",
+      "Dem roten Van folgen (nicht verlieren); Terry und Clay auf den Begleit-Motorrädern per Drive-by abschießen oder umfahren.",
+      "Am Wohnwagenpark der Lost aussteigen, links in Deckung gehen, Gegner der Reihe nach von Deckung zu Deckung erledigen; Medipack am Pickup oben an der Straße.",
+      "Gastanks neben Wohnwagen anschießen, um Gruppen zu töten; Spezialfähigkeit (Rage) bei Bedarf; fliehende Biker (rote Punkte) verfolgen und töten.",
+      "Wenn alle Gegner tot sind: zurück in den Bodhi, Wade wird weggeschickt; mit Ron zu Ortegas Wohnwagen am Fluss fahren.",
+      "Mit dem Pickup frontal gegen den Wohnwagen fahren und weiter Gas geben, bis er die Böschung hinab in den Fluss rollt.",
+      "Ortega bedrohen: Waffe auf ihn richten (zielen). Verschonen = nicht schießen und abwarten bis er wegläuft; Töten = schießen. Beides besteht die Mission.",
+      "In den Pickup steigen und Ron zu seinem Haus/Trevors Wohnwagen bringen (gelbe Markierung); Ron aussteigen lassen → Mission bestanden."
     ],
     "traps": [
-      "Dem Van mit Abstand folgen, ihn nicht vorher zerstören.",
-      "Wohnwagen nur schieben, nicht sprengen; Auto dabei nicht verlassen.",
-      "Viele Gegner: Deckung nutzen, Rüstung/Heilung beachten."
+      "Ron oder Wade nicht verletzen/töten und nicht zurücklassen → Fehlschlag.",
+      "Den Van während der Verfolgung nicht verlieren und nicht zerstören, bevor er am Versteck ankommt.",
+      "Im Wohnwagenpark nicht offen in der Mitte stehen: viele Schützen, auch Biker auf Fahrzeugen von der Seite.",
+      "Am Fluss nur den Wohnwagen schieben, Ortega nicht vorher erschießen; erst nach der Zwischensequenz zielen.",
+      "Nach der Mission sind Lost-Biker überall feindlich gegen Trevor.",
+      "Ab jetzt ist bis Wiedervereinte Freunde nur Trevor spielbar."
     ],
-    "source": "https://gta.fandom.com/wiki/Mr._Philips"
+    "source": "https://gta.fandom.com/wiki/Mr._Philips https://www.ign.com/wikis/gta-5/Mr._Philips https://gta.fandom.com/de/wiki/Mr._Philips https://www.gamepressure.com/gtav/17-mr-philips/z254de"
   },
   {
     "order": 16,
@@ -305,36 +392,49 @@
     "name_de": "Trevor Philips Industries",
     "character": "Trevor",
     "steps": [
-      "Zum Meth-Labor fahren.",
-      "Ortegas Männer (Aztecas, rot) in mehreren Wellen erschießen.",
-      "Chef nach draußen folgen, weitere Angreifer töten.",
-      "Zum Kühlraum gehen."
+      "Am Bar-Startpunkt (Yellow Jack Inn) Zwischensequenz mit Cheng und Übersetzer abwarten.",
+      "In den Bodhi steigen (Cheng + Übersetzer fahren mit) und zum Meth-Labor Liquor Ace in Sandy Shores fahren.",
+      "Nach Zwischensequenz (beide im Kühlraum eingesperrt) am Fenster in Deckung gehen und anrückende Aztecas erschießen; Gasflaschen/Autos anschießen.",
+      "Wenn Chef ruft: Chef nach draußen/aufs Dach folgen; Azteca, der hinten zur Treppe läuft, sofort erschießen.",
+      "Hinten am Gebäude wirft Chef dir einen Granatwerfer zu: damit die heranfahrenden Autos auf dem Parkplatz sprengen.",
+      "Chef ins Erdgeschoss folgen, in Deckung gehen und die Aztecas vor der Tür erledigen (Ortega ist evtl. dabei).",
+      "Wenn Chef Entwarnung gibt: zum Kühlraum (ice box, gelbe Markierung) gehen → Zwischensequenz, Mission bestanden."
     ],
     "traps": [
-      "Chef darf nicht sterben: Gegner nahe Chef zuerst erledigen.",
-      "Gegner kommen auch mit Fahrzeugen: Deckung, Granatwerfer nur auf Abstand."
+      "Chef, Cheng oder Übersetzer dürfen nicht sterben → Fehlschlag; keine Granaten in Chefs Nähe.",
+      "Cheng und Übersetzer nicht zurücklassen (nicht vom Labor wegfahren).",
+      "Immer in Deckung bleiben; Gegner kommen von mehreren Seiten (Fenster, Dach, Hinterhof).",
+      "Nicht ohne Chef vorstürmen; Ablauf geht erst weiter, wenn du ihm folgst."
     ],
-    "source": "https://gta.fandom.com/wiki/Trevor_Philips_Industries"
+    "source": "https://gta.fandom.com/wiki/Trevor_Philips_Industries https://www.ign.com/wikis/gta-5/Trevor_Philips_Industries https://gta.fandom.com/de/wiki/Trevor_Philips_Industries"
   },
   {
     "order": 17,
     "name_en": "Nervous Ron",
     "name_de": "Der nervöse Ron",
-    "character": "Trevor",
+    "character": "Trevor (mit Ron als KI-Begleiter)",
     "steps": [
-      "Aufs ATV steigen, zu Ammu-Nation fahren.",
-      "Scharfschützengewehr mit Zielfernrohr und Schalldämpfer holen.",
-      "Zu Ron fahren, auf den Wasserturm klettern.",
-      "Mit dem Sniper die Biker am Flugplatz ausschalten, Heli-Pilot abschießen.",
-      "Zum Flugzeug, Ron folgen, Ladung bei den Booten abwerfen.",
-      "Mit Ron um die Wette zur Landebahn fliegen."
+      "Auf das Quad (Blazer ATV) steigen und zu Ammu-Nation in Sandy Shores fahren.",
+      "Im Laden das Scharfschützengewehr mit Erweitertem Zielfernrohr und Schalldämpfer holen (gratis, Waffenmenü durchklicken und beides auswählen).",
+      "Wieder aufs Quad, zu Ron am Wasserturm nördlich des Flugplatzes fahren; Leiter bis ganz nach oben hochklettern.",
+      "Nachts mit dem Sniper Rons Weg sichern: nur schießen, wenn Ron einen Biker meldet; 2 Lampen am Funkmast ausschießen; Biker, der zu Ron am Tank läuft, sofort töten.",
+      "Anfliegender Hubschrauber: per Zielfernrohr den Piloten im Cockpit treffen, bis er abstürzt.",
+      "Nach Rons Bombe: vom Turm runter, zur Tankstelle des Flugplatzes, dann von Gebäude zu Gebäude in Deckung Richtung Hangar kämpfen und aufs Flugzeug.",
+      "Auf der Tragfläche (unendlich Munition): auf nächste Biker/Vans schießen; Tanklaster anschießen oder Bombe fernzünden, wenn Gegner nahe sind.",
+      "Am Ende der Piste sitzt Trevor in der zweiten Cuban 800: Vollgas, abheben, Fahrwerk einfahren, Höhe gewinnen; Biker auf dem Flügel durch starkes Rollen links/rechts abschütteln.",
+      "Ron folgen bis zum Ozean; tief fliegen (unter Radar von Fort Zancudo), schwarzen Höhenbalken nicht überschreiten.",
+      "Über den Booten in der markierten Zone/gelbem Rauch die Ladung abwerfen (Abwurftaste, Schacht öffnet automatisch).",
+      "Rennen gegen Ron zum McKenzie-Flugplatz (Grapeseed): auf der Piste aufsetzen und das Flugzeug im Hangar/Markierung abstellen."
     ],
     "traps": [
-      "Ron muss überleben: Gegner nahe Ron zuerst treffen.",
-      "Mission erfordert Flugzeug fliegen und Fracht abwerfen: tief fliegen.",
-      "Nicht über die Militärbasis fliegen (Abschuss)."
+      "Vom Wasserturm nicht zu früh weg (Aussichtspunkt verlassen) → Fehlschlag.",
+      "Nicht vorzeitig schießen oder Gegner verfehlen → Lost alarmiert → Fehlschlag; Ron stirbt/flieht → Fehlschlag.",
+      "Rons oder Trevors Quad nicht festfahren/zerstören; Cuban 800 nicht schwer beschädigen, Fahrwerk nicht crashen.",
+      "Nicht zu weit von Ron/der Cuban 800 entfernen.",
+      "Ladung rechtzeitig und nur über den Booten abwerfen; Boote und Schmugglercrew nicht beschädigen.",
+      "Über Fort Zancudo nicht hoch fliegen (Militär-Fahndung)."
     ],
-    "source": "https://gta.fandom.com/wiki/Nervous_Ron"
+    "source": "https://gta.fandom.com/wiki/Nervous_Ron https://www.ign.com/wikis/gta-5/Nervous_Ron https://gta.fandom.com/de/wiki/Der_nervöse_Ron"
   },
   {
     "order": 18,
@@ -342,55 +442,223 @@
     "name_de": "Drogenhölle",
     "character": "Trevor",
     "steps": [
-      "Zur O'Neil-Ranch fahren.",
-      "Alle O'Neil-Brüder töten und zum Meth-Labor im Keller vordringen.",
-      "Den Benzinkanister aufheben.",
-      "Benzinspur vom Labor bis nach draußen ziehen.",
-      "Auf die Benzinspur schießen, dann das Gebiet verlassen."
+      "Am Yellow Jack Inn (Sandy Shores) Zwischensequenz mit Cheng abwarten.",
+      "Zur O'Neil-Ranch fahren (gelbes Ziel) und am Aussichtshügel oberhalb der Farm stoppen.",
+      "Scharfschützengewehr mit Schalldämpfer wählen (vorher bei Ammu-Nation kaufen, falls fehlt).",
+      "Von oben leise die ca. 10 sichtbaren Brüder per Kopfschuss erledigen: zuerst die zwei Dosenschießer links, dann Balkon, dann rechts (zwei beladen einen Van, vor Abfahrt töten).",
+      "Mit Schrotflinte/Gewehr zum Haus, durch die Hintertür/links rein; an Ecken in Deckung gehen, Räume säubern, Spezialfähigkeit nutzen.",
+      "Kellertür auf der hinteren Seite im Erdgeschoss; im Meth-Labor den Mann mit Pistole sofort erschießen.",
+      "Benzinkanister (Jerry Can) aufheben, Feuertaste halten und rückwärts/vorwärts eine durchgehende Spur vom Labor durchs Haus bis nach draußen gießen.",
+      "Draußen ein paar Meter wegstellen, Waffe ziehen und auf die Benzinspur schießen → Zwischensequenz, Haus explodiert.",
+      "Gebiet verlassen (Quad/Fahrzeug nehmen, aus dem markierten Bereich fahren) → Mission bestanden."
     ],
     "traps": [
-      "Spur muss durchgehend bis außerhalb des Hauses reichen.",
-      "Nicht zu nah stehen, wenn die Spur gezündet wird (Explosion).",
-      "Kanister nicht verschwenden, nur auf dem Weg nach draußen gießen."
+      "Ungedämpfte Schüsse/Heavy Sniper alarmieren die ganze Farm.",
+      "Die Benzinspur muss lückenlos bis zum Ziel draußen reichen; nicht absetzen und Kanister nicht leer laufen lassen.",
+      "Nicht in der Spur stehen, wenn du sie anzündest; Abstand halten.",
+      "Im Haus lauern Gegner hinter Ecken; nicht durch die Vordertür stürmen."
     ],
-    "source": "https://gta.fandom.com/wiki/Crystal_Maze"
+    "source": "https://gta.fandom.com/wiki/Crystal_Maze https://www.ign.com/wikis/gta-5/Crystal_Maze https://gta.fandom.com/de/wiki/Drogenhölle"
   },
   {
     "order": 19,
     "name_en": "Friends Reunited",
     "name_de": "Wiedervereinte Freunde",
-    "character": "Trevor",
+    "character": "Trevor (mit Wade)",
     "steps": [
-      "Zum Lost-Wohnwagenpark (Stab City) fahren.",
-      "Leise Haftbomben an die markierten Wohnwagen kleben.",
-      "Wachen leise ausschalten; nach dem Legen die Bomben zünden.",
-      "Zu Wade zurück, nach Los Santos fahren.",
-      "Zur Wohnung von Wades Cousin fahren und Wade folgen."
+      "Zwischensequenz am Wohnwagen; mit Wade in den Bodhi steigen und zum Wohnwagenpark der Lost fahren; Wade gibt Haftbomben.",
+      "Aussteigen, Wade wartet im Auto. Schalldämpfer-Waffe ausrüsten und in den Schleichmodus (geduckt) gehen.",
+      "Einzelne Biker von hinten per Nahkampf-Stealthkill oder schallgedämpftem Kopfschuss töten; Duos schnell nacheinander; zuerst den Mann am Auto.",
+      "Lampen ausschießen verringert Sichtbarkeit; Opfer der Mobbing-Szene und die Frau im Wohnwagen ignorieren (melden nichts).",
+      "Haftbomben auf alle 5 markierten Wohnwagen werfen (hoher Bogen aus Distanz möglich); erst alle 5 platzieren.",
+      "Zurück Richtung Startpunkt/Wade gehen, außer Reichweite, dann alle Bomben zünden (Zündtaste für Haftbomben); aus Wohnwagen fliehende Gegner erledigen.",
+      "Zu Wade ins Auto steigen und nach Los Santos fahren; am Halt in den Vinewood Hills aussteigen und zu Fuß zum markierten Aussichtspunkt den Hang hochlaufen (Zwischensequenz).",
+      "Zurück ins Auto, nach Vespucci Beach zu Floyds Apartment fahren, Wade zur Tür folgen → Mission bestanden."
     ],
     "traps": [
-      "Bomben vor dem Verlassen des Parks zünden.",
-      "Nicht entdeckt werden, sonst greift der ganze Park an.",
-      "Wade nicht zurücklassen."
+      "Bomben vor dem Verlassen des Parks zünden (Ziel sagt: vor Verlassen detonieren).",
+      "Entdeckung löst Alarm aus und lockt Gegner aus Wohnwagen; dann in Deckung kämpfen statt fliehen.",
+      "Nicht zu nah an Wohnwagen stehen beim Zünden; nicht vor dem Platzieren aller 5 zünden.",
+      "Wade nicht zurücklassen und nicht verletzen.",
+      "Nicht rennen/ohne Ducken nahe an Biker heran → wirst gesehen."
     ],
-    "source": "https://gta.fandom.com/wiki/Friends_Reunited"
+    "source": "https://gta.fandom.com/wiki/Friends_Reunited https://www.ign.com/wikis/gta-5/Friends_Reunited https://www.gamepressure.com/gtav/21-friends-reunited/ze550d https://gta.fandom.com/de/wiki/Wiedervereinte_Freunde"
   },
   {
     "order": 20,
     "name_en": "Fame or Shame",
     "name_de": "Fame or Shame",
-    "character": "Michael",
+    "character": "Michael bis zur Arena, dann Trevor (automatischer Wechsel)",
     "steps": [
-      "Mit Trevor zur Maze Bank Arena fahren.",
-      "Die Arena betreten.",
-      "Lazlow zu Fuß verfolgen.",
-      "In den Truck (Phantom) steigen.",
-      "Lazlows roten Wagen verfolgen, bis er im Kanal liegen bleibt."
+      "Michaels Haus (M) betreten; Zwischensequenz mit Trevor.",
+      "Als Michael in sein Auto (Obey Tailgater) steigen, Trevor fährt mit; zur Maze Bank Arena fahren und auf dem markierten Parkplatz parken.",
+      "Aussteigen und durch den markierten Eingang in die Arena gehen (Event-Koordinator mit Klemmbrett nur fürs Gold schlagen, sonst ignorieren).",
+      "Nach Zwischensequenz steuerst du Trevor: Lazlow zu Fuß zum Ausgang der Arena verfolgen, nicht schießen.",
+      "Draußen zum JoBuilt Phantom (Sattelzug) rennen, als Fahrer einsteigen und warten bis Michael einsteigt.",
+      "Lazlows roten Dilettante verfolgen; Verkehr wegrammen ist ok; Bahngleise nicht befahren, auf Straße bleiben, Lazlow im Blick behalten.",
+      "Am Ende über die Sprungstelle in den LS-River-Kanal folgen; Lazlow bleibt stehen → Zwischensequenz, Mission bestanden."
     ],
     "traps": [
-      "Lazlow nicht töten und nicht entkommen lassen.",
-      "Truck nicht verlassen oder zerstören; dicht dranbleiben.",
-      "Trevor nicht zurücklassen."
+      "Lazlow nicht beschießen, nicht rammen, nicht töten → Fehlschlag.",
+      "Lazlow nicht zu weit davonfahren lassen (Verlust → Fehlschlag).",
+      "Den Anhänger nicht abkoppeln (Taste nicht drücken), Lkw schwer zu lenken: Kurven langsam.",
+      "Michael nicht zurücklassen; erst losfahren, wenn er sitzt."
     ],
-    "source": "https://gta.fandom.com/wiki/Fame_or_Shame_(mission)"
+    "source": "https://gta.fandom.com/wiki/Fame_or_Shame_(mission) https://www.ign.com/wikis/gta-5/Fame_or_Shame https://www.gamepressure.com/gtav/22-fame-or-shame/zf550e https://gta.fandom.com/de/wiki/Fame_or_Shame_(Mission)"
+  },
+  {
+    "order": 21,
+    "name_en": "Dead Man Walking",
+    "name_de": "Totgesagte leben länger",
+    "character": "Michael",
+    "steps": [
+      "Zum Galileo-Observatorium fahren und zu Dave gehen; Zwischensequenz (Michael wird bewusstlos geschlagen).",
+      "Im Leichenschauhaus: schnell aufstehen (nicht lange liegen); Michael würgt einen Arzt automatisch.",
+      "Unbewaffnet: Schleichmodus (Ducken) an, von hinten an den Wachmann heran und Nahkampf-Stealthkill; seine Pistole aufheben.",
+      "In den Leichenraum gehen und die markierten Leichen untersuchen (Interaktionstaste) → Telefonat mit Dave.",
+      "Bei der Bahre in Deckung warten und Agenten kommen lassen; Flur, Empfang (Agent hinter Tresen) und Aufzug von Deckung aus säubern; Medipack an der rechten Wand.",
+      "Treppe hoch, auf Agenten an Türen gefasst sein; oben in Deckung alle töten, Spezialfähigkeit (Zeitlupe) für Kopfschüsse.",
+      "Schwarzen Sack/Tasche mit Michaels Ausrüstung und Waffen öffnen.",
+      "Zum markierten Fenster im Archiv: Fenster zerschießen, hindurchspringen (landet im Container), aus dem Container klettern.",
+      "Sofort ein nahes Auto nehmen (Felon/Baller) und den 3-Sterne-Fahndungslevel abschütteln: Gassen, Tiefgaragen, unter Brücken verstecken.",
+      "Nach Anruf zu Franklin zu den Ölpumpen in El Burro Heights fahren → Zwischensequenz, Mission bestanden."
+    ],
+    "traps": [
+      "Zu lange auf dem Obduktionstisch liegen → Michael wird aufgeschnitten.",
+      "Keine Schutzweste anfangs: nicht frontal reinstürmen, immer Deckung.",
+      "Agenten verstecken sich hinter Empfangstresen, im Labor und kommen aus Aufzug/Treppen.",
+      "Nicht mit Fahndung zum Treffpunkt fahren; erst Sterne komplett verlieren.",
+      "Fenster muss zuerst zerschossen werden, sonst kein Sprung möglich."
+    ],
+    "source": "https://gta.fandom.com/wiki/Dead_Man_Walking https://www.ign.com/wikis/gta-5/Dead_Man_Walking https://www.gamepressure.com/gtav/25-dead-man-walking/zc5511 https://gta.fandom.com/de/wiki/Totgesagte_leben_länger"
+  },
+  {
+    "order": 22,
+    "name_en": "Three's Company",
+    "name_de": "Drei sind eine Gruppe",
+    "character": "Michael, Trevor (Pilot), Franklin (Scharfschütze) mit Wechseln",
+    "steps": [
+      "Als Michael zum FIB-Gebäude fahren und zu Dave gehen; Zwischensequenz.",
+      "In Daves Auto (Ubermacht Oracle) steigen und zum Hubschrauberplatz in El Burro Heights fahren.",
+      "Wechsel zu Trevor im Frogger/Maverick: Gas (Steigen) halten bis Höhe, dann vorwärts neigen und zum IAA-Hochhaus (Pillbox Hill, neben FIB) fliegen.",
+      "Über der markierten Dachkante langsam schweben (wenig Gas, nicht neigen) bis die Zwischensequenz startet.",
+      "Als Michael abseilen: Abseil-Eingabe halten bzw. wiederholen bis zum markierten Fenster; dort stoppen, zusehen, dann auf Aufforderung Fenster eintreten/schießen.",
+      "Michael nimmt Kerimov als Geisel. Wechsel zu Franklin (Dach gegenüber, Sniper): Agenten im Raum per Kopfschuss töten, Michael/Kerimov nicht treffen.",
+      "Zurück zu Michael, übrige Agenten mit Zeitlupe töten; warten, bis Trevor beide hochzieht.",
+      "Als Franklin den Piloten des ersten IAA-Hubschraubers abschießen (nicht die Schützen).",
+      "Als Michael aus dem Heli die übrigen IAA-Hubschrauber abschießen.",
+      "Wechsel zu Trevor, zurück nach El Burro Heights fliegen, in der Markierung langsam sinken (Gas loslassen) und landen → Mission bestanden."
+    ],
+    "traps": [
+      "Michael, Kerimov, Trevor oder Franklin sterben → Fehlschlag; Kerimov nie treffen.",
+      "Heli nicht in Gebäude/Kran crashen; im Häuserbereich langsam fliegen.",
+      "Zur Landung zu Trevor wechseln, sonst schwebt der KI-Pilot nur über dem Platz.",
+      "Franklins Position wird auch von einem Heli angegriffen: schnell den Piloten treffen.",
+      "Zum Abseilen exakt über dem Dachrand schweben, sonst startet die Sequenz nicht."
+    ],
+    "source": "https://gta.fandom.com/wiki/Three%27s_Company https://www.ign.com/wikis/gta-5/Three%27s_Company https://www.gamepressure.com/gtav/27-threes-company/ze5513 https://gta.fandom.com/de/wiki/Drei_sind_eine_Gruppe"
+  },
+  {
+    "order": 23,
+    "name_en": "By the Book",
+    "name_de": "Streng nach Vorschrift",
+    "character": "Michael (Fahrt/Scharfschütze) und Trevor (Folter), wechselnd",
+    "steps": [
+      "Nach Anruf von Steve Haines zum Lagerhaus Walker & Sons in Banning; Zwischensequenz.",
+      "Als Michael in Daves Auto (Ubermacht Oracle) nach Rockford Hills zum Haus fahren (falsche Adresse) → Wechsel zu Trevor.",
+      "Folter-Menü: mit links/rechts Werkzeug wählen, bestätigen. Jedes Werkzeug einmal: 1. Schraubenschlüssel (Schlagtaste drücken).",
+      "Nach Runde 1 als Michael nach Chumash fahren, auf dem Hügel/Parkplatz gegenüber zum Sniper gehen und durchs Zielfernrohr schauen.",
+      "2. Runde Trevor: Zange – Taste halten zum Greifen, rechten Stick kreisen bis der Zahn raus ist.",
+      "3. Runde: Kanister (Waterboarding) – Taste drückt Stuhl nach hinten, gießen per Stick in kurzen Stößen; sofort aufhören, wenn Haines spricht.",
+      "4. Runde: Autobatterie – beide Klemmen-Tasten halten zum Stromstoß, kurz, Pausen; aufhören, wenn Haines spricht.",
+      "Bei Herzstillstand: Adrenalinspritze wählen und injizieren (max. 3x möglich).",
+      "Als Michael das Ziel suchen: Mann mit Bart, Kettenraucher, raucht mit LINKER Hand, roter Overall/Shirt; nur ihn mit Kopfschuss töten.",
+      "Als Trevor Mr. K zum Truck (Bodhi) führen, zum Flughafen Los Santos fahren und dort absetzen → Mission bestanden."
+    ],
+    "traps": [
+      "Herzfrequenz über ca. 200 BPM → Herzstillstand; nach 3 Spritzen stirbt Mr. K → Fehlschlag.",
+      "Nicht zu lange am Stück foltern; Herzmonitor beobachten, Pausen machen.",
+      "Nicht auf Partygäste schießen, nur das identifizierte Ziel (falsches Ziel wohl Fehlschlag, nicht verifiziert).",
+      "Zielposition ändert sich beim Wiederholen; immer anhand Linkshand-Zigarette prüfen.",
+      "Mr. K am Ende nicht töten (Haines' Befehl ignorieren), sondern zum Flughafen fahren.",
+      "Exakte Tasten der Folter sind Kontext-Hinweise; Gamepad-Belegung variiert, ggf. Hilfetext prüfen."
+    ],
+    "source": "https://gta.fandom.com/wiki/By_the_Book https://www.ign.com/wikis/gta-5/By_the_Book https://www.gamepressure.com/gtav/28-by-the-book/zf5514 https://www.powerpyx.com/?p=326757 https://gta.fandom.com/de/wiki/Streng_nach_Vorschrift"
+  },
+  {
+    "order": 24,
+    "name_en": "Hood Safari",
+    "name_de": "Stadtsafari",
+    "character": "Franklin oder Trevor (Wechsel möglich), mit Lamar",
+    "steps": [
+      "Zu Franklins Haus in Strawberry gehen, Mission startet; Zwischensequenz mit Lamar, Denise, Trevor.",
+      "In Lamars Van (Speedo) als Fahrer einsteigen, warten bis alle drin sind, zur Grove Street fahren.",
+      "Aussteigen und Lamar zum Haus folgen; Zwischensequenz, der Deal platzt.",
+      "Ballas-Schießerei: sofort in Deckung, mit Schrotflinte/Gewehr Gegner erledigen; von Deckung zu Deckung die Straße entlang; bei niedriger Gesundheit zum anderen Charakter wechseln.",
+      "Wenn Polizei kommt: die ersten Streifenwagen ausschalten, Lamar durch die Gasse zum LS River folgen.",
+      "Am Kanal einen der drei Seasharks (Jetskis) nehmen; MC Clip kann ignoriert werden.",
+      "Den Kanal hinunter Richtung Meer fahren; Drive-by-Auto und Helikopter ignorieren, einfach weiterfahren.",
+      "Wenn Lamar sagt aufteilen: einfachste Wahl allein weiterfahren und den Fahndungslevel abschütteln → Mission endet.",
+      "Falls mit Lamar/Trevor: zu Fuß Polizei abhängen, dann Lamar nach Hause bzw. Trevor zum Strip-Club fahren."
+    ],
+    "traps": [
+      "Lamar, Franklin oder Trevor sterben → Fehlschlag.",
+      "Lamar nicht zurücklassen, bis zur Aufteilung bei ihm bleiben.",
+      "Vor dem Aufteilen ggf. zu gewünschtem Charakter wechseln; danach kein Wechsel mehr möglich.",
+      "Viele Ballas in Felons von allen Seiten; nicht frei auf der Straße stehen.",
+      "Fahndung erst komplett verlieren, bevor du zum Ziel fährst."
+    ],
+    "source": "https://gta.fandom.com/wiki/Hood_Safari https://www.ign.com/wikis/gta-5/Hood_Safari https://gta.fandom.com/de/wiki/Stadtsafari"
+  },
+  {
+    "order": 25,
+    "name_en": "Scouting the Port",
+    "name_de": "Auskundschaften des Hafens",
+    "character": "Trevor (mit Floyd und Wade)",
+    "steps": [
+      "In Floyds Apartment (Vespucci Beach) starten; in Trevors Bodhi steigen, Floyd und Wade fahren mit; zum Hafen Pier 400 fahren.",
+      "Am Tor warten bis geöffnet, neben dem Dispatch-Büro in der Markierung parken; Floyd zu Fuß folgen.",
+      "In den Dock Handler steigen; zu den markierten blauen Containern fahren, Greifer absenken, ankoppeln (Steuerkreuz rechts/Greiftaste), anheben.",
+      "Container vorsichtig zum Ladebereich fahren und in der Markierung absetzen; zweiten Container genauso.",
+      "Zum Containerkran gehen, Leiter und Treppen bis zur Kabine hochklettern; dort einsteigen.",
+      "Kran: ein Stick fährt den Kran, der andere die Winde; Container greifen, über den Lkw-Auflieger fahren, absenken und lösen; 2x.",
+      "Kabine verlassen, über das Geländer zum Ende des Laufstegs (Markierung) gehen.",
+      "Handy-Kamera öffnen und 3 Fotos machen: Bug (vorn) des Frachters, Wachmann an der Gangway, Heck (hinten); dann Fotos an Ron senden.",
+      "Kran hinunterklettern, in den beladenen Lkw (JoBuilt Hauler) mit Floyd steigen, zum markierten Dock im Südosten fahren, aussteigen → Zwischensequenz (Aktentasche).",
+      "Sperrgebiet zu Fuß/Fahrzeug verlassen und zu Floyds Apartment fahren; Plan wählen: Frachter (A) oder Hochsee (B)."
+    ],
+    "traps": [
+      "Unruhe im Hafen (Waffe ziehen, Arbeiter schlagen/überfahren, Merryweather angreifen) → Fehlschlag.",
+      "Container nicht rammen/beschädigen; langsam fahren und absetzen.",
+      "Nicht vom Kran fallen; beim Klettern langsam gehen.",
+      "Fotos müssen das jeweilige Ziel gut zeigen, sonst Wiederholung; danach an Ron (Kontakte) senden.",
+      "Mit dem Lkw keine Hafenarbeiter überfahren.",
+      "Planwahl ist endgültig: B erfordert zusätzlich Mission Cargobob (Heli fliegen)."
+    ],
+    "source": "https://gta.fandom.com/wiki/Scouting_the_Port https://www.ign.com/wikis/gta-5/Scouting_the_Port https://www.gamepressure.com/gtav/30-scouting-the-port/z15516 https://gta.fandom.com/de/wiki/Auskundschaften_des_Hafens"
+  },
+  {
+    "order": 26,
+    "name_en": "Minisub",
+    "name_de": "Miniatur-U-Boot",
+    "character": "Trevor",
+    "steps": [
+      "Scharfschützengewehr (am besten mit Schalldämpfer) dabeihaben; zum Hafen South Los Santos zum Frachter Daisy Lee fahren.",
+      "Variante leise: am Kai auf der Seite parken, wo das gelbe U-Boot sichtbar über dem Wasser hängt.",
+      "Mit dem Sniper alle 4 Halteseile des U-Boots einzeln durchschießen, bis es ins Wasser fällt.",
+      "Alternative: an Bord gehen, den einzigen Wachmann umgehen oder leise töten, am Kontrollpult die Seile lösen.",
+      "Ins Wasser springen, zum U-Boot schwimmen und einsteigen.",
+      "Nach Westen zum Extraktionspunkt (gelber Ring unter Wasser, Pier 400) fahren; nah an der Oberfläche bleiben, Hindernisse meiden.",
+      "Im Ring stoppen und warten, bis Floyd das U-Boot per Kran auf den Lkw lädt.",
+      "In den Lkw steigen, zum markierten Lagerhaus westlich fahren, in der Markierung anhalten und aussteigen → Mission bestanden."
+    ],
+    "traps": [
+      "Ungedämpfte Schüsse oder Gesehenwerden an Bord alarmieren die Besatzung.",
+      "Alle 4 Seile müssen getroffen werden, sonst fällt das U-Boot nicht.",
+      "U-Boot nicht zu tief steuern; am Grund viele Hindernisse.",
+      "Mit dem Lkw samt U-Boot langsam fahren, nicht kippen oder crashen.",
+      "Floyd nicht verletzen."
+    ],
+    "source": "https://gta.fandom.com/wiki/Minisub https://www.ign.com/wikis/gta-5/Minisub https://www.gamepressure.com/gtav/31-minisub/z25517 https://gta.fandom.com/de/wiki/Miniatur-U-Boot"
   }
 ]

@@ -84,4 +84,12 @@ public class VisionTests
         Assert.Null(SceneWatcher.Clean("Werbung auf www.spam.de"));
         Assert.Null(SceneWatcher.Clean("  "));
     }
+
+    [Fact]
+    public void HelpBoxClimbHintGoesToTheMod()
+    {
+        Assert.Equal("climb", ScreenReader.HelpAction("Drücke [Leertaste] um über das Auto auf das Dach zu klettern, und das Fenster zu erreichen."));
+        Assert.Equal("sneak", ScreenReader.HelpAction("Vermeide es, die Bewohner zu alarmieren."));
+        Assert.Null(ScreenReader.HelpAction("Wenn du unbewaffnet bist, schleiche dich von hinten an einen Gegner an."));
+    }
 }
