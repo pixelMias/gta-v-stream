@@ -540,6 +540,9 @@ std::string Game::startTask(const std::string& id, const json::Value& body) {
         // Journal 30.11.: the AI ordered "fight" while badly hurt and died; below 70 % health the mod refuses.
         int maxHealth = std::max(1, nat::GET_ENTITY_MAX_HEALTH(ped) - 100);
         if (nat::GET_ENTITY_HEALTH(ped) - 100 < maxHealth * 7 / 10) return "too_hurt";
+        // 3.12.: one mugger at 20:26, then "fight" every minute for 50 minutes with nobody there; the task blocked
+        // the way to the next mission. Nobody fighting us within 60 m: refuse, so the AI player sees it.
+        if (!inMission() && !anyoneFighting(ped)) return "no_enemy";
         if (!t.timeoutMs) t.timeoutMs = 30000;
     } else if (t.cmd == "idle") {
         t.timeoutMs = static_cast<uint64_t>(std::clamp(body["seconds"].asNumber(10), 2.0, 60.0) * 1000);
@@ -684,6 +687,8 @@ void Game::taskProgress() {
     } else if (c == "fight" && inMission()) {
         // Mission fight runs through defend(); nobody to fight after 3 s: hand back to the mission default.
         if (now - task_.started > 3000 && !(defendAgainst_ && now < defendUntil_)) { endTask("done", "no_enemy"); return; }
+    } else if (c == "fight") {
+        if (now - task_.started > 3000 && !anyoneFighting(ped)) { endTask("done", "no_enemy"); return; }
     } else if (c == "flee") {
         if (task_.startWanted > 0 && nat::GET_PLAYER_WANTED_LEVEL(player) == 0) { endTask("done", "escaped"); return; }
     }
@@ -2366,6 +2371,19 @@ void Game::shootControl() {
 }
 
 /// An enemy, or the biker we were told to shoot off his bike (no blip of his own, not "in combat" with us).
+/// Someone within 60 m fighting us (or a red blip in a mission): there is something to fight.
+bool Game::anyoneFighting(Ped me) {
+    static int peds[256];
+    int n = shv::api().worldGetAllPeds(peds, 256);
+    Vector3 pos = nat::GET_ENTITY_COORDS(me, TRUE);
+    for (int i = 0; i < n; i++) {
+        if (peds[i] == me || downPed(peds[i])) continue;
+        if (dist2d(nat::GET_ENTITY_COORDS(peds[i], TRUE), pos.x, pos.y) > 60.f) continue;
+        if (nat::IS_PED_IN_COMBAT(peds[i], me) || hostilePed(peds[i], me)) return true;
+    }
+    return false;
+}
+
 bool Game::combatTarget(Ped p, Ped me) {
     return hostilePed(p, me) || (p && p == shootDriver_ && !downPed(p) && !isLamar(p));
 }

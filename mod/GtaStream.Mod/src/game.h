@@ -171,6 +171,7 @@ private:
     bool flanking_ = false;
     int targetDrove_ = 0, lastObjectiveEntity_ = 0, shootDriver_ = 0;
     bool combatTarget(Ped p, Ped me);
+    bool anyoneFighting(Ped me);
     uint64_t targetDroveAt_ = 0, lastChaseTrace_ = 0, chaseCarUntil_ = 0;
     int chaseCar_ = 0;
     // Reaching a parked objective vehicle on foot: 0 enter task, 1 nav mesh, 2 straight (pushes gates open), 3 climb

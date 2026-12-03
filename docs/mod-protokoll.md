@@ -78,7 +78,7 @@ laufen; ohne Ziel auf der Karte (Dialog, Zwischensequenz) wartet sie.
 | `exit_vehicle` | – | `done`, wenn sie draußen ist |
 | `wander` | `style`; `timeoutS` (120) | `done` nach Ablauf |
 | `flee` | `timeoutS` (60) | `done` nach Ablauf oder wenn die Fahndung weg ist |
-| `fight` | `timeoutS` (30) | `done` nach Ablauf |
+| `fight` | `timeoutS` (30) | `done` nach Ablauf oder sobald niemand mehr kämpft (`no_enemy`); außerhalb von Missionen ohne Gegner in 60 m gleich abgelehnt (`no_enemy`) |
 | `idle` | `seconds` (2–60) | `done` nach Ablauf |
 | `stop` | – | sofort `done`, 10 s keine Standard-Fahrt |
 
