@@ -18,6 +18,8 @@ public sealed class PlayerAgent
     public TimeSpan QuietSpeechGap { get; init; } = TimeSpan.FromSeconds(60);
     /// <summary>Optional: what is on screen, one sentence from a screenshot. Refreshed before urgent decisions.</summary>
     public Vision.SceneWatcher? Scene { get; init; }
+    /// <summary>The skills and their preconditions: only what fits the situation reaches the brain.</summary>
+    public SkillRegistry Skills { get; init; } = SkillRegistry.Default;
     /// <summary>Optional: cheat sheets for story missions, chosen by the title read from the screen.</summary>
     public MissionNotes? Notes { get; init; }
     /// <summary>Optional: where the current mission's title is kept, so a studio restart mid-mission keeps the notes.</summary>
@@ -167,8 +169,12 @@ public sealed class PlayerAgent
                          (_newSinceSpeech > 0 || now - _lastSpeech >= TimeSpan.FromMinutes(3));
         string? running;
         lock (_recent) running = _task?.Label;
-        var context = new PlayerContext(Name, state.Mode, PlayerLimits.StateLine(_mod.State), _recent.ToList(), trigger, _goal,
-            running, _highlights.ToList(), hello.Commands, Places(hello), wantSpeech, state.InVehicle, state.WantedLevel, Scene?.Line(), _missionNotes);
+        var recent = _recent.ToList();
+        var situation = Situation.From(_mod.State, state.Mode, recent, running);
+        var options = Skills.Available(situation, hello.Commands.ToHashSet(), Places(hello));
+        var context = new PlayerContext(Name, state.Mode, PlayerLimits.StateLine(_mod.State), recent, trigger, _goal,
+            running, _highlights.ToList(), options.Names, options.Places, wantSpeech, situation.InVehicle, situation.Wanted, Scene?.Line(),
+            _missionNotes, situation);
 
         var raw = await _brain.Decide(context, ct);
         Decisions++;
@@ -176,7 +182,8 @@ public sealed class PlayerAgent
         var d = PlayerLimits.Sanitize(raw, context);
         if (d.Goal is not null) _goal = d.Goal;
         LastDecision = $"{trigger} → {d.Command?.ToString() ?? "weiter"}{(d.Say is null ? "" : $" | sagt: {d.Say}")}";
-        Console.WriteLine($"[spieler/{d.Source}] {trigger} → {d.Command?.ToString() ?? "weiter"}{(d.Thought is null ? "" : $" | {d.Thought}")}");
+        Console.WriteLine($"[spieler/{d.Source}] {trigger} [{string.Join(",", situation.Tags())}] Optionen: " +
+                          $"{string.Join(",", options.Names.Append(SkillRegistry.Fallback))} → {d.Command?.ToString() ?? "weiter"}{(d.Thought is null ? "" : $" | {d.Thought}")}");
 
         // Journal: after every "stuck" Viktor sent the same goto again, which reset the mod's recovery each time.
         // But if the mod no longer runs any task (it ended without us noticing), the same command is a real restart.

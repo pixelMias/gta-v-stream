@@ -30,7 +30,12 @@ public sealed record PlayerDecision(string? Goal, string? Thought, string? Say, 
     public double Speed => Energy switch { "hyped" => 1.15, "calm" => 0.95, _ => 1.0 };
 }
 
-/// <summary>Everything the brain gets for one decision. Built by the agent from the mod's state and events.</summary>
+/// <summary>
+/// Everything the brain gets for one decision. Built by the agent from the mod's state and events.
+/// <see cref="Commands"/> are only the skills whose precondition holds now (without "none"), <see cref="Places"/> only
+/// the places a goto may use now (<see cref="SkillRegistry.Available"/>). <see cref="Correction"/> is the error of the
+/// previous answer on a retry; <see cref="TextOnly"/>: there is nothing to choose, only goal, thought and line.
+/// </summary>
 public sealed record PlayerContext(
     string Name,
     string Mode,
@@ -46,7 +51,14 @@ public sealed record PlayerContext(
     bool InVehicle,
     int Wanted,
     string? Scene = null,
-    string? MissionNotes = null);
+    string? MissionNotes = null,
+    Situation? Situation = null,
+    string? Correction = null,
+    bool TextOnly = false)
+{
+    /// <summary>The structured situation; a basic one from the context fields if the agent gave none (tests).</summary>
+    public Situation Situation { get; init; } = Situation ?? new Situation(Mode, InVehicle: InVehicle, Wanted: Wanted, RunningTask: RunningTask);
+}
 
 public interface IPlayerBrain
 {
@@ -68,7 +80,7 @@ public static class PlayerLimits
     public const int Say = 200;
 
     /// <summary>
-    /// Keeps only what is allowed: known command and place, filtered and length-checked texts. The LLM never names
+    /// Keeps only what is allowed: offered command and place, filtered and length-checked texts. The LLM never names
     /// natives or coordinates (concept, section 4), and a decision that breaks a rule loses that part only.
     /// </summary>
     public static PlayerDecision Sanitize(PlayerDecision d, PlayerContext c)
@@ -78,25 +90,14 @@ public static class PlayerLimits
         PlayerCommand? cmd = d.Command;
         if (cmd is not null)
         {
+            // The rules about what fits the situation are skill preconditions now (SkillRegistry); this is only the
+            // safety net: a command must be one of the offered ones.
             var ok = c.Commands.Contains(cmd.Cmd) && c.Mode is "autopilot" or "quiet";
             if (cmd.Cmd == "goto" && (cmd.Place is null || !c.Places.Any(p => p.Id == cmd.Place))) ok = false;
             if (cmd.Mode is not null and not ("drive" or "walk" or "run")) cmd = cmd with { Mode = null };
             if (cmd.Style is not null and not ("careful" or "normal" or "reckless")) cmd = cmd with { Style = null };
             if (cmd.Cmd != "goto") cmd = cmd with { Place = null };
             if (cmd.Seconds is { } s) cmd = cmd with { Seconds = Math.Clamp(s, 2, 60) };
-            // Fighting makes sense when someone attacked, we are already in combat, or the objective is an enemy.
-            var combat = c.RecentEvents.Any(e => e.Contains("greift dich an") || e.Contains("Du schlägst zurück"))
-                         || c.StateLine.Contains("im Kampf") || c.StateLine.Contains("feindliche Person");
-            // In a story mission the mod follows the objective; a flee or wander would lose Lamar and fail it.
-            // Allowed there: back to the objective, a fight when there is one, a car to chase a fleeing enemy.
-            if (c.Places.Any(p => p.Id == "objective") &&
-                !((cmd.Cmd == "goto" && cmd.Place == "objective") || (cmd.Cmd == "fight" && combat) ||
-                  (cmd.Cmd == "enter_vehicle" && !c.InVehicle && c.StateLine.Contains("feindliche Person")))) ok = false;
-            // Journal 30.11.: getting out at the pier just to stand around ended in fights and deaths. In free roam he
-            // stays in the car; missions get him out themselves.
-            if (cmd.Cmd == "exit_vehicle" && !c.Places.Any(p => p.Id == "objective")) ok = false;
-            // Night 29./30.11.: "fight" every minute with nobody around. Only when someone actually attacked.
-            if (cmd.Cmd == "fight" && !combat) ok = false;
             if (!ok) cmd = null;
         }
         var energy = d.Energy is "calm" or "hyped" ? d.Energy : "normal";

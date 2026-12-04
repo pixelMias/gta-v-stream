@@ -104,13 +104,25 @@ public class GameAdapterTests
         Assert.DoesNotContain("Regen", indoorLine);
     }
 
+    private static readonly string[] ModCommands = ["goto", "wander", "flee", "fight", "enter_vehicle", "stop", "idle"];
+    private static readonly (string Id, string Name)[] FreePlaces = [("pier", "Del Perro Pier"), ("flughafen", "Flughafen Los Santos")];
+
+    /// <summary>A context as the agent builds it: only the skills whose preconditions hold in the situation.</summary>
+    internal static PlayerContext Context(Situation s, string trigger = "Zeit für eine neue Entscheidung.", bool wantSpeech = true,
+        IReadOnlyList<(string Id, string Name)>? places = null)
+    {
+        var all = places ?? (s.Mission ? [("objective", "Missionsziel"), .. FreePlaces] : FreePlaces);
+        var options = SkillRegistry.Default.Available(s, ModCommands, all);
+        return new("Viktor", s.Mode, "Lage", [], trigger, null, s.RunningTask, [], options.Names, options.Places, wantSpeech,
+            s.InVehicle, s.Wanted, Situation: s);
+    }
+
     private static PlayerContext Context(string mode = "autopilot", bool inVehicle = true, int wanted = 0, string? task = null,
         string trigger = "Zeit für eine neue Entscheidung.") =>
-        new("Viktor", mode, "im Auto", [], trigger, null, task, [], ["goto", "wander", "flee", "enter_vehicle", "stop"],
-            [("pier", "Del Perro Pier"), ("flughafen", "Flughafen Los Santos")], WantSpeech: true, inVehicle, wanted);
+        Context(new Situation(mode, InVehicle: inVehicle, Wanted: wanted, RunningTask: task), trigger);
 
     [Fact]
-    public void Sanitize_keeps_only_allowed_commands_and_clean_text()
+    public void Sanitize_keeps_only_offered_commands_and_clean_text()
     {
         var c = Context();
         var ok = PlayerLimits.Sanitize(new PlayerDecision("Zum Pier", "Sonnenuntergang", "Los geht's.", new PlayerCommand("goto", "pier", "drive", "reckless"), "llm"), c);
@@ -124,24 +136,23 @@ public class GameAdapterTests
         Assert.Null(dirty.Thought);
         Assert.Null(dirty.Say);
         Assert.Null(PlayerLimits.Sanitize(new PlayerDecision(null, null, "Hallo", null, "llm"), c with { WantSpeech = false }).Say);
-        var mission = c with { Places = [("objective", "Missionsziel"), ("pier", "Del Perro Pier")] };
+        var mission = Context(new Situation("autopilot", InVehicle: true, Mission: true, ObjectiveKind: "marker", Wanted: 2));
         Assert.Null(PlayerLimits.Sanitize(new PlayerDecision(null, null, null, new PlayerCommand("flee"), "llm"), mission).Command);
         Assert.NotNull(PlayerLimits.Sanitize(new PlayerDecision(null, null, null, new PlayerCommand("goto", "objective"), "llm"), mission).Command);
+        Assert.Null(PlayerLimits.Sanitize(new PlayerDecision(null, null, null, new PlayerCommand("goto", "pier"), "llm"), mission).Command);
     }
 
     [Fact]
     public void Mission_fight_only_against_enemies_and_state_shows_combat()
     {
-        var fightCtx = Context() with { Commands = ["goto", "fight", "enter_vehicle"], Places = [("objective", "Missionsziel")], InVehicle = false };
-        var fight = new PlayerDecision(null, null, null, new PlayerCommand("fight"), "llm");
-        // Lamar as the objective (no "feindlich"): no fight, no car
-        Assert.Null(PlayerLimits.Sanitize(fight, fightCtx with { StateLine = "Missionsziel: eine Person" }).Command);
-        Assert.Null(PlayerLimits.Sanitize(new PlayerDecision(null, null, null, new PlayerCommand("enter_vehicle"), "llm"),
-            fightCtx with { StateLine = "Missionsziel: eine Person" }).Command);
-        var enemy = fightCtx with { StateLine = "Missionsziel: eine feindliche Person. kein aktiver Befehl." };
-        Assert.NotNull(PlayerLimits.Sanitize(fight, enemy).Command);
-        Assert.NotNull(PlayerLimits.Sanitize(new PlayerDecision(null, null, null, new PlayerCommand("enter_vehicle"), "llm"), enemy).Command);
-        Assert.NotNull(PlayerLimits.Sanitize(fight, fightCtx with { StateLine = "im Kampf" }).Command);
+        // Lamar as the objective (not hostile): neither fight nor a car
+        var lamar = Context(new Situation("autopilot", Mission: true, ObjectiveKind: "person"));
+        Assert.DoesNotContain("fight", lamar.Commands);
+        Assert.DoesNotContain("enter_vehicle", lamar.Commands);
+        var enemy = Context(new Situation("autopilot", Mission: true, ObjectiveKind: "person", ObjectiveHostile: true));
+        Assert.Contains("fight", enemy.Commands);
+        Assert.Contains("enter_vehicle", enemy.Commands);
+        Assert.Contains("fight", Context(new Situation("autopilot", Mission: true, ObjectiveKind: "marker", InCombat: true)).Commands);
         Assert.True(PlayerLimits.Urgent("defending"));
 
         var state = State(inVehicle: false);
@@ -155,7 +166,8 @@ public class GameAdapterTests
         Assert.Contains("eine feindliche Person", line);
         Assert.Contains("kein aktiver Befehl", line);
 
-        var rule = new RulePlayerBrain().Decide(enemy, default).Result!;
+        var fromMod = Context(Situation.From(state, "autopilot", [], null));
+        var rule = new RulePlayerBrain().Decide(fromMod, default).Result!;
         Assert.Equal("fight", rule.Command?.Cmd);
     }
 
@@ -186,7 +198,7 @@ public class GameAdapterTests
         var reaction = (await brain.Decide(Context(task: "goto pier", trigger: "EINGRIFF von pixelfuchs: Reifen platzt."), default))!;
         Assert.NotNull(reaction.Say);
         Assert.Null((await brain.Decide(Context(mode: "copilot", wanted: 3), default))!.Command);
-        var mission = Context(inVehicle: false) with { Places = [("objective", "Missionsziel"), ("pier", "Del Perro Pier")] };
+        var mission = Context(new Situation("autopilot", Mission: true, ObjectiveKind: "marker"));
         Assert.Null((await brain.Decide(mission, default))!.Command);   // the mod follows the mission by itself
     }
 

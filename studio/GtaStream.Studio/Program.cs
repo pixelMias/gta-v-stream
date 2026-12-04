@@ -74,11 +74,11 @@ else
     mod = new ModConnection(new Uri(Env("GTASTREAM_MOD_URL") ?? "ws://127.0.0.1:7777/agent"));
     game = new GtaAdapter(mod, GtaAdapter.QuietHours(Env("GTASTREAM_QUIET_HOURS"), TimeProvider.System));
     var playerName = Env("GTASTREAM_PLAYER_NAME") ?? "Viktor";
-    IPlayerBrain brain = new RulePlayerBrain();
+    IPlayerBrain brain = new Decider(null, new RulePlayerBrain(), TimeSpan.FromSeconds(8));
     if (Env("ANTHROPIC_API_KEY") is not null)
     {
         var playerModel = Env("GTASTREAM_PLAYER_MODEL") ?? "claude-haiku-5-5";
-        brain = new FallbackPlayerBrain(new ClaudePlayerBrain(new AnthropicClient(), playerModel), brain, TimeSpan.FromSeconds(8));
+        brain = new Decider(new ClaudePlayerBrain(new AnthropicClient(), playerModel), brain, TimeSpan.FromSeconds(8));
         Console.WriteLine($"[spieler] {playerName} entscheidet mit {playerModel}, Regeln als Ersatz");
     }
     else Console.WriteLine($"[spieler] Kein ANTHROPIC_API_KEY: {playerName} folgt einfachen Regeln");

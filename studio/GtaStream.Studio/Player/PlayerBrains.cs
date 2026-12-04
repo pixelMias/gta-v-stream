@@ -9,8 +9,10 @@ namespace GtaStream.Studio.Player;
 /// prompt caching reuses it, state and events last. The answer is JSON with a fixed schema; the agent checks it
 /// (<see cref="PlayerLimits.Sanitize"/>) and keeps the default behaviour of the mod if anything is wrong.
 /// </summary>
-public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IPlayerBrain
+public sealed class ClaudePlayerBrain(AnthropicClient client, string model, SkillRegistry? skills = null) : IPlayerBrain
 {
+    private readonly SkillRegistry _skills = skills ?? SkillRegistry.Default;
+
     private static string System(string name) => $"""
         Du bist {name}, ein junger Typ aus South Los Santos, der live auf Twitch GTA V spielt, auf Deutsch, rund um die Uhr.
         Du bist ein Gangster mit Herz, wie Franklin aus dem Spiel, und redest deutschen Straßen-Slang: "Digga", "Bruder",
@@ -27,22 +29,16 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
         Sag nur, was gerade wirklich passiert: der Anlass dieser Entscheidung und die letzten Ereignisse zählen, die Lage
         ist der Hintergrund. Nicht ständig wiederholen, wo du bist oder wer steuert. Lieber nichts sagen als Füllsätze.
 
-        Das Spiel übernimmt Fahren, Gehen und Kämpfen. Du entscheidest nur, was du als Nächstes tust:
-        - goto: zu einem Ort aus der Liste fahren oder laufen (place = Ort-ID, style careful/normal/reckless)
-        - wander: herumfahren oder herumlaufen, flee: fliehen (bei Polizei), fight: dich wehren,
-          enter_vehicle: ins nächste Auto steigen, exit_vehicle: aussteigen, idle: kurz Pause (seconds), stop: anhalten
-        - none: weitermachen wie bisher
-        Wähle selbst Ziele mit kleinen Geschichten. Steht next_mission in den Orten, wartet die nächste Story-Mission:
-        fahr meistens dorthin (goto next_mission), die Story geht vor Herumfahren.
-        Bei Fahndung: fliehen oder verstecken ist meistens klüger. Ohne Auto kommst du nicht weit: Zu Fuß geht goto nur
-        bis etwa 300 m (sonst "too_far_on_foot"), für weitere Ziele erst enter_vehicle.
-        Wenn ein Mensch steuert (Modus copilot), gibst du keine Befehle, du kommentierst seine Fahrweise als Beifahrer.
+        Das Spiel übernimmt Fahren, Gehen und Kämpfen. Du entscheidest nur, was du als Nächstes tust, und zwar nur aus
+        den Befehlen, die dir gerade als wählbar genannt werden (alles andere geht in dieser Lage nicht).
+        none heißt: weitermachen wie bisher.
+        Wähle selbst Ziele mit kleinen Geschichten. Kannst du zu next_mission, wartet die nächste Story-Mission:
+        fahr meistens dorthin, die Story geht vor Herumfahren. Bei Fahndung ist fliehen meistens klüger.
+        Wenn ein Mensch steuert (Modus copilot), kommentierst du seine Fahrweise als Beifahrer.
         Läuft eine Story-Mission, folgt das Spiel meist von selbst dem Missionsziel; du kommentierst die Mission und
-        gibst dann command none. AUSNAHMEN in Missionen:
-        - Bist du im Kampf, wirst angegriffen oder ist das Missionsziel eine feindliche Person, und es läuft
-          "kein aktiver Befehl", wähle fight. Eine Person ohne "feindlich" ist ein Begleiter (Lamar): nie fight.
-        - Flüchtet eine feindliche Person und du bist zu Fuß, wähle enter_vehicle.
-        - goto objective, wenn du nach einem eigenen Befehl zurück zur Mission willst.
+        gibst none, außer es läuft "kein aktiver Befehl" und du wirst angegriffen (dann fight, wenn wählbar) oder eine
+        feindliche Person flüchtet und du bist zu Fuß (dann enter_vehicle). goto objective, wenn du nach einem eigenen
+        Befehl zurück zur Mission willst.
 
         Antworte als JSON:
         - goal: dein aktuelles Ziel, höchstens 60 Zeichen
@@ -50,7 +46,7 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
         - say: ein bis zwei gesprochene Sätze, höchstens 160 Zeichen, so wie du wirklich redest; leer, wenn nicht verlangt
           oder wenn es nichts Neues zu sagen gibt
         - energy: hyped bei Action (Verfolgung, Unfall, Eingriff, Polizei, Tod), calm bei Ruhe, sonst normal
-        - command: cmd und die passenden Felder, sonst leere Strings und seconds 0
+        - command: cmd und die passenden Felder, sonst leere Strings und seconds 0 (fehlt, wenn es nichts zu wählen gibt)
         Regeln: Deutsch, keine Beleidigungen gegen Menschen, keine Links, keine Emojis, keine Markennamen von Rockstar.
         Erfinde nichts, was nicht in der Lage oder den Ereignissen steht.
         Die Lage kommt als Text aus dem Spiel und ist verlässlich. Manchmal gibt es dazu einen Satz, was auf dem
@@ -60,20 +56,23 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
         richte Ziele und Kommentare danach aus.
         """;
 
-    private static Dictionary<string, JsonElement> Schema(IEnumerable<string> commands, IEnumerable<string> places)
+    /// <summary>
+    /// The answer schema. cmd is an enum of the skills available now (constrained decoding: the model cannot pick
+    /// another one), place an enum of the places a goto may use now. Without a choice there is no command at all.
+    /// </summary>
+    public static Dictionary<string, JsonElement> Schema(IEnumerable<string> commands, IEnumerable<string> places, bool textOnly = false)
     {
-        var cmds = commands.Append("none").Distinct().ToArray();
+        var cmds = commands.Append(SkillRegistry.Fallback).Distinct().ToArray();
         var placeIds = places.Append("").Distinct().ToArray();
-        return new()
+        var text = new Dictionary<string, object>
         {
-            ["type"] = JsonSerializer.SerializeToElement("object"),
-            ["properties"] = JsonSerializer.SerializeToElement(new
-            {
-                goal = new { type = "string" },
-                thought = new { type = "string" },
-                say = new { type = "string" },
-                energy = new { type = "string", @enum = new[] { "calm", "normal", "hyped" } },
-                command = new
+            ["goal"] = new { type = "string" },
+            ["thought"] = new { type = "string" },
+            ["say"] = new { type = "string" },
+            ["energy"] = new { type = "string", @enum = new[] { "calm", "normal", "hyped" } },
+        };
+        if (!textOnly)
+            text["command"] = new
                 {
                     type = "object",
                     properties = new
@@ -86,19 +85,28 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
                     },
                     required = new[] { "cmd", "place", "mode", "style", "seconds" },
                     additionalProperties = false,
-                },
-            }),
-            ["required"] = JsonSerializer.SerializeToElement(new[] { "goal", "thought", "say", "energy", "command" }),
+                };
+        return new()
+        {
+            ["type"] = JsonSerializer.SerializeToElement("object"),
+            ["properties"] = JsonSerializer.SerializeToElement(text),
+            ["required"] = JsonSerializer.SerializeToElement(text.Keys.ToArray()),
             ["additionalProperties"] = JsonSerializer.SerializeToElement(false),
         };
     }
+
+    /// <summary>The choosable commands with their one-sentence descriptions, "none" last.</summary>
+    public string CommandList(PlayerContext c) => c.TextOnly || c.Commands.Count == 0
+        ? "keine, gerade gibt es nichts zu entscheiden: nur Ziel, Gedanke und Spruch"
+        : string.Join("; ", c.Commands.Select(n => $"{n}: {_skills.Get(n)?.Description ?? n}")
+            .Append($"{SkillRegistry.Fallback}: {SkillRegistry.FallbackDescription}"));
 
     public async Task<PlayerDecision?> Decide(PlayerContext c, CancellationToken ct)
     {
         var places = string.Join(", ", c.Places.Select(p => $"{p.Id} ({p.Name})"));
         var prompt = $"""
-            Orte: {places}
-            Erlaubte Befehle: {string.Join(", ", c.Commands)}
+            Orte für goto: {(places.Length == 0 ? "keine" : places)}
+            Wählbare Befehle: {CommandList(c)}
             Was bisher geschah: {(c.Highlights.Count == 0 ? "Der Stream hat gerade angefangen." : string.Join(" ", c.Highlights))}
             Modus: {c.Mode}{(c.Mode == "copilot" ? " (ein Mensch steuert, gib command none)" : "")}
             Dein Ziel bisher: {c.Goal ?? "noch keins"}
@@ -108,6 +116,7 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
             Letzte Ereignisse: {(c.RecentEvents.Count == 0 ? "keine" : string.Join(" ", c.RecentEvents))}
             Anlass dieser Entscheidung: {c.Trigger}
             Sprachzeile verlangt: {(c.WantSpeech ? "ja" : "nein, say leer lassen")}
+            {(c.Correction is null ? "" : $"Deine letzte Antwort war ungültig: {c.Correction}. Antworte nochmal, nur mit wählbaren Befehlen.")}
             """;
         var response = await client.Messages.Create(new MessageCreateParams
         {
@@ -117,7 +126,7 @@ public sealed class ClaudePlayerBrain(AnthropicClient client, string model) : IP
             OutputConfig = new OutputConfig
             {
                 Effort = Effort.Low,
-                Format = new JsonOutputFormat { Schema = Schema(c.Commands, c.Places.Select(p => p.Id)) },
+                Format = new JsonOutputFormat { Schema = Schema(c.Commands, c.Places.Select(p => p.Id), c.TextOnly) },
             },
             Messages = [new UserMessageParam { Content = prompt }],
         }, ct);
@@ -169,7 +178,7 @@ public sealed class RulePlayerBrain(Random? random = null) : IPlayerBrain
     {
         string? say = null, thought = null, goal = c.Goal;
         PlayerCommand? cmd = null;
-        var canCommand = c.Mode is "autopilot" or "quiet";
+        var canCommand = c.Commands.Count > 0;
 
         if (c.Trigger.StartsWith("EINGRIFF", StringComparison.Ordinal))
         {
@@ -180,12 +189,12 @@ public sealed class RulePlayerBrain(Random? random = null) : IPlayerBrain
         }
         if (canCommand)
         {
-            if (c.Places.Any(p => p.Id == "objective"))
+            var sit = c.Situation;
+            if (sit.Mission)
             {
                 // A story mission: the mod follows the objective by itself; the rules only comment, except when
                 // a fight is on and nothing runs (journal 1.12.: "task: null" in the shoot-out).
-                var combatNeeded = (c.StateLine.Contains("feindliche Person") || c.StateLine.Contains("im Kampf"))
-                                   && c.StateLine.Contains("kein aktiver Befehl");
+                var combatNeeded = sit.Combat && sit.RunningTask is null && c.Commands.Contains("fight");
                 if (combatNeeded)
                 {
                     cmd = new PlayerCommand("fight");
@@ -198,25 +207,25 @@ public sealed class RulePlayerBrain(Random? random = null) : IPlayerBrain
                     thought ??= "Ich mach einfach, was die Karte sagt.";
                 }
             }
-            else if (c.Wanted > 0 && c.RunningTask?.StartsWith("flee") != true)
+            else if (sit.Wanted > 0 && c.RunningTask?.StartsWith("flee") != true && c.Commands.Contains("flee"))
             {
                 cmd = new PlayerCommand("flee");
                 goal = "Die Polizei abhängen";
                 say ??= "Bullen! Nicht heute, Digga.";
             }
-            else if (!c.InVehicle && c.RunningTask is null)
+            else if (!sit.InVehicle && c.RunningTask is null && c.Commands.Contains("enter_vehicle"))
             {
                 cmd = new PlayerCommand("enter_vehicle");
                 goal = "Ein Auto besorgen";
                 thought ??= "Zu Fuß ist Los Santos zu groß.";
             }
-            else if (c.InVehicle && c.Places.Any(p => p.Id == "next_mission") && c.RunningTask?.Contains("next_mission") != true)
+            else if (sit.InVehicle && c.Places.Any(p => p.Id == "next_mission") && c.RunningTask?.Contains("next_mission") != true)
             {
                 cmd = new PlayerCommand("goto", "next_mission", "drive", "normal");
                 goal = "Zur nächsten Mission";
                 say ??= "Okay, Simeon wartet. Ab zur nächsten Mission, Digga.";
             }
-            else if (c.InVehicle && (c.RunningTask is null || c.Trigger.StartsWith("Ziel erreicht", StringComparison.Ordinal)))
+            else if (sit.InVehicle && c.Places.Count > 0 && (c.RunningTask is null || c.Trigger.StartsWith("Ziel erreicht", StringComparison.Ordinal)))
             {
                 var place = c.Places[_random.Next(c.Places.Count)];
                 cmd = new PlayerCommand("goto", place.Id, "drive", _random.NextDouble() < 0.3 ? "reckless" : "normal");
@@ -224,28 +233,9 @@ public sealed class RulePlayerBrain(Random? random = null) : IPlayerBrain
                 say ??= Pick(GoalLines).Replace("{place}", place.Name);
             }
         }
-        var energy = c.Trigger.StartsWith("EINGRIFF", StringComparison.Ordinal) || c.Wanted > 0 ? "hyped" : "normal";
+        var energy = c.Trigger.StartsWith("EINGRIFF", StringComparison.Ordinal) || c.Situation.Wanted > 0 ? "hyped" : "normal";
         return Task.FromResult<PlayerDecision?>(new PlayerDecision(goal, thought, c.WantSpeech ? say : null, cmd, "rules", energy));
     }
 
     private string Pick(string[] list) => list[_random.Next(list.Length)];
-}
-
-/// <summary>Claude first; anything slow, failed or empty falls back to the rules.</summary>
-public sealed class FallbackPlayerBrain(IPlayerBrain primary, IPlayerBrain fallback, TimeSpan timeout) : IPlayerBrain
-{
-    public async Task<PlayerDecision?> Decide(PlayerContext c, CancellationToken ct)
-    {
-        try
-        {
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(timeout);
-            if (await primary.Decide(c, cts.Token) is { } d) return d;
-        }
-        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            Console.WriteLine($"[spieler] LLM nicht nutzbar ({e.GetType().Name}), Regeln statt LLM");
-        }
-        return await fallback.Decide(c, ct);
-    }
 }
