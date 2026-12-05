@@ -1497,7 +1497,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     } else {
         reachEntity_ = 0;
     }
-    // Steering along the GPS line: a new point ahead every 2.5 s.
+    // Steering along the GPS line, or braking into a marker: a new task every 2.5 s.
     bool gpsDue = gpsSteering_ && inVehicle && nowMs() - gpsIssued_ > 2500;
     if (defaultActive_ && defaultInVehicle_ == inVehicle && defaultKind_ == o.kind && !moved && !stalled && !following && !gpsDue) return true;
     // Following someone who sits in a car while we are on foot: take the nearest other free car (Lamar waits in his
@@ -1758,7 +1758,17 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             }
             if (!gpsSteering_ && !gpsMissLogged_) { logLine("GPS-Route: kein Punkt gefunden, fährt frei zum Ziel"); gpsMissLogged_ = true; }
         }
-        if (!gpsSteering_) nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, o.x, o.y, o.z, 30.f, drivingStyle("reckless"), 8.f);
+        float left = dist2d(here, o.x, o.y);
+        if (!gpsSteering_ && o.kind == "marker" && left <= 200.f) {
+            // 5.12.: at 30 m/s he shot past the marker at Pacific Bluffs. Brake on the way in: speed from the distance
+            // left (25 m → 6 m/s, 150 m → 19 m/s), renewed every 2.5 s like the GPS steering.
+            float speed = std::min(20.f, std::max(6.f, left / 8.f + 3.f));
+            nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, o.x, o.y, o.z, speed, 0, 0, drivingStyle("normal"), 4.f, 0.f);
+            gpsSteering_ = true;
+            gpsIssued_ = nowMs();
+        } else if (!gpsSteering_) {
+            nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, o.x, o.y, o.z, 30.f, drivingStyle("reckless"), 8.f);
+        }
     } else {
         // Far marker on foot (Rückführung: 1.2 km from the dealership, Franklin ran into a wall): take a car first.
         Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
