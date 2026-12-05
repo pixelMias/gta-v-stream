@@ -889,22 +889,32 @@ void Game::defend() {
         stalking_ = attacker;
         stalkPhase_ = phase;
         if (phase == 2) {
-            // 3.12.: stood 2 m behind the gardener for minutes. Face him, no task in the way, press the melee key;
-            // after three presses without effect let the combat task punch.
+            // 3.12.: stood 2 m behind the gardener for minutes. Face him, no task in the way, then the stealth takedown
+            // as the help box says: hold aim (right mouse) and press R. 5.12.: R alone did nothing three times, and
+            // the combat task that followed drew the pistol, the gardener ran and the mission failed. So: aim + R,
+            // again and again, never the combat task against an unarmed target.
             if (changed) takedownTries_ = 0;
             if (changed || now - stalkIssued_ > 1500) {
                 stalkIssued_ = now;
                 defaultActive_ = false;
-                if (takedownTries_++ < 3) {
-                    nat::CLEAR_PED_TASKS(ped);
-                    nat::SET_ENTITY_HEADING(ped, std::atan2(-(tp.x - pos.x), tp.y - pos.y) * 57.2958f);
-                    takedownUntil_ = now + 400;
-                } else {
-                    nat::TASK_COMBAT_PED(ped, attacker, 0, 16);
-                }
+                takedownTries_++;
+                nat::CLEAR_PED_TASKS(ped);
+                nat::SET_ENTITY_HEADING(ped, std::atan2(-(tp.x - pos.x), tp.y - pos.y) * 57.2958f);
+                takedownUntil_ = now + 1200;   // aim the whole time, R in the last 600 ms (see the frame loop)
             }
         } else if (phase == 3) {
-            if (changed || now - stalkIssued_ > 4000) { stalkIssued_ = now; nat::TASK_COMBAT_PED(ped, attacker, 0, 16); defaultActive_ = false; }
+            // He noticed us and runs: after him on foot, punch at arm's length. No TASK_COMBAT_PED: it draws the gun.
+            if (d < 1.8f) {
+                if (now - stalkIssued_ > 700) {
+                    stalkIssued_ = now;
+                    nat::SET_ENTITY_HEADING(ped, std::atan2(-(tp.x - pos.x), tp.y - pos.y) * 57.2958f);
+                    punchUntil_ = now + 300;
+                }
+            } else if (changed || now - stalkIssued_ > 800) {
+                stalkIssued_ = now;
+                nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, tp.x, tp.y, tp.z, 3.f, -1, 0.5f, 0, 40000.f);
+            }
+            defaultActive_ = false;
         } else if (changed || now - stalkIssued_ > 1000) {
             // a point in his back: 4 m while going round him, 0.8 m once behind
             float back = phase == 0 ? 4.f : 0.8f;
@@ -2762,7 +2772,19 @@ void Game::tick() {
     }
     aimFrame();
     // Takedown: the player's melee key (R, INPUT_MELEE_ATTACK_LIGHT) held for a moment, like the help box says.
-    if (nowMs() < takedownUntil_) { nat::SET_CONTROL_VALUE_NEXT_FRAME(0, 140, 1.f); nat::SET_CONTROL_VALUE_NEXT_FRAME(2, 140, 1.f); }
+    // Stealth takedown: hold aim (INPUT_AIM 25) for the whole window and press R (INPUT_MELEE_ATTACK_LIGHT 140) in its
+    // last 600 ms, like the help box says ("halte [Maus] gedrückt … drücke dann [R]"). A plain punch: R only.
+    if (now < takedownUntil_) {
+        nat::SET_CONTROL_VALUE_NEXT_FRAME(0, 25, 1.f);
+        nat::SET_CONTROL_VALUE_NEXT_FRAME(2, 25, 1.f);
+        if (takedownUntil_ - now < 600) { nat::SET_CONTROL_VALUE_NEXT_FRAME(0, 140, 1.f); nat::SET_CONTROL_VALUE_NEXT_FRAME(2, 140, 1.f); }
+    }
+    if (now < punchUntil_) { nat::SET_CONTROL_VALUE_NEXT_FRAME(0, 140, 1.f); nat::SET_CONTROL_VALUE_NEXT_FRAME(2, 140, 1.f); }
+    // Sneaking up on an unarmed target: fists only, every frame (5.12.: a task drew the pistol and failed the mission).
+    if (stalking_ && mode_ == "autopilot") {
+        Ped me = nat::PLAYER_PED_ID();
+        if (nat::GET_SELECTED_PED_WEAPON(me) != kUnarmed) nat::SET_CURRENT_PED_WEAPON(me, kUnarmed, TRUE);
+    }
     effectFrame();
     cutsceneSkipper();
     // answerPhone() stays unused: injected controls did not take calls; the studio host presses Enter instead.
