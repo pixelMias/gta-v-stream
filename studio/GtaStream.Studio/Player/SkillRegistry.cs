@@ -40,7 +40,9 @@ public sealed class SkillRegistry(IReadOnlyList<Skill> skills)
             s => true,
             (s, place) =>
                 (!s.Mission || place.Id == "objective") &&
-                (s.InVehicle || DistanceOf(s, place.Id) is not { } d || d <= MaxWalkM)),
+                // On foot only places with a known distance under 300 m (5.12.: "goto franklin" on foot was offered,
+                // the mod answered too_far_on_foot; the fixed places from hello carry no distance).
+                (s.InVehicle || DistanceOf(s, place.Id) is { } d && d <= MaxWalkM)),
         new("fight", "dich wehren, gegen den nächsten Gegner kämpfen",
             // Night 29./30.11.: "fight" every minute with nobody around. Only with an attacker or an enemy objective.
             s => s.Combat),

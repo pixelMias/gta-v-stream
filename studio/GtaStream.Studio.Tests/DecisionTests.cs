@@ -140,6 +140,8 @@ public class DecisionTests
     [InlineData("goto", "calm", true)]
     [InlineData("goto", "mission", true)]
     [InlineData("goto", "mission_far_on_foot", false)]
+    [InlineData("goto", "mission_near_on_foot", true)]
+    [InlineData("goto", "on_foot", false)]
     [InlineData("exit_vehicle", "calm", false)]
     [InlineData("goto", "copilot", false)]
     [InlineData("goto", "dead", false)]
@@ -154,6 +156,7 @@ public class DecisionTests
             "mission_on_foot" => new Situation("autopilot", Mission: true, ObjectiveKind: "vehicle"),
             "mission_enemy_on_foot" => new Situation("autopilot", Mission: true, ObjectiveKind: "person", ObjectiveHostile: true),
             "mission" => new Situation("autopilot", InVehicle: true, Mission: true, ObjectiveKind: "marker", ObjectiveDistM: 900),
+            "mission_near_on_foot" => new Situation("autopilot", Mission: true, ObjectiveKind: "marker", ObjectiveDistM: 120),
             "mission_far_on_foot" => new Situation("autopilot", Mission: true, ObjectiveKind: "marker", ObjectiveDistM: 900),
             "copilot" => new Situation("copilot", InVehicle: true),
             "dead" => new Situation("autopilot", Dead: true),
