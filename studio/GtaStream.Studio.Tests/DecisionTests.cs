@@ -138,7 +138,11 @@ public class DecisionTests
     [InlineData("stop", "calm", true)]
     [InlineData("stop", "on_foot", false)]
     [InlineData("goto", "calm", true)]
-    [InlineData("goto", "mission", true)]
+    [InlineData("goto", "mission", false)]
+    [InlineData("goto", "mission_own_task", true)]
+    [InlineData("fight", "mission_stealth_attacked", false)]
+    [InlineData("fight", "mission_unarmed_enemy", false)]
+    [InlineData("fight", "mission_armed_enemy", true)]
     [InlineData("goto", "mission_far_on_foot", false)]
     [InlineData("goto", "mission_near_on_foot", true)]
     [InlineData("goto", "on_foot", false)]
@@ -156,15 +160,19 @@ public class DecisionTests
             "mission_on_foot" => new Situation("autopilot", Mission: true, ObjectiveKind: "vehicle"),
             "mission_enemy_on_foot" => new Situation("autopilot", Mission: true, ObjectiveKind: "person", ObjectiveHostile: true),
             "mission" => new Situation("autopilot", InVehicle: true, Mission: true, ObjectiveKind: "marker", ObjectiveDistM: 900),
-            "mission_near_on_foot" => new Situation("autopilot", Mission: true, ObjectiveKind: "marker", ObjectiveDistM: 120),
-            "mission_far_on_foot" => new Situation("autopilot", Mission: true, ObjectiveKind: "marker", ObjectiveDistM: 900),
+            "mission_own_task" => new Situation("autopilot", InVehicle: true, Mission: true, ObjectiveKind: "marker", ObjectiveDistM: 900, RunningTask: "fight"),
+            "mission_stealth_attacked" => new Situation("autopilot", Mission: true, ObjectiveKind: "vehicle", AttackedRecently: true, Stealth: true),
+            "mission_unarmed_enemy" => new Situation("autopilot", Mission: true, ObjectiveKind: "person", ObjectiveHostile: true, ObjectiveArmed: false),
+            "mission_armed_enemy" => new Situation("autopilot", Mission: true, ObjectiveKind: "person", ObjectiveHostile: true),
+            "mission_near_on_foot" => new Situation("autopilot", Mission: true, ObjectiveKind: "marker", ObjectiveDistM: 120, RunningTask: "fight"),
+            "mission_far_on_foot" => new Situation("autopilot", Mission: true, ObjectiveKind: "marker", ObjectiveDistM: 900, RunningTask: "fight"),
             "copilot" => new Situation("copilot", InVehicle: true),
             "dead" => new Situation("autopilot", Dead: true),
             _ => new Situation("autopilot", InVehicle: true),
         };
         var c = GameAdapterTests.Context(s);
         Assert.Equal(available, c.Commands.Contains(skill));
-        if (skill == "goto" && situation == "mission") Assert.Equal(["objective"], c.Places.Select(p => p.Id).ToArray());
+        if (skill == "goto" && situation == "mission_own_task") Assert.Equal(["objective"], c.Places.Select(p => p.Id).ToArray());
     }
 
     [Fact]
@@ -186,15 +194,17 @@ public class DecisionTests
               "nextMission": { "distM": 2500 },
               "task": { "id": "c-17", "cmd": "goto", "place": "pier", "distM": 1300 } }
             """)!.AsObject();
+        state["player"]!["stealth"] = true;
         var s = Situation.From(state, "autopilot", ["Jemand greift dich an."], null);
+        Assert.True(s.Stealth);
         Assert.Equal(35, s.HealthPct);
         Assert.Equal("goto pier", s.RunningTask);
         Assert.True(s.Combat);
         Assert.Equal(
-            ["in_vehicle", "wanted", "free_roam", "wanted_high", "low_health", "fast", "vehicle_damaged", "enemy", "armed", "goal:next_mission"],
+            ["in_vehicle", "wanted", "free_roam", "wanted_high", "low_health", "fast", "vehicle_damaged", "enemy", "stealth", "armed", "goal:next_mission"],
             s.Tags().ToArray());
 
-        state["objective"] = new JsonObject { ["kind"] = "person", ["distM"] = 12.0 };
+        state["objective"] = new JsonObject { ["kind"] = "person", ["distM"] = 12.0, ["armed"] = false };
         state["vehicle"] = null;
         state["player"]!["inVehicle"] = false;
         state["task"] = null;
@@ -204,5 +214,6 @@ public class DecisionTests
         Assert.Contains("objective:person", mission.Tags());
         Assert.Contains("on_foot", mission.Tags());
         Assert.False(mission.Combat);
+        Assert.False(mission.ObjectiveArmed);
     }
 }

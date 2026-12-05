@@ -22,7 +22,9 @@ public sealed record Situation(
     bool InCombat = false,
     bool Armed = false,
     bool AttackedRecently = false,
-    string? RunningTask = null)
+    string? RunningTask = null,
+    bool Stealth = false,
+    bool ObjectiveArmed = true)
 {
     /// <summary>The AI may send commands only in these modes (copilot = a human drives, pause = director pause).</summary>
     public bool CanCommand => Mode is "autopilot" or "quiet" && !Dead;
@@ -59,6 +61,10 @@ public sealed record Situation(
             InCombat: (bool?)p["inCombat"] == true,
             Armed: (bool?)p["armed"] == true,
             AttackedRecently: attacked,
+            // The mod sneaks up on an unarmed target or the game asked to sneak (player.stealth, 5.12.).
+            Stealth: (bool?)p["stealth"] == true,
+            // Older mods do not send objective.armed: then count the target as armed, as before.
+            ObjectiveArmed: (bool?)o?["armed"] != false,
             // The mod's task, as the state line shows it ("kein aktiver Befehl"): the agent may not have heard the end yet.
             RunningTask: s["task"] is JsonObject t ? $"{(string?)t["cmd"]}{((string?)t["place"] is { } pl ? $" {pl}" : "")}" : null);
     }
@@ -81,6 +87,7 @@ public sealed record Situation(
         if (InVehicle && VehicleDamage > 0.6) tags.Add("vehicle_damaged");
         if (ObjectiveKind is { } kind) tags.Add($"objective:{kind}");
         if (Combat) tags.Add("enemy");
+        if (Stealth) tags.Add("stealth");
         tags.Add(Armed ? "armed" : "unarmed");
         if (!Mission && NextMissionDistM is not null) tags.Add("goal:next_mission");
         return tags;

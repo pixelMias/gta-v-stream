@@ -271,6 +271,9 @@ void Game::sendState() {
     p.set("character", character(nat::GET_ENTITY_MODEL(ped)));
     p.set("armed", hasGun(ped));   // a gun anywhere in the inventory, not only in hand
     p.set("inCombat", nat::IS_PED_IN_COMBAT(ped, 0) != 0);
+    // Sneaking up on an unarmed mission target, or the game asked to sneak: the studio must not offer "fight"
+    // (5.12.: a fight against the gardener in "Komplikationen" failed the mission in 6 s).
+    p.set("stealth", stalking_ != 0 || nowMs() < sneakUntil_);
 
     json::Value b = json::Value::object();
     b.set("player", p);
@@ -332,7 +335,7 @@ void Game::sendState() {
         json::Value o = json::Value::object();
         o.set("kind", objective_.kind);
         o.set("route", objective_.route);
-        if (objective_.kind == "person") o.set("hostile", hostilePed(objective_.entity, ped));
+        if (objective_.kind == "person") { o.set("hostile", hostilePed(objective_.entity, ped)); o.set("armed", hasGun(objective_.entity)); }
         o.set("distM", std::round(dist2d(pos, objective_.x, objective_.y)));
         b.set("objective", o);
     } else {
@@ -814,6 +817,7 @@ void Game::defend() {
     for (int i = 0; i < n; i++) {
         // Writhing on the floor counts as down: Matthias 1.12. saw Viktor keep shooting a Vago whose blip was gone.
         if (peds[i] == ped || peds[i] == buddy || downPed(peds[i])) continue;
+        if (peds[i] == stalkIgnore_ && nowMs() < stalkIgnoreUntil_ && !nat::IS_PED_IN_COMBAT(peds[i], ped)) continue;
         // Enemies in a mission carry a red blip on the map right away (Matthias 30.11.), even before they shoot.
         Blip b = mission ? nat::GET_BLIP_FROM_ENTITY(peds[i]) : 0;
         bool redBlip = b && redBlipOf(peds[i]);
@@ -833,7 +837,8 @@ void Game::defend() {
     // The objective itself is the enemy (a person with a red blip, out of the scan range or not yet shooting):
     // go for it instead of standing there with "task: null" (Rückführung, leitfaden 1.12.).
     if (!attacker && mission && objective_.valid && objective_.kind == "person" && objective_.entity != buddy &&
-        hostilePed(objective_.entity, ped) && !(nowMs() < sneakUntil_ && !hasGun(objective_.entity))) {
+        hostilePed(objective_.entity, ped) && !(nowMs() < sneakUntil_ && !hasGun(objective_.entity)) &&
+        !(objective_.entity == stalkIgnore_ && nowMs() < stalkIgnoreUntil_)) {
         float od = dist2d(nat::GET_ENTITY_COORDS(objective_.entity, TRUE), pos.x, pos.y);
         if (od < 65.f) { attacker = objective_.entity; best = od; }
     }
@@ -864,6 +869,23 @@ void Game::defend() {
         }
         nat::SET_PED_STEALTH_MOVEMENT(ped, aware ? FALSE : TRUE, "DEFAULT_ACTION");
         bool changed = phase != stalkPhase_ || stalking_ != attacker;
+        if (stalking_ != attacker) { stalkBestD_ = d; stalkProgressAt_ = now; }
+        else if (d < stalkBestD_ - 1.f) { stalkBestD_ = d; stalkProgressAt_ = now; }
+        // Going round him or creeping up (not the takedown, not the chase): no metre closer in 20 s means the point
+        // behind him cannot be reached. Give up on him for 90 s instead of standing there (5.12., one hour).
+        if (phase <= 1 && now - stalkProgressAt_ > 20000) {
+            logLine("Anschleichen: seit 20 s nicht näher (" + std::to_string((int)d) + " m), lässt ihn 90 s in Ruhe");
+            stalkIgnore_ = attacker;
+            stalkIgnoreUntil_ = now + 90000;
+            stalking_ = 0;
+            stalkPhase_ = -1;
+            defendAgainst_ = 0;
+            defendUntil_ = 0;
+            nat::CLEAR_PED_TASKS(ped);
+            nat::SET_PED_STEALTH_MOVEMENT(ped, FALSE, "DEFAULT_ACTION");
+            defaultActive_ = false;
+            return;
+        }
         stalking_ = attacker;
         stalkPhase_ = phase;
         if (phase == 2) {
@@ -1255,7 +1277,10 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             // The car to climb is not the objective: a white estate car under the carport beside Michael's house
             // (walkthroughs, 3.12.), the objective is Jimmy's car in the garage. The nearest other parked vehicle
             // within 25 m is the step; without one, walk at the objective.
-            Vector3 c{o.x, o.y, o.z};
+            // Field by field: Vector3 carries padding, so {o.x, o.y, o.z} put the height into y (5.12.: the climb
+            // target jumped to ~90 m away whenever no step car was used).
+            Vector3 c{};
+            c.x = o.x; c.y = o.y; c.z = o.z;
             if (!climbStep_ || !nat::DOES_ENTITY_EXIST(climbStep_) || now - climbPicked_ > 10000) {
                 climbPicked_ = now;
                 climbStep_ = 0;
@@ -1278,7 +1303,10 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
                 nat::SET_ENTITY_HEADING(ped, std::atan2(-(c.x - me.x), c.y - me.y) * 57.2958f);
                 nat::TASK_CLIMB(ped, TRUE);
                 defaultActive_ = false;
-                logLine("Hinweis klettern: klettert (" + std::to_string((int)d) + " m zum Ziel, Höhe " + std::to_string((int)me.z) + ")");
+                // 5.12.: the distance flipped between ~90 m and ~10 m every 3 s; say which target was used.
+                bool onStep = climbStep_ && c.x == nat::GET_ENTITY_COORDS(climbStep_, TRUE).x;
+                logLine("Hinweis klettern: klettert (" + std::to_string((int)d) + " m zum " + (onStep ? "Trittauto #" + std::to_string(climbStep_) : "Missionsziel #" + std::to_string(o.entity)) +
+                        ", Höhe " + std::to_string((int)me.z) + (stuck ? ", steckt" : "") + ")");
             } else if (now - climbAt_ > 2500 && now - climbWalk_ > 3000) {
                 climbWalk_ = now;
                 nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, c.x, c.y, c.z, 1.f, -1, 1.f, 0, 40000.f);

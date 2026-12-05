@@ -37,7 +37,9 @@ public sealed class SkillRegistry(IReadOnlyList<Skill> skills)
     [
         new("goto", "zu einem Ort aus der Liste fahren oder laufen (place = Ort-ID, style careful/normal/reckless)",
             // Journal: in a mission only back to the objective; flee or wander would lose Lamar and fail it.
-            s => true,
+            // 5.12.: in a mission the mod follows the objective itself and answers goto objective with mission_default
+            // (an hour of rejected gotos). Only offered to get back to the mission while an own command runs.
+            s => !s.Mission || s.RunningTask is not null,
             (s, place) =>
                 (!s.Mission || place.Id == "objective") &&
                 // On foot only places with a known distance under 300 m (5.12.: "goto franklin" on foot was offered,
@@ -45,7 +47,9 @@ public sealed class SkillRegistry(IReadOnlyList<Skill> skills)
                 (s.InVehicle || DistanceOf(s, place.Id) is { } d && d <= MaxWalkM)),
         new("fight", "dich wehren, gegen den nächsten Gegner kämpfen",
             // Night 29./30.11.: "fight" every minute with nobody around. Only with an attacker or an enemy objective.
-            s => s.Combat),
+            // 5.12. "Komplikationen": fight against the unarmed gardener who had noticed him failed the mission in
+            // 6 s. While the mod sneaks or the target carries no gun, the mod's own takedown does the job.
+            s => s.Combat && !(s.Mission && (s.Stealth || (s.ObjectiveKind == "person" && !s.ObjectiveArmed)))),
         new("enter_vehicle", "ins nächste Auto steigen (in einer Mission: das Missionsfahrzeug)",
             // In a mission only to chase a fleeing enemy; otherwise the mod gets into the mission car by itself.
             s => !s.InVehicle && (!s.Mission || (s.ObjectiveKind == "person" && s.ObjectiveHostile))),

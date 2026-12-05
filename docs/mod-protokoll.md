@@ -45,7 +45,9 @@ Jede Nachricht ist ein JSON-Objekt:
 
 Dazu `world.indoors` (in einem Gebäude) und `objective` (`kind` `marker`/`vehicle`/`person`, `distM`, `route`): das
 Missionsziel, wie die Karte es zeigt (Blip mit GPS-Route, sonst gelb, blau, grün; nächstes zuerst). Bei `person`
-zusätzlich `hostile` (roter Blip oder greift die Figur an; sonst ein Begleiter wie Lamar). `player.armed` (eine
+zusätzlich `hostile` (roter Blip oder greift die Figur an; sonst ein Begleiter wie Lamar) und `armed` (trägt eine
+Schusswaffe). `player.stealth`: der Mod schleicht sich gerade an ein unbewaffnetes Ziel an oder das Spiel verlangt
+Schleichen (`mission.hint sneak`); kommt das Anschleichen 20 s keinen Meter näher, lässt er das Ziel 90 s in Ruhe. `player.armed` (eine
 Schusswaffe im Inventar, nicht nur in der Hand) und `player.inCombat` (die Figur kämpft gerade). In einer Mission läuft
 `fight` über den gezielten Kampf gegen den nächsten Gegner und endet nach 3 s mit `no_enemy`, wenn keiner da ist.
 `vehicle`, `task` und `objective` sind `null`, wenn es nichts gibt. `area`, `street` und Fahrzeugnamen kommen in der Sprache des Spiels.

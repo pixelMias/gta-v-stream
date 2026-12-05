@@ -136,7 +136,7 @@ public class GameAdapterTests
         Assert.Null(dirty.Thought);
         Assert.Null(dirty.Say);
         Assert.Null(PlayerLimits.Sanitize(new PlayerDecision(null, null, "Hallo", null, "llm"), c with { WantSpeech = false }).Say);
-        var mission = Context(new Situation("autopilot", InVehicle: true, Mission: true, ObjectiveKind: "marker", Wanted: 2));
+        var mission = Context(new Situation("autopilot", InVehicle: true, Mission: true, ObjectiveKind: "marker", Wanted: 2, RunningTask: "fight"));
         Assert.Null(PlayerLimits.Sanitize(new PlayerDecision(null, null, null, new PlayerCommand("flee"), "llm"), mission).Command);
         Assert.NotNull(PlayerLimits.Sanitize(new PlayerDecision(null, null, null, new PlayerCommand("goto", "objective"), "llm"), mission).Command);
         Assert.Null(PlayerLimits.Sanitize(new PlayerDecision(null, null, null, new PlayerCommand("goto", "pier"), "llm"), mission).Command);
