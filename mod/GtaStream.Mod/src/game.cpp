@@ -1731,6 +1731,29 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             }
             bool slow = nat::GET_ENTITY_SPEED(veh) < 3.f;
             if (!slow) slowSince_ = 0; else if (!slowSince_) slowSince_ = now;
+            if (markerChase) {
+                // 5.12. first try: escort fell back from 65 m to 107 m behind the yacht truck and the yacht escaped.
+                // Steer ourselves every second: to a point 8 m behind the trailer, faster than it the further back
+                // we are, at its speed once close (Franklin has to climb over the bonnet onto the trailer).
+                if (defaultActive_ && defaultEntity_ == target && now - defaultIssued_ < 1000) return true;
+                Vector3 tp = nat::GET_ENTITY_COORDS(target, TRUE);
+                Vector3 f = nat::GET_ENTITY_FORWARD_VECTOR(target);
+                float back = 8.f + 6.f;   // half a trailer plus a gap
+                float ax = tp.x - f.x * back, ay = tp.y - f.y * back;
+                float gap = dist2d(me, ax, ay);
+                float ts = nat::GET_ENTITY_SPEED(target);
+                float speed = gap < 12.f ? ts + 1.f : ts + std::min(20.f, gap / 4.f + 3.f);
+                nat::SET_DRIVER_ABILITY(ped, 1.f);
+                nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+                nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, ax, ay, tp.z, speed, 0, 0, drivingStyle("chase"), 2.f, 0.f);
+                if (defaultEntity_ != target) logLine("Missionsziel hängt an einem Fahrzeug: fährt dicht dahinter und überholt");
+                defaultIssued_ = now;
+                slowSince_ = 0;
+                defaultEntity_ = target;
+                gpsSteering_ = false;
+                defaultActive_ = true; defaultInVehicle_ = true; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
+                return true;
+            }
             bool close = dist2d(nat::GET_ENTITY_COORDS(target, TRUE), me.x, me.y) < 30.f;
             bool kick = (slowSince_ && now - slowSince_ > 3000) || now - defaultIssued_ > (close ? 3000u : 8000u);
             if (defaultActive_ && defaultEntity_ == target && defaultInVehicle_ && !kick) return true;
@@ -1757,7 +1780,6 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
                 // Escort, driving behind the target (mode -1): keeps up better than the follow task, which lost Lamar.
                 // Behind the yacht truck he queued in traffic (5.12.): there the chase style, which overtakes.
                 nat::TASK_VEHICLE_ESCORT(ped, veh, target, -1, 60.f, drivingStyle(markerChase ? "chase" : "reckless"), 6.f, 0, 20.f);
-                if (markerChase && defaultEntity_ != target) logLine("Missionsziel hängt an einem Fahrzeug: folgt ihm und überholt");
             }
             defaultIssued_ = now;
             slowSince_ = 0;
