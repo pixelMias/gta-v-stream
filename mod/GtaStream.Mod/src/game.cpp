@@ -1307,6 +1307,63 @@ void Game::findObjective() {
 }
 
 /// In a story mission: follow the objective like a player would. Returns false if there is none (dialogue, cutscene).
+/// "Vater & Sohn" (Matthias 5.12., night test): Jimmy hangs from the yacht's swung-out boom over the road and has to
+/// drop into the car: drive right under him at his speed. Jimmy is found by model, off the ground and not in a car.
+/// His speed comes from his own movement (attached entities may report 0). Every second a "Jimmy-Spur" line, so the
+/// next day shows what happened.
+bool Game::underJimmy(Ped ped, Vehicle veh, Vector3 me) {
+    static int peds[256];
+    int n = shv::api().worldGetAllPeds(peds, 256);
+    Ped jimmy = 0;
+    for (int i = 0; i < n; i++) {
+        Hash m = nat::GET_ENTITY_MODEL(peds[i]);
+        if (m != joaat("ig_jimmydisanto") && m != joaat("cs_jimmydisanto")) continue;
+        if (nat::IS_ENTITY_DEAD(peds[i], FALSE)) continue;
+        jimmy = peds[i];
+        break;
+    }
+    uint64_t now = nowMs();
+    if (!jimmy) { jimmyLastAt_ = 0; return false; }
+    Vector3 jp = nat::GET_ENTITY_COORDS(jimmy, TRUE);
+    float d = dist2d(me, jp.x, jp.y);
+    bool inCar = nat::IS_PED_IN_ANY_VEHICLE(jimmy, FALSE);
+    float h = nat::GET_ENTITY_HEIGHT_ABOVE_GROUND(jimmy);
+    // own speed estimate from the last sample
+    if (jimmyLastAt_ && now - jimmyLastAt_ >= 250) {
+        float dt = (now - jimmyLastAt_) / 1000.f;
+        float vx = (jp.x - jimmyLastX_) / dt, vy = (jp.y - jimmyLastY_) / dt;
+        jimmyVx_ = 0.6f * jimmyVx_ + 0.4f * vx; jimmyVy_ = 0.6f * jimmyVy_ + 0.4f * vy;
+        jimmyLastAt_ = now; jimmyLastX_ = jp.x; jimmyLastY_ = jp.y;
+    } else if (!jimmyLastAt_) {
+        jimmyLastAt_ = now; jimmyLastX_ = jp.x; jimmyLastY_ = jp.y; jimmyVx_ = jimmyVy_ = 0.f;
+    }
+    float js = std::sqrt(jimmyVx_ * jimmyVx_ + jimmyVy_ * jimmyVy_);
+    bool hanging = !inCar && h > 1.5f && d < 250.f && nat::IS_ENTITY_ATTACHED(jimmy);
+    bool hangingLoose = !inCar && h > 2.5f && d < 250.f && js > 3.f;   // in case he is not "attached" but carried
+    if (now - jimmyTrace_ > 1000 && d < 400.f && !inCar) {
+        jimmyTrace_ = now;
+        char buf[200];
+        std::snprintf(buf, sizeof buf, "Jimmy-Spur: %dm, Höhe %.1f m, er %.0f km/h, ich %.0f km/h, imAuto=%s, angehängt=%s, %s",
+                      (int)d, h, js * 3.6f, nat::GET_ENTITY_SPEED(veh) * 3.6f, inCar ? "ja" : "nein",
+                      nat::IS_ENTITY_ATTACHED(jimmy) ? "ja" : "nein", (hanging || hangingLoose) ? "fährt drunter" : "nichts");
+        logLine(buf);
+    }
+    if (!(hanging || hangingLoose)) return false;
+    if (defaultActive_ && defaultEntity_ == jimmy && now - defaultIssued_ < 500) return true;
+    // aim a bit ahead of him (half a second of his movement), at his speed once below him
+    float ax = jp.x + jimmyVx_ * 0.5f, ay = jp.y + jimmyVy_ * 0.5f;
+    float speed = d < 4.f ? std::max(js, 2.f) : std::max(js, 5.f) + std::min(15.f, d / 3.f + 2.f);
+    nat::SET_DRIVER_ABILITY(ped, 1.f);
+    nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+    nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, ax, ay, me.z, speed, 0, 0, drivingStyle("chase"), 0.5f, 0.f);
+    if (defaultEntity_ != jimmy) logLine("Jimmy hängt über der Straße: fährt unter ihn");
+    defaultIssued_ = now;
+    defaultEntity_ = jimmy;
+    gpsSteering_ = false;
+    defaultActive_ = true; defaultInVehicle_ = true; defaultKind_ = "jimmy";
+    return true;
+}
+
 bool Game::missionDefault(Ped ped, Vehicle veh) {
     const Objective& o = objective_;
     if (!hint_.empty()) {
@@ -1606,6 +1663,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         defaultEntity_ = o.entity;
     } else if (inVehicle) {
         if (nat::GET_PED_IN_VEHICLE_SEAT(veh, -1, FALSE) != ped) return true;   // passenger: the mission drives
+        if (underJimmy(ped, veh, me)) return true;
         // Someone to follow (Lamar racing ahead): the engine's follow task keeps up, issued once per target.
         Entity target = o.kind == "vehicle" ? o.entity
                       : o.kind == "person" && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE) ? nat::GET_VEHICLE_PED_IS_IN(o.entity, FALSE) : 0;

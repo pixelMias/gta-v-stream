@@ -14,6 +14,9 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
     {
         var hits = 0;
         var pausedFor = 0;
+        // Matthias 5.12. (night): "wenn ihr die Mission zu oft wiederholen müsst, könnt ihr abbrechen". After
+        // MaxRetries failures in a row (none more than 20 min apart) the fail screen stays until someone looks.
+        var failures = new List<DateTimeOffset>();
         while (!stop.IsCancellationRequested)
         {
             // Every 2 s: a ringing phone only rings for a few seconds, so it must be caught quickly.
@@ -56,13 +59,30 @@ public sealed class MissionRetry(ModConnection mod, IGameAdapter game, string he
             hits = await Run("failscreen") == 0 ? hits + 1 : 0;
             if (hits < 2) continue;
             hits = 0;
-            Console.WriteLine("[spiel] Mission fehlgeschlagen erkannt, Neustart in 8 s");
+            var now = DateTimeOffset.UtcNow;
+            if (failures.Count > 0 && now - failures[^1] > TimeSpan.FromMinutes(20)) failures.Clear();
+            failures.Add(now);
+            if (failures.Count > MaxRetries)
+            {
+                if (failures.Count == MaxRetries + 1)
+                {
+                    Console.WriteLine($"[spiel] Mission {MaxRetries}-mal hintereinander gescheitert: kein Neustart mehr, wartet auf Matthias");
+                    mod.Raise(new ModEvent("mission_failed", [], now));
+                }
+                try { await Task.Delay(TimeSpan.FromSeconds(30), stop); } catch (OperationCanceledException) { return; }
+                continue;
+            }
+            Console.WriteLine($"[spiel] Mission fehlgeschlagen erkannt ({failures.Count}. in Folge), Neustart in 8 s");
             mod.Raise(new ModEvent("mission_failed", [], DateTimeOffset.UtcNow));
             try { await Task.Delay(TimeSpan.FromSeconds(8), stop); } catch (OperationCanceledException) { return; }
             if ((string?)mod.LastState?["mode"] is not ("copilot" or "pause")) await Run("key Return");
             try { await Task.Delay(TimeSpan.FromSeconds(20), stop); } catch (OperationCanceledException) { return; }
         }
     }
+
+    /// <summary>Failures in a row before the retry gives up (GTASTREAM_RETRY_MAX, default 30).</summary>
+    public static int MaxRetries { get; } =
+        int.TryParse(Environment.GetEnvironmentVariable("GTASTREAM_RETRY_MAX"), out var n) && n > 0 ? n : 30;
 
     private async Task<int> Run(string args)
     {

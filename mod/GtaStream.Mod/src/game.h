@@ -81,6 +81,7 @@ private:
     void defaultBehavior();
     void findObjective();
     bool missionDefault(Ped ped, Vehicle veh);
+    bool underJimmy(Ped ped, Vehicle veh, Vector3 me);
     bool waitingInTraffic(Ped ped, Vehicle veh);
     void applyTask();
 
@@ -207,6 +208,9 @@ private:
     uint64_t lastState_ = 0, lastSecond_ = 0, lastEmp_ = 0, lastAttacked_ = 0;
     uint64_t inputSince_ = 0, lastInput_ = 0, holdDefaultUntil_ = 0;
     bool defaultActive_ = false, defaultInVehicle_ = false, missionLogged_ = false;
+    // Jimmy hanging from the yacht boom ("Vater & Sohn", 5.12.)
+    uint64_t jimmyLastAt_ = 0, jimmyTrace_ = 0;
+    float jimmyLastX_ = 0, jimmyLastY_ = 0, jimmyVx_ = 0, jimmyVy_ = 0;
     // Following the yellow GPS line of a mission route (5.12.): route type that worked, last point issued.
     bool gpsSteering_ = false, gpsLogged_ = false, gpsMissLogged_ = false;
     int gpsRouteType_ = 0;
