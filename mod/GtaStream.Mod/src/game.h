@@ -191,7 +191,7 @@ private:
     // 5.12.: stood an hour 20 m from the gardener (nav mesh to a point behind him that he never reached). No metre
     // closer in 20 s: leave that ped alone for 90 s, so the mission default (climb, car) gets its turn.
     float stalkBestD_ = 1e9f;
-    uint64_t stalkProgressAt_ = 0, stalkIgnoreUntil_ = 0;
+    uint64_t stalkProgressAt_ = 0, stalkIgnoreUntil_ = 0, stalkWaitStart_ = 0;
     int stalkIgnore_ = 0;
     uint64_t reachAt_ = 0;
     float reachX_ = 0, reachY_ = 0;

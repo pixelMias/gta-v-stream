@@ -915,7 +915,18 @@ void Game::defend() {
                 nat::TASK_FOLLOW_NAV_MESH_TO_COORD(ped, tp.x, tp.y, tp.z, 3.f, -1, 0.5f, 0, 40000.f);
             }
             defaultActive_ = false;
+        } else if (phase == 0 && d < 10.f && now - stalkWaitStart_ < 40000) {
+            // 5.12.: walking round him at 4–10 m crossed his view and he noticed us at 4 m. Closer than 10 m and not
+            // in his back: stand still (crouched) until he turns away while working, at most 40 s, then go anyway.
+            if (!stalkWaitStart_) {
+                stalkWaitStart_ = now;
+                nat::CLEAR_PED_TASKS(ped);
+                logLine("Anschleichen: wartet, bis er den Rücken zudreht (" + std::to_string((int)d) + " m)");
+            }
+            stalkProgressAt_ = now;   // waiting is not being stuck
+            defaultActive_ = false;
         } else if (changed || now - stalkIssued_ > 1000) {
+            if (phase != 0 || d >= 12.f) stalkWaitStart_ = 0;   // behind him or far again: a new wait later is allowed
             // a point in his back: 4 m while going round him, 0.8 m once behind
             float back = phase == 0 ? 4.f : 0.8f;
             stalkIssued_ = now;
