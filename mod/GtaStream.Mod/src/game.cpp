@@ -1805,7 +1805,8 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
                 float ax = tp.x - f.x * back, ay = tp.y - f.y * back;
                 float gap = dist2d(me, ax, ay);
                 float ts = nat::GET_ENTITY_SPEED(target);
-                float speed = gap < 12.f ? ts + 1.f : ts + std::min(20.f, gap / 4.f + 3.f);
+                // night 5./6.12.: Jimmy's moment came with the car still 130 m back; close in as hard as for Jimmy
+                float speed = gap < 12.f ? ts + 1.f : ts + std::min(25.f, gap / 2.f + 4.f);
                 nat::SET_DRIVER_ABILITY(ped, 1.f);
                 nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
                 nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, ax, ay, tp.z, speed, 0, 0, drivingStyle("chase"), 2.f, 0.f);
