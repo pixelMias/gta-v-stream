@@ -833,9 +833,11 @@ void Game::defend() {
         if (!redBlip && !nat::IS_PED_IN_COMBAT(peds[i], ped) && !(mission && buddy && nat::IS_PED_IN_COMBAT(peds[i], buddy))) continue;
         int type = nat::GET_PED_TYPE(peds[i]);
         if (type == 6 || type == 27 || type == 29) continue;
-        // An unarmed person is a target only if he fights us, is the one we are already after, or the game just
-        // asked for a takedown. Otherwise red dots without a gun are people to avoid (the family in "Komplikationen").
-        if (mission && !hasGun(peds[i]) && !nat::IS_PED_IN_COMBAT(peds[i], ped) && peds[i] != stalking_ && nowMs() >= takedownHintUntil_) continue;   // cop, SWAT, army: fighting them only ends in death
+        // An unarmed person is a target only if he fights us, is the one we are already after, or is the mission
+        // objective itself. Red dots without a gun are people to avoid: the family in "Komplikationen", and the
+        // gardener need not be knocked out at all (Matthias 5.12.); the takedown hint is only a tutorial.
+        if (mission && !hasGun(peds[i]) && !nat::IS_PED_IN_COMBAT(peds[i], ped) && peds[i] != stalking_ &&
+            !(objective_.valid && objective_.entity == peds[i])) continue;   // cop, SWAT, army: fighting them only ends in death
         float d = dist2d(nat::GET_ENTITY_COORDS(peds[i], TRUE), pos.x, pos.y);
         // In a mission prefer the gunman we can actually hit: one hidden behind cover counts 15 m further away
         // (test 2.12.: Viktor kept aiming at a crouched one while another stood in the open).
@@ -848,7 +850,6 @@ void Game::defend() {
     // go for it instead of standing there with "task: null" (Rückführung, leitfaden 1.12.).
     if (!attacker && mission && objective_.valid && objective_.kind == "person" && objective_.entity != buddy &&
         hostilePed(objective_.entity, ped) &&
-        (hasGun(objective_.entity) || objective_.entity == stalking_ || nowMs() < takedownHintUntil_) &&
         !(objective_.entity == stalkIgnore_ && nowMs() < stalkIgnoreUntil_)) {
         float od = dist2d(nat::GET_ENTITY_COORDS(objective_.entity, TRUE), pos.x, pos.y);
         if (od < 65.f) { attacker = objective_.entity; best = od; }
