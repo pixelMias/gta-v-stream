@@ -92,6 +92,9 @@ int drivingStyle(const std::string& style) {
     // shortest path (262144). Without "stop before vehicles" (1) he rammed cars he could not pass right away
     // (Matthias 1.12.: "schießt oft hinten in andere Fahrzeuge ein"); with it plus swerving (4) he still overtakes.
     if (style == "reckless") return 1 | 4 | 8 | 16 | 32 | 512 | 262144;
+    // chase: like reckless but without "stop before vehicles" (1): keep up with a truck through traffic (5.12., the
+    // yacht in "Vater & Sohn" escaped while he queued behind cars)
+    if (style == "chase") return 4 | 8 | 16 | 32 | 512 | 262144;
     return 786603;                              // normal
 }
 float cruiseSpeed(const std::string& style) {
@@ -1606,6 +1609,36 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         // Someone to follow (Lamar racing ahead): the engine's follow task keeps up, issued once per target.
         Entity target = o.kind == "vehicle" ? o.entity
                       : o.kind == "person" && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE) ? nat::GET_VEHICLE_PED_IS_IN(o.entity, FALSE) : 0;
+        // "Vater & Sohn" (5.12.): the yellow blip sits on the yacht, an object on a trailer behind a truck. As a plain
+        // marker he drove to where it was and even braked; the truck left him behind in traffic. Follow what carries
+        // it (object → trailer → truck), and a moving object without a vehicle under it by driving ahead of it.
+        bool markerChase = false;
+        if (!target && o.kind == "marker" && o.entity && nat::DOES_ENTITY_EXIST(o.entity) && !nat::IS_ENTITY_A_PED(o.entity)) {
+            Entity root = o.entity;
+            for (int i = 0; i < 4 && nat::IS_ENTITY_ATTACHED(root); i++) {
+                Entity up = nat::GET_ENTITY_ATTACHED_TO(root);
+                if (!up || up == root) break;
+                root = up;
+            }
+            if (root != o.entity && nat::IS_ENTITY_A_VEHICLE(root) && root != veh) { target = root; markerChase = true; }
+            else if (nat::GET_ENTITY_SPEED(o.entity) > 3.f) {
+                uint64_t now = nowMs();
+                if (defaultActive_ && defaultEntity_ == o.entity && now - defaultIssued_ < 1500) return true;
+                Vector3 op = nat::GET_ENTITY_COORDS(o.entity, TRUE);
+                Vector3 f = nat::GET_ENTITY_FORWARD_VECTOR(o.entity);
+                float sp = nat::GET_ENTITY_SPEED(o.entity);
+                nat::SET_DRIVER_ABILITY(ped, 1.f);
+                nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
+                nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, op.x + f.x * sp * 1.5f, op.y + f.y * sp * 1.5f, op.z,
+                                                 sp + 10.f, 0, 0, drivingStyle("chase"), 5.f, 0.f);
+                if (defaultEntity_ != o.entity) logLine("Missionsziel bewegt sich: fährt hinterher und überholt");
+                defaultIssued_ = now;
+                defaultEntity_ = o.entity;
+                gpsSteering_ = false;
+                defaultActive_ = true; defaultInVehicle_ = true; defaultKind_ = o.kind; defaultX_ = o.x; defaultY_ = o.y;
+                return true;
+            }
+        }
         if (!target && chaseByCar) {
             // enemy / biker on foot for the moment: stay in the car and drive at him
             uint64_t now = nowMs();
@@ -1706,7 +1739,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             // Escort trailed behind and the bike was 480 m away after 10 s (2.12.).
             Ped driver = nat::IS_ENTITY_A_VEHICLE(target) ? nat::GET_PED_IN_VEHICLE_SEAT(target, -1, FALSE) : 0;
             Blip tb = nat::GET_BLIP_FROM_ENTITY(o.entity);
-            bool fleeing = driver && driver != ped && !isLamar(driver) &&
+            bool fleeing = driver && driver != ped && !isLamar(driver) && !markerChase &&
                            ((tb && nat::DOES_BLIP_EXIST(tb) && enemyColour(nat::GET_BLIP_COLOUR(tb))) || chaseByCar || hostilePed(driver, ped));
             if (fleeing) {
                 nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
@@ -1720,9 +1753,11 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
                     nat::TASK_DRIVE_BY(ped, driver, 0, 0.f, 0.f, 0.f, 40.f, 100, TRUE, 0xC6EE6B4Cu);
                 if (defaultEntity_ != target) logLine("Missionsziel flieht im Fahrzeug: Verfolgungsjagd");
             } else {
-                nat::SET_DRIVER_AGGRESSIVENESS(ped, 0.7f);
+                nat::SET_DRIVER_AGGRESSIVENESS(ped, markerChase ? 1.f : 0.7f);
                 // Escort, driving behind the target (mode -1): keeps up better than the follow task, which lost Lamar.
-                nat::TASK_VEHICLE_ESCORT(ped, veh, target, -1, 60.f, drivingStyle("reckless"), 6.f, 0, 20.f);
+                // Behind the yacht truck he queued in traffic (5.12.): there the chase style, which overtakes.
+                nat::TASK_VEHICLE_ESCORT(ped, veh, target, -1, 60.f, drivingStyle(markerChase ? "chase" : "reckless"), 6.f, 0, 20.f);
+                if (markerChase && defaultEntity_ != target) logLine("Missionsziel hängt an einem Fahrzeug: folgt ihm und überholt");
             }
             defaultIssued_ = now;
             slowSince_ = 0;
@@ -1759,7 +1794,7 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
             if (!gpsSteering_ && !gpsMissLogged_) { logLine("GPS-Route: kein Punkt gefunden, fährt frei zum Ziel"); gpsMissLogged_ = true; }
         }
         float left = dist2d(here, o.x, o.y);
-        if (!gpsSteering_ && o.kind == "marker" && left <= 200.f) {
+        if (!gpsSteering_ && o.kind == "marker" && left <= 200.f && !(o.entity && nat::DOES_ENTITY_EXIST(o.entity))) {
             // 5.12.: at 30 m/s he shot past the marker at Pacific Bluffs. Brake on the way in: speed from the distance
             // left (25 m → 6 m/s, 150 m → 19 m/s), renewed every 2.5 s like the GPS steering.
             float speed = std::min(20.f, std::max(6.f, left / 8.f + 3.f));
