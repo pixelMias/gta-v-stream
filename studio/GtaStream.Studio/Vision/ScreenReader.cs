@@ -57,9 +57,12 @@ public sealed class ScreenReader(AnthropicClient client, string model, ModConnec
                         mod.Raise(new ModEvent("help_text", new() { ["text"] = help }, now));
                         // A hint the mod can act on itself (Matthias 3.12.: "die Hinweise sollte man mit in Betracht ziehen").
                         var action = HelpAction(help);
-                        if (action is not null && (string?)mod.State?["mode"] == "autopilot")
+                        // Also while a human steers: 5.12. "Vermeide es, die Bewohner zu alarmieren" showed one second
+                        // before the handover and was lost. The mod only acts on hints in autopilot anyway.
+                        if (action is not null)
                         {
-                            var outcome = await mod.Command("mission.hint", new JsonObject { ["action"] = action, ["seconds"] = action == "sneak" ? 240 : 45 },
+                            var seconds = action switch { "sneak" => 240, "takedown" => 90, _ => 45 };
+                            var outcome = await mod.Command("mission.hint", new JsonObject { ["action"] = action, ["seconds"] = seconds },
                                 TimeSpan.FromSeconds(3), null, stop);
                             Console.WriteLine($"[bildtext] Hinweis an den Mod: {action} ({(outcome.Accepted ? "angenommen" : outcome.Reason)})");
                         }
@@ -80,6 +83,9 @@ public sealed class ScreenReader(AnthropicClient client, string model, ModConnec
         if (t.Contains("klettern") || t.Contains("klettere")) return "climb";
         // "Vermeide es, die Bewohner zu alarmieren": leave the unarmed residents alone, move in stealth mode
         if (t.Contains("alarmier") || t.Contains("unbemerkt") || t.Contains("nicht entdeck")) return "sneak";
+        // "… schleiche dich von hinten an einen Gegner an … Drücke dann [R], um ihn bewusstlos zu schlagen": only then
+        // is an unarmed person a target (5.12.: the red dots in Michael's house are the family to avoid).
+        if (t.Contains("bewusstlos")) return "takedown";
         // "Halte [H] gedrückt, um das Fahrzeug abzusetzen" at the drop-off (Tonya's tow job, 3.12.). Not "sollte bald
         // abgekoppelt werden", which shows right after hooking.
         if (t.Contains("abzusetzen") || t.Contains("absetzen")) return "detach";

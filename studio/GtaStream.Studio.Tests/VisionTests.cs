@@ -91,6 +91,7 @@ public class VisionTests
         Assert.Equal("climb", ScreenReader.HelpAction("Drücke [Leertaste] um über das Auto auf das Dach zu klettern, und das Fenster zu erreichen."));
         Assert.Equal("sneak", ScreenReader.HelpAction("Vermeide es, die Bewohner zu alarmieren."));
         Assert.Equal("detach", ScreenReader.HelpAction("Halte [H] gedrückt, um das Fahrzeug abzusetzen."));
+        Assert.Equal("takedown", ScreenReader.HelpAction("Wenn du unbewaffnet bist, schleiche dich von hinten an einen Gegner an, während du [Maus] gedrückt hältst. Drücke dann [R], um ihn bewusstlos zu schlagen."));
         Assert.Null(ScreenReader.HelpAction("Das abgeschleppte Fahrzeug sollte bald abgekoppelt werden."));
         Assert.Null(ScreenReader.HelpAction("Wenn du unbewaffnet bist, schleiche dich von hinten an einen Gegner an."));
     }

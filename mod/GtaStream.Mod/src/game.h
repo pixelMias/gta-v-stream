@@ -179,7 +179,7 @@ private:
     // An unarmed mission target that has not noticed us ("Schalte den Gärtner aus", 3.12.): sneak up, shoot close.
     int stalking_ = 0;
     int stalkPhase_ = -1, takedownTries_ = 0;
-    uint64_t takedownUntil_ = 0, sneakUntil_ = 0, punchUntil_ = 0;
+    uint64_t takedownUntil_ = 0, sneakUntil_ = 0, punchUntil_ = 0, takedownHintUntil_ = 0;
     bool sneaking_ = false;
     // "climb" hint from the help box: walk at the objective, climb where he gets no further
     uint64_t climbAt_ = 0, climbSince_ = 0, climbWalk_ = 0, climbPicked_ = 0;

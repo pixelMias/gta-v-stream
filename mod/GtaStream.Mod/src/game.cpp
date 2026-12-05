@@ -417,7 +417,7 @@ void Game::command(const std::string& id, const json::Value& body) {
     // the mission default follows, because scripts cannot read that text.
     if (cmd == "mission.hint") {
         std::string action = body["action"].asString();
-        if (action != "wait" && action != "exit" && action != "climb" && action != "sneak" && action != "detach") { ack(id, false, "bad_action"); return; }
+        if (action != "wait" && action != "exit" && action != "climb" && action != "sneak" && action != "detach" && action != "takedown") { ack(id, false, "bad_action"); return; }
         if (!nat::GET_MISSION_FLAG()) { ack(id, false, "no_mission"); return; }
         ack(id, true);
         double secs = body["seconds"].isNumber() ? body["seconds"].asNumber() : 20.0;
@@ -426,6 +426,15 @@ void Game::command(const std::string& id, const json::Value& body) {
             sneakUntil_ = nowMs() + (uint64_t)(std::min(std::max(secs, 10.0), 300.0) * 1000);
             ack(id, true);
             logLine("Hinweis: niemanden alarmieren, schleichen");
+            result(id, "done");
+            return;
+        }
+        // "Wenn du unbewaffnet bist, schleiche dich von hinten an einen Gegner an … bewusstlos zu schlagen": only now
+        // is an unarmed person with a red blip a target (5.12.: the red dots in Michael's house are the family to
+        // avoid; a takedown attempt on Jimmy in bed alarmed them all).
+        if (action == "takedown") {
+            takedownHintUntil_ = nowMs() + (uint64_t)(std::min(std::max(secs, 10.0), 180.0) * 1000);
+            logLine("Hinweis: unbewaffnetes Ziel bewusstlos schlagen");
             result(id, "done");
             return;
         }
@@ -824,8 +833,9 @@ void Game::defend() {
         if (!redBlip && !nat::IS_PED_IN_COMBAT(peds[i], ped) && !(mission && buddy && nat::IS_PED_IN_COMBAT(peds[i], buddy))) continue;
         int type = nat::GET_PED_TYPE(peds[i]);
         if (type == 6 || type == 27 || type == 29) continue;
-        // sneaking: unarmed residents who have not noticed us are left alone
-        if (nowMs() < sneakUntil_ && !hasGun(peds[i]) && !nat::IS_PED_IN_COMBAT(peds[i], ped) && !nat::IS_PED_FLEEING(peds[i])) continue;   // cop, SWAT, army: fighting them only ends in death
+        // An unarmed person is a target only if he fights us, is the one we are already after, or the game just
+        // asked for a takedown. Otherwise red dots without a gun are people to avoid (the family in "Komplikationen").
+        if (mission && !hasGun(peds[i]) && !nat::IS_PED_IN_COMBAT(peds[i], ped) && peds[i] != stalking_ && nowMs() >= takedownHintUntil_) continue;   // cop, SWAT, army: fighting them only ends in death
         float d = dist2d(nat::GET_ENTITY_COORDS(peds[i], TRUE), pos.x, pos.y);
         // In a mission prefer the gunman we can actually hit: one hidden behind cover counts 15 m further away
         // (test 2.12.: Viktor kept aiming at a crouched one while another stood in the open).
@@ -837,7 +847,8 @@ void Game::defend() {
     // The objective itself is the enemy (a person with a red blip, out of the scan range or not yet shooting):
     // go for it instead of standing there with "task: null" (Rückführung, leitfaden 1.12.).
     if (!attacker && mission && objective_.valid && objective_.kind == "person" && objective_.entity != buddy &&
-        hostilePed(objective_.entity, ped) && !(nowMs() < sneakUntil_ && !hasGun(objective_.entity)) &&
+        hostilePed(objective_.entity, ped) &&
+        (hasGun(objective_.entity) || objective_.entity == stalking_ || nowMs() < takedownHintUntil_) &&
         !(objective_.entity == stalkIgnore_ && nowMs() < stalkIgnoreUntil_)) {
         float od = dist2d(nat::GET_ENTITY_COORDS(objective_.entity, TRUE), pos.x, pos.y);
         if (od < 65.f) { attacker = objective_.entity; best = od; }
