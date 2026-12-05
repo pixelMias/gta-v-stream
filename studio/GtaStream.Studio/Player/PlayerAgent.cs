@@ -44,6 +44,9 @@ public sealed class PlayerAgent
     private (string Id, string Label)? _task;
     private string? _urgent;
     private int _newSinceSpeech;
+    // The mode from the last mode_changed event: the state with the new mode arrives up to 0.5 s later, but the
+    // event triggers a decision at once (5.12.: Viktor got only "none" right after F9 handed him the wheel).
+    private (string Mode, DateTimeOffset At)? _eventMode;
 
     public int Decisions { get; private set; }
     /// <summary>For the learning journal: the last events Viktor knew and his last decision.</summary>
@@ -108,6 +111,7 @@ public sealed class PlayerAgent
             // Viktor played every retry of "Komplikationen" without them. A mission starting within 3 minutes of
             // the last one ending is a retry and keeps them; a later one is new and waits for its title.
             if (e.Name == "mission_ended") _missionEndedAt = e.At;
+            if (e.Name == "mode_changed" && (string?)e.Data["mode"] is { } m) _eventMode = (m, e.At);
             if (e.Name == "mission_started" && _missionNotes is not null && e.At - _missionEndedAt > TimeSpan.FromMinutes(3))
             {
                 _missionNotes = null;
@@ -160,6 +164,14 @@ public sealed class PlayerAgent
         }
     }
 
+    /// <summary>The mode for a decision: a mode_changed event of the last 3 s beats the (older) state.</summary>
+    public static string PickMode(string stateMode, (string Mode, DateTimeOffset At)? eventMode, DateTimeOffset now)
+    {
+        if (eventMode is not { } em || now - em.At > TimeSpan.FromSeconds(3)) return stateMode;
+        // quiet is autopilot at night (GtaAdapter): keep it when the event says autopilot.
+        return em.Mode == "autopilot" && stateMode == "quiet" ? "quiet" : em.Mode;
+    }
+
     private async Task Decide(string trigger, GameState state, bool quiet, CancellationToken ct)
     {
         var hello = _mod.Hello!;
@@ -170,9 +182,10 @@ public sealed class PlayerAgent
         string? running;
         lock (_recent) running = _task?.Label;
         var recent = _recent.ToList();
-        var situation = Situation.From(_mod.State, state.Mode, recent, running);
+        var mode = PickMode(state.Mode, _eventMode, now);
+        var situation = Situation.From(_mod.State, mode, recent, running);
         var options = Skills.Available(situation, hello.Commands.ToHashSet(), Places(hello));
-        var context = new PlayerContext(Name, state.Mode, PlayerLimits.StateLine(_mod.State), recent, trigger, _goal,
+        var context = new PlayerContext(Name, mode, PlayerLimits.StateLine(_mod.State), recent, trigger, _goal,
             running, _highlights.ToList(), options.Names, options.Places, wantSpeech, situation.InVehicle, situation.Wanted, Scene?.Line(),
             _missionNotes, situation);
 

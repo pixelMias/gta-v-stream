@@ -216,4 +216,15 @@ public class DecisionTests
         Assert.False(mission.Combat);
         Assert.False(mission.ObjectiveArmed);
     }
+
+    [Fact]
+    public void Fresh_mode_event_beats_the_older_state()
+    {
+        var now = DateTimeOffset.UnixEpoch.AddHours(1);
+        Assert.Equal("autopilot", PlayerAgent.PickMode("copilot", ("autopilot", now.AddSeconds(-0.2)), now));
+        Assert.Equal("copilot", PlayerAgent.PickMode("autopilot", ("copilot", now), now));
+        Assert.Equal("autopilot", PlayerAgent.PickMode("autopilot", ("copilot", now.AddSeconds(-5)), now));
+        Assert.Equal("quiet", PlayerAgent.PickMode("quiet", ("autopilot", now), now));
+        Assert.Equal("copilot", PlayerAgent.PickMode("copilot", null, now));
+    }
 }
