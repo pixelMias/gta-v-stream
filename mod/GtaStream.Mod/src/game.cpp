@@ -1117,7 +1117,9 @@ void Game::findObjective() {
             }
             // Free roam: story-mission starts are coordinate blips in the characters' colours (42 Michael, 43 Franklin,
             // 44 Trevor; seen 30.11.: Simeon's call added sprite 293 in colour 43). Shops are plain white (0).
-            if (!mission && type == 4 && (colour == 42 || colour == 43 || colour == 44) && sprite != 8 &&
+            // Sprite 66 is the "?" of the Strangers and Freaks side missions (5.12.: Viktor drove to Beverly and
+            // looped in "Paparazzo", a chase whose target car has no blip): the story goes first.
+            if (!mission && type == 4 && (colour == 42 || colour == 43 || colour == 44) && sprite != 8 && sprite != 66 &&
                 (!nextBest.valid || d < nextBestDist)) {
                 nextBest = Objective{};
                 nextBest.valid = true;
