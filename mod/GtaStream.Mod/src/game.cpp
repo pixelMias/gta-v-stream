@@ -1342,9 +1342,13 @@ bool Game::underJimmy(Ped ped, Vehicle veh, Vector3 me) {
     bool hangingLoose = !inCar && h > 2.5f && d < 250.f && js > 3.f;   // in case he is not "attached" but carried
     if (now - jimmyTrace_ > 1000 && d < 400.f && !inCar) {
         jimmyTrace_ = now;
-        char buf[200];
-        std::snprintf(buf, sizeof buf, "Jimmy-Spur: %dm, Höhe %.1f m, er %.0f km/h, ich %.0f km/h, imAuto=%s, angehängt=%s, %s",
-                      (int)d, h, js * 3.6f, nat::GET_ENTITY_SPEED(veh) * 3.6f, inCar ? "ja" : "nein",
+        // where he is seen from the car: metres ahead and to the right (is the trailer in the way?)
+        Vector3 vf = nat::GET_ENTITY_FORWARD_VECTOR(veh);
+        float rx = jp.x - me.x, ry = jp.y - me.y;
+        float ahead = rx * vf.x + ry * vf.y, right = rx * vf.y - ry * vf.x;
+        char buf[240];
+        std::snprintf(buf, sizeof buf, "Jimmy-Spur: %dm (%.0f vor, %.0f rechts), Höhe %.1f m, er %.0f km/h, ich %.0f km/h, imAuto=%s, angehängt=%s, %s",
+                      (int)d, ahead, right, h, js * 3.6f, nat::GET_ENTITY_SPEED(veh) * 3.6f, inCar ? "ja" : "nein",
                       nat::IS_ENTITY_ATTACHED(jimmy) ? "ja" : "nein", (hanging || hangingLoose) ? "fährt drunter" : "nichts");
         logLine(buf);
     }
@@ -1352,7 +1356,8 @@ bool Game::underJimmy(Ped ped, Vehicle veh, Vector3 me) {
     if (defaultActive_ && defaultEntity_ == jimmy && now - defaultIssued_ < 500) return true;
     // aim a bit ahead of him (half a second of his movement), at his speed once below him
     float ax = jp.x + jimmyVx_ * 0.5f, ay = jp.y + jimmyVy_ * 0.5f;
-    float speed = d < 4.f ? std::max(js, 2.f) : std::max(js, 5.f) + std::min(15.f, d / 3.f + 2.f);
+    // Night 5./6.12., first try: he closed from 65 m to 12 m in 10 s, then Jimmy fell. Close in harder.
+    float speed = d < 4.f ? std::max(js, 2.f) : std::max(js, 5.f) + std::min(25.f, d / 2.f + 4.f);
     nat::SET_DRIVER_ABILITY(ped, 1.f);
     nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
     nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, ax, ay, me.z, speed, 0, 0, drivingStyle("chase"), 0.5f, 0.f);
