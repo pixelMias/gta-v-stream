@@ -115,6 +115,7 @@ inline void DISABLE_CONTROL_ACTION(int control_, int action_, BOOL disableRelate
 inline void GET_STREET_NAME_AT_COORD(float x_, float y_, float z_, Hash* streetName_, Hash* crossingRoad_) { return shv::invoke<void>(0x2EB41072B4C1E4C0ULL, x_, y_, z_, streetName_, crossingRoad_); }
 inline BOOL GET_NTH_CLOSEST_VEHICLE_NODE(float x_, float y_, float z_, int nthClosest_, Vector3* outPosition_, int nodeFlags_, float unknown1_, float unknown2_) { return shv::invoke<BOOL>(0xE50E52416CCF948BULL, x_, y_, z_, nthClosest_, outPosition_, nodeFlags_, unknown1_, unknown2_); }
 inline BOOL GET_CLOSEST_VEHICLE_NODE_WITH_HEADING(float x_, float y_, float z_, Vector3* outPosition_, float* outHeading_, int nodeType_, float p6_, float p7_) { return shv::invoke<BOOL>(0xFF071FB798B803B0ULL, x_, y_, z_, outPosition_, outHeading_, nodeType_, p6_, p7_); }
+inline BOOL GET_POS_ALONG_GPS_TYPE_ROUTE(Vector3* result_, BOOL p1_, float p2_, int p3_) { return shv::invoke<BOOL>(0xF3162836C28F9DA5ULL, result_, p1_, p2_, p3_); }
 // PED
 inline int GET_PED_ARMOUR(Ped ped_) { return shv::invoke<int>(0x9483AF821605B1D8ULL, ped_); }
 inline BOOL IS_PED_IN_ANY_VEHICLE(Ped ped_, BOOL atGetIn_) { return shv::invoke<BOOL>(0x997ABD671D25CA0BULL, ped_, atGetIn_); }

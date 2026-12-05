@@ -1497,7 +1497,9 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
     } else {
         reachEntity_ = 0;
     }
-    if (defaultActive_ && defaultInVehicle_ == inVehicle && defaultKind_ == o.kind && !moved && !stalled && !following) return true;
+    // Steering along the GPS line: a new point ahead every 2.5 s.
+    bool gpsDue = gpsSteering_ && inVehicle && nowMs() - gpsIssued_ > 2500;
+    if (defaultActive_ && defaultInVehicle_ == inVehicle && defaultKind_ == o.kind && !moved && !stalled && !following && !gpsDue) return true;
     // Following someone who sits in a car while we are on foot: take the nearest other free car (Lamar waits in his
     // car for Franklin to get into the second one).
     Vehicle theirs = (o.kind == "person" && !inVehicle && nat::IS_PED_IN_ANY_VEHICLE(o.entity, FALSE)) ? nat::GET_VEHICLE_PED_IS_IN(o.entity, FALSE) : 0;
@@ -1732,7 +1734,31 @@ bool Game::missionDefault(Ped ped, Vehicle veh) {
         defaultEntity_ = 0;
         nat::SET_DRIVER_ABILITY(ped, 1.f);
         nat::SET_DRIVER_AGGRESSIVENESS(ped, 0.7f);
-        nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, o.x, o.y, o.z, 30.f, drivingStyle("reckless"), 8.f);
+        // Matthias 5.12.: he reached the yellow marker but not along the yellow GPS line. With a route on the map,
+        // drive to a point ~150 m ahead on that line, renewed every 2.5 s (see gpsSteering_ above). Which route type
+        // (0, 1, 2) holds the mission route is not documented: try them, keep the one that gives a sane point.
+        Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
+        gpsSteering_ = false;
+        if (o.route && dist2d(here, o.x, o.y) > 200.f) {
+            int order[3] = {gpsRouteType_, (gpsRouteType_ + 1) % 3, (gpsRouteType_ + 2) % 3};
+            for (int t : order) {
+                Vector3 p{};
+                if (!nat::GET_POS_ALONG_GPS_TYPE_ROUTE(&p, TRUE, 150.f, t)) continue;
+                float d = dist2d(here, p.x, p.y);
+                if (d < 20.f || d > 400.f) continue;
+                if (t != gpsRouteType_ || !gpsLogged_) {
+                    logLine("GPS-Route: Typ " + std::to_string(t) + ", Punkt " + std::to_string((int)d) + " m voraus");
+                    gpsLogged_ = true;
+                }
+                gpsRouteType_ = t;
+                nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, p.x, p.y, p.z, 30.f, 0, 0, drivingStyle("reckless"), 10.f, 0.f);
+                gpsSteering_ = true;
+                gpsIssued_ = nowMs();
+                break;
+            }
+            if (!gpsSteering_ && !gpsMissLogged_) { logLine("GPS-Route: kein Punkt gefunden, fährt frei zum Ziel"); gpsMissLogged_ = true; }
+        }
+        if (!gpsSteering_) nat::TASK_VEHICLE_DRIVE_TO_COORD_LONGRANGE(ped, veh, o.x, o.y, o.z, 30.f, drivingStyle("reckless"), 8.f);
     } else {
         // Far marker on foot (Rückführung: 1.2 km from the dealership, Franklin ran into a wall): take a car first.
         Vector3 here = nat::GET_ENTITY_COORDS(ped, TRUE);
