@@ -852,6 +852,24 @@ void Game::defend() {
     // notices and runs, chase him with fists, never the gun.
     if (mission && !hasGun(attacker)) {
         uint64_t now = nowMs();
+        // 5.12.: inside Michael's house the mod started a takedown on someone 2 m away behind a wall ("Vermeide es,
+        // die Bewohner zu alarmieren"). Only the gardener outside is to be knocked out: never stalk inside a
+        // building, and only start on someone we can actually see (once started, a moment behind cover is fine).
+        bool indoors = nat::GET_INTERIOR_FROM_ENTITY(ped) != 0;
+        bool seen = boneVisible(ped, attacker, 31086) || boneVisible(ped, attacker, 24818);
+        if (indoors || (stalking_ != attacker && !seen)) {
+            if (stalking_) {
+                logLine(indoors ? "Anschleichen: im Haus nie, Bewohner nicht alarmieren" : "Anschleichen: Ziel nicht zu sehen (Wand?), lässt es");
+                stalking_ = 0;
+                stalkPhase_ = -1;
+                defendAgainst_ = 0;
+                defendUntil_ = 0;
+                takedownUntil_ = 0;
+                nat::CLEAR_PED_TASKS(ped);
+                defaultActive_ = false;
+            }
+            return;
+        }
         defendAgainst_ = attacker;
         defendUntil_ = now + 6000;
         if (nat::GET_SELECTED_PED_WEAPON(ped) != kUnarmed) nat::SET_CURRENT_PED_WEAPON(ped, kUnarmed, TRUE);
