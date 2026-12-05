@@ -43,7 +43,7 @@ Jede Nachricht ist ein JSON-Objekt:
   "task": { "id": "c-17", "cmd": "goto", "place": "pier", "distM": 1300 } }
 ```
 
-Dazu `world.indoors` (in einem Gebäude) und `objective` (`kind` `marker`/`vehicle`/`person`, `distM`, `route`): das
+`nextMission` (`distM`): im freien Spiel der nächste Story-Missionsstart in der Farbe der gespielten Figur (42 Michael, 43 Franklin, 44 Trevor; ohne Fragezeichen-Nebenmissionen), Ziel von `goto next_mission`. Dazu `world.indoors` (in einem Gebäude) und `objective` (`kind` `marker`/`vehicle`/`person`, `distM`, `route`): das
 Missionsziel, wie die Karte es zeigt (Blip mit GPS-Route, sonst gelb, blau, grün; nächstes zuerst). Bei `person`
 zusätzlich `hostile` (roter Blip oder greift die Figur an; sonst ein Begleiter wie Lamar) und `armed` (trägt eine
 Schusswaffe). `player.stealth`: der Mod schleicht sich gerade an ein unbewaffnetes Ziel an oder das Spiel verlangt

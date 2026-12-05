@@ -1148,6 +1148,10 @@ void Game::findObjective() {
     bool dump = mission ? nowMs() - lastBlipDump_ > 30000 : nowMs() - lastBlipDump_ > 300000;
     std::string seen;
     int seenCount = 0;
+    // Mission starts in the colour of the character we play (5.12.: since "Komplikationen" Michael is playable too,
+    // and a start blip of the other character starts nothing for us). Unknown model: any of the three.
+    std::string who = character(nat::GET_ENTITY_MODEL(ped));
+    int myColour = who == "michael" ? 42 : who == "franklin" ? 43 : who == "trevor" ? 44 : 0;
     for (int sprite = 0; sprite < 900; sprite++) {
         int guard = 0;
         for (Blip b = nat::GET_FIRST_BLIP_INFO_ID(sprite); nat::DOES_BLIP_EXIST(b) && guard < 50; b = nat::GET_NEXT_BLIP_INFO_ID(sprite), guard++) {
@@ -1167,10 +1171,11 @@ void Game::findObjective() {
                 seenCount++;
             }
             // Free roam: story-mission starts are coordinate blips in the characters' colours (42 Michael, 43 Franklin,
-            // 44 Trevor; seen 30.11.: Simeon's call added sprite 293 in colour 43). Shops are plain white (0).
+            // 44 Trevor; seen 30.11.: Simeon's call added sprite 293 in colour 43; letters like S = Simeon). Only the
+            // colour of the current character counts. Shops are plain white (0).
             // Sprite 66 is the "?" of the Strangers and Freaks side missions (5.12.: Viktor drove to Beverly and
             // looped in "Paparazzo", a chase whose target car has no blip): the story goes first.
-            if (!mission && type == 4 && (colour == 42 || colour == 43 || colour == 44) && sprite != 8 && sprite != 66 &&
+            if (!mission && type == 4 && (myColour ? colour == myColour : (colour == 42 || colour == 43 || colour == 44)) && sprite != 8 && sprite != 66 &&
                 (!nextBest.valid || d < nextBestDist)) {
                 nextBest = Objective{};
                 nextBest.valid = true;
