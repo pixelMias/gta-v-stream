@@ -169,6 +169,8 @@ inline int GET_NUMBER_OF_THREADS_RUNNING_THE_SCRIPT_WITH_THIS_HASH(Hash scriptHa
 // SHAPETEST
 inline int START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(float x1_, float y1_, float z1_, float x2_, float y2_, float z2_, int flags_, Entity entity_, int p8_) { return shv::invoke<int>(0x377906D8A31E5586ULL, x1_, y1_, z1_, x2_, y2_, z2_, flags_, entity_, p8_); }
 inline int GET_SHAPE_TEST_RESULT(int shapeTestHandle_, BOOL* hit_, Vector3* endCoords_, Vector3* surfaceNormal_, Entity* entityHit_) { return shv::invoke<int>(0x3D87450E15D98694ULL, shapeTestHandle_, hit_, endCoords_, surfaceNormal_, entityHit_); }
+// STATS
+inline BOOL STAT_GET_INT(Hash statHash_, int* outValue_, int p2_) { return shv::invoke<BOOL>(0x767FBC2AC802EF3DULL, statHash_, outValue_, p2_); }
 // STREAMING
 inline BOOL IS_PLAYER_SWITCH_IN_PROGRESS() { return shv::invoke<BOOL>(0xD9D2CFFF49FAB35FULL); }
 inline void REQUEST_NAMED_PTFX_ASSET(const char* fxName_) { return shv::invoke<void>(0xB80D8756B4668AB6ULL, fxName_); }

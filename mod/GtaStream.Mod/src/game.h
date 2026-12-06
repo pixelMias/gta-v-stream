@@ -81,6 +81,7 @@ private:
     void defaultBehavior();
     void findObjective();
     bool missionDefault(Ped ped, Vehicle veh);
+    long long playTimeMs();
     bool underJimmy(Ped ped, Vehicle veh, Vector3 me);
     bool waitingInTraffic(Ped ped, Vehicle veh);
     void applyTask();
@@ -208,6 +209,10 @@ private:
     uint64_t lastState_ = 0, lastSecond_ = 0, lastEmp_ = 0, lastAttacked_ = 0;
     uint64_t inputSince_ = 0, lastInput_ = 0, holdDefaultUntil_ = 0;
     bool defaultActive_ = false, defaultInVehicle_ = false, missionLogged_ = false;
+    // play time from the game's stats (6.12.)
+    uint64_t playTimeAt_ = 0;
+    long long playTimeMs_ = -1;
+    bool playTimeLogged_ = false;
     // Jimmy hanging from the yacht boom ("Vater & Sohn", 5.12.)
     uint64_t jimmyLastAt_ = 0, jimmyTrace_ = 0;
     float jimmyLastX_ = 0, jimmyLastY_ = 0, jimmyVx_ = 0, jimmyVy_ = 0;

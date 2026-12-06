@@ -34,7 +34,7 @@ Jede Nachricht ist ein JSON-Objekt:
 
 ```json
 { "player": { "pos": [-1034.2, -2733.1, 13.8], "heading": 112, "speedKmh": 87, "health": 0.64, "armor": 0.2,
-              "wanted": 2, "inVehicle": true, "dead": false, "character": "franklin" },
+              "wanted": 2, "inVehicle": true, "dead": false, "character": "franklin", "playTimeMin": 1234 },
   "vehicle": { "model": "Buffalo", "damage": 0.35 },
   "world": { "area": "Flughafen", "street": "New Empire Way", "time": "22:41", "weather": "rain" },
   "flags": { "cutscene": false, "loading": false, "mission": true, "paused": false },
@@ -43,7 +43,7 @@ Jede Nachricht ist ein JSON-Objekt:
   "task": { "id": "c-17", "cmd": "goto", "place": "pier", "distM": 1300 } }
 ```
 
-`nextMission` (`distM`): im freien Spiel der nächste Story-Missionsstart in der Farbe der gespielten Figur (42 Michael, 43 Franklin, 44 Trevor; ohne Fragezeichen-Nebenmissionen), Ziel von `goto next_mission`. Dazu `world.indoors` (in einem Gebäude) und `objective` (`kind` `marker`/`vehicle`/`person`, `distM`, `route`): das
+`player.playTimeMin`: gesamte Story-Spielzeit in Minuten aus den Spielstatistiken (`TOTAL_PLAYING_TIME`, sonst Summe `SP0/1/2_TOTAL_PLAYING_TIME`; fehlt, wenn keine lesbar). `nextMission` (`distM`): im freien Spiel der nächste Story-Missionsstart in der Farbe der gespielten Figur (42 Michael, 43 Franklin, 44 Trevor; ohne Fragezeichen-Nebenmissionen), Ziel von `goto next_mission`. Dazu `world.indoors` (in einem Gebäude) und `objective` (`kind` `marker`/`vehicle`/`person`, `distM`, `route`): das
 Missionsziel, wie die Karte es zeigt (Blip mit GPS-Route, sonst gelb, blau, grün; nächstes zuerst). Bei `person`
 zusätzlich `hostile` (roter Blip oder greift die Figur an; sonst ein Begleiter wie Lamar) und `armed` (trägt eine
 Schusswaffe). `player.stealth`: der Mod schleicht sich gerade an ein unbewaffnetes Ziel an oder das Spiel verlangt

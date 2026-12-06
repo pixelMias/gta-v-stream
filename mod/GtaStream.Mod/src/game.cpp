@@ -272,6 +272,7 @@ void Game::sendState() {
     p.set("inVehicle", veh != 0);
     p.set("dead", nat::IS_PLAYER_DEAD(player) != 0);
     p.set("character", character(nat::GET_ENTITY_MODEL(ped)));
+    if (long long ms = playTimeMs(); ms >= 0) p.set("playTimeMin", (double)(ms / 60000));
     p.set("armed", hasGun(ped));   // a gun anywhere in the inventory, not only in hand
     p.set("inCombat", nat::IS_PED_IN_COMBAT(ped, 0) != 0);
     // Sneaking up on an unarmed mission target, or the game asked to sneak: the studio must not offer "fight"
@@ -1307,6 +1308,36 @@ void Game::findObjective() {
 }
 
 /// In a story mission: follow the objective like a player would. Returns false if there is none (dialogue, cutscene).
+/// Total story play time from the game's own stats (Matthias 6.12.: "wie lange haben wir insgesamt gespielt").
+/// Which stat holds it in single player is not documented: the overall one, else the three characters added up.
+/// Read every 30 s; the first read logs all candidates so the log shows which one is real. -1: none readable.
+long long Game::playTimeMs() {
+    uint64_t now = nowMs();
+    if (playTimeAt_ && now - playTimeAt_ < 30000) return playTimeMs_;
+    playTimeAt_ = now;
+    auto get = [](const char* name, long long& out) {
+        int v = 0;
+        if (!nat::STAT_GET_INT(joaat(name), &v, -1)) return false;
+        out = (long long)(unsigned)v;
+        return true;
+    };
+    long long total = -1, c[3] = {-1, -1, -1};
+    bool hasTotal = get("TOTAL_PLAYING_TIME", total);
+    const char* names[3] = {"SP0_TOTAL_PLAYING_TIME", "SP1_TOTAL_PLAYING_TIME", "SP2_TOTAL_PLAYING_TIME"};
+    long long sum = 0; bool any = false;
+    for (int i = 0; i < 3; i++) if (get(names[i], c[i])) { sum += c[i]; any = true; }
+    if (!playTimeLogged_) {
+        playTimeLogged_ = true;
+        char buf[220];
+        std::snprintf(buf, sizeof buf, "Spielzeit-Stats: gesamt=%lld min, Michael=%lld, Franklin=%lld, Trevor=%lld min",
+                      hasTotal ? total / 60000 : -1, c[0] >= 0 ? c[0] / 60000 : -1, c[1] >= 0 ? c[1] / 60000 : -1,
+                      c[2] >= 0 ? c[2] / 60000 : -1);
+        logLine(buf);
+    }
+    playTimeMs_ = hasTotal && total > 0 ? total : any ? sum : -1;
+    return playTimeMs_;
+}
+
 /// "Vater & Sohn" (Matthias 5.12., night test): Jimmy hangs from the yacht's swung-out boom over the road and has to
 /// drop into the car: drive right under him at his speed. Jimmy is found by model, off the ground and not in a car.
 /// His speed comes from his own movement (attached entities may report 0). Every second a "Jimmy-Spur" line, so the
