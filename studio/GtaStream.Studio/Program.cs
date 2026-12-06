@@ -105,6 +105,8 @@ else
         Notes = MissionNotes.Load(Env("GTASTREAM_MISSIONS") ?? "studio/GtaStream.Studio/Player/missions.json"),
         NotesFile = "studio/current-mission.txt",
         Name = playerName,
+        // Every decision with situation, options and outcome; GTASTREAM_DECISIONS=off turns it off.
+        Log = Env("GTASTREAM_DECISIONS") is "off" ? null : new DecisionLog(Env("GTASTREAM_DECISIONS") ?? "decisions.jsonl", TimeProvider.System),
         Interval = TimeSpan.FromSeconds(int.TryParse(Env("GTASTREAM_PLAYER_EVERY"), out var every) ? Math.Clamp(every, 10, 300) : 30),
     };
     // The characters' subtitles as a model for Viktor's way of talking (dialogues.jsonl). GTASTREAM_DIALOGUES=off disables it.

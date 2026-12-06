@@ -29,6 +29,10 @@ public sealed class PlayerAgent
     private DateTimeOffset _missionEndedAt = DateTimeOffset.MinValue;
     /// <summary>The cheat sheet of the running mission, if any.</summary>
     public string? CurrentNotes => _missionNotes;
+    /// <summary>Optional: every decision with situation, options and outcome (decisions.jsonl).</summary>
+    public DecisionLog? Log { get; init; }
+    /// <summary>The commands sent and still running, by the mod's id: which decision each one came from.</summary>
+    private readonly Dictionary<string, string> _decisionOfTask = [];
 
     private readonly ModConnection _mod;
     private readonly IGameAdapter _game;
@@ -52,6 +56,10 @@ public sealed class PlayerAgent
     /// <summary>For the learning journal: the last events Viktor knew and his last decision.</summary>
     public IReadOnlyList<string> RecentEvents { get { lock (_recent) return _recent.ToList(); } }
     public string? LastDecision { get; private set; }
+    /// <summary>The id of the last decision in decisions.jsonl (the learning journal links to it).</summary>
+    public string? LastDecisionId { get; private set; }
+    /// <summary>The mod's id of the command Viktor sent last and that still runs, if any.</summary>
+    public string? RunningTaskId { get { lock (_recent) return _task?.Id; } }
     public string? Goal => _goal;
 
     public PlayerAgent(ModConnection mod, IGameAdapter game, IPlayerBrain brain, IPlayerOutput output, TimeProvider time)
@@ -64,8 +72,13 @@ public sealed class PlayerAgent
         mod.Event += e => _events.Enqueue(e);
         mod.Result += (id, status, reason) =>
         {
+            string? decision;
             lock (_recent)
+            {
                 if (_task is { } t && t.Id == id) _task = null;
+                _decisionOfTask.Remove(id, out decision);
+            }
+            if (decision is not null) Log?.Outcome(decision, status, reason);
         };
     }
 
@@ -193,6 +206,25 @@ public sealed class PlayerAgent
         Decisions++;
         if (raw is null) return;
         var d = PlayerLimits.Sanitize(raw, context);
+        var decisionId = Log?.NextId();
+        LastDecisionId = decisionId;
+        var entry = Log is null ? null : new System.Text.Json.Nodes.JsonObject
+        {
+            ["trigger"] = trigger,
+            ["urgent"] = trigger != "Zeit für eine neue Entscheidung.",
+            ["mode"] = mode,
+            ["tags"] = new System.Text.Json.Nodes.JsonArray(situation.Tags().Select(t => (System.Text.Json.Nodes.JsonNode)t).ToArray()),
+            ["situation"] = DecisionLog.Describe(situation),
+            ["options"] = new System.Text.Json.Nodes.JsonArray(options.Names.Append(SkillRegistry.Fallback).Select(n => (System.Text.Json.Nodes.JsonNode)n).ToArray()),
+            ["places"] = new System.Text.Json.Nodes.JsonArray(options.Places.Select(p => (System.Text.Json.Nodes.JsonNode)p.Id).ToArray()),
+            ["notes"] = _missionNotes is not null,
+            ["source"] = d.Source,
+            ["command"] = DecisionLog.Describe(d.Command),
+            ["thought"] = d.Thought,
+            ["goal"] = d.Goal,
+        };
+        // The brain chose a command that the safety net dropped: worth seeing, the precondition let it through.
+        if (entry is not null && raw.Command is not null && d.Command is null) entry["dropped"] = raw.Command.ToString();
         if (d.Goal is not null) _goal = d.Goal;
         LastDecision = $"{trigger} → {d.Command?.ToString() ?? "weiter"}{(d.Say is null ? "" : $" | sagt: {d.Say}")}";
         Console.WriteLine($"[spieler/{d.Source}] {trigger} [{string.Join(",", situation.Tags())}] Optionen: " +
@@ -201,16 +233,43 @@ public sealed class PlayerAgent
         // Journal: after every "stuck" Viktor sent the same goto again, which reset the mod's recovery each time.
         // But if the mod no longer runs any task (it ended without us noticing), the same command is a real restart.
         var modHasTask = _mod.State?["task"] is System.Text.Json.Nodes.JsonObject;
-        if (d.Command is { } same && running == same.ToString() && modHasTask) d = d with { Command = null };
+        if (d.Command is { } same && running == same.ToString() && modHasTask)
+        {
+            d = d with { Command = null };
+            if (entry is not null) entry["sent"] = "same_as_running";
+        }
         if (d.Command is { } cmd)
         {
             var (id, outcome) = await _mod.Start(cmd.Cmd, cmd.ToArgs(), ct);
-            if (outcome.Accepted) { lock (_recent) _task = (id, cmd.ToString()); }
+            if (entry is not null)
+            {
+                entry["task"] = id;
+                entry["accepted"] = outcome.Accepted;
+                if (!outcome.Accepted) entry["rejected"] = outcome.Reason;
+            }
+            if (outcome.Accepted)
+            {
+                lock (_recent)
+                {
+                    _task = (id, cmd.ToString());
+                    if (decisionId is not null)
+                    {
+                        // A mod that never answers must not let this grow without end.
+                        if (_decisionOfTask.Count > 50) _decisionOfTask.Clear();
+                        _decisionOfTask[id] = decisionId;
+                    }
+                }
+            }
             else
             {
                 Console.WriteLine($"[spieler] Befehl {cmd} abgelehnt: {outcome.Reason}");
                 Remember($"Befehl {cmd.Cmd} ging nicht ({outcome.Reason}).", "rejected");
             }
+        }
+        if (decisionId is not null && entry is not null)
+        {
+            Log!.Decision(decisionId, entry);
+            if (entry["accepted"] is { } acc && !(bool)acc) Log.Outcome(decisionId, "rejected", (string?)entry["rejected"]);
         }
         await _output.Thought(_goal, d.Thought);
         if (d.Say is { } say)

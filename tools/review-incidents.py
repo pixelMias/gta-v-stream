@@ -34,3 +34,4 @@ if os.path.exists(modlog):
     print(f"\nMod-Log (aktuelle Spielsitzung): {len(odd)} auffällige Zeilen, letzte:")
     for l in odd[-8:]:
         print("  " + l[:220])
+print("\nUrsachen (Entscheidung, Skill, Umgebung) und Entscheidungslog: python3 tools/schuld.py --seit JJJJ-MM-TT")

@@ -265,6 +265,96 @@ public class GameAdapterTests
         public async ValueTask DisposeAsync() => await _app.DisposeAsync();
     }
 
+    /// <summary>A brain that answers from a list, one decision per call.</summary>
+    private sealed class ScriptedBrain(params PlayerDecision[] answers) : IPlayerBrain
+    {
+        private int _next;
+        public List<PlayerContext> Seen { get; } = [];
+        public Task<PlayerDecision?> Decide(PlayerContext c, CancellationToken ct)
+        {
+            Seen.Add(c);
+            return Task.FromResult<PlayerDecision?>(answers[Math.Min(_next++, answers.Length - 1)]);
+        }
+    }
+
+    [Fact]
+    public async Task Decisions_land_in_the_log_with_options_and_outcome_and_the_journal_links_them()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"decisions-{Guid.NewGuid():n}");
+        Directory.CreateDirectory(dir);
+        await using var fake = new FakeMod();
+        var mod = new ModConnection(fake.Url);
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var loop = mod.RunForever(stop.Token);
+        await Until(() => mod.IsConnected && mod.State is not null, "connected with hello and state");
+        JsonObject FreeRoam(bool inVehicle, string? task = null)
+        {
+            var s = State(inVehicle);
+            s["flags"]!["mission"] = false;
+            s["task"] = task is null ? null : new JsonObject { ["id"] = task, ["cmd"] = "goto", ["place"] = "pier", ["distM"] = 900.0 };
+            return s;
+        }
+        await fake.Send(Msg("state", FreeRoam(inVehicle: true)));
+        await Until(() => (bool?)mod.State?["flags"]?["mission"] == false, "free roam state");
+
+        var game = new GtaAdapter(mod);
+        var brain = new ScriptedBrain(
+            new PlayerDecision("Zum Pier", "Ab ans Wasser.", null, new PlayerCommand("goto", "pier", "drive", "normal"), "llm"),
+            new PlayerDecision(null, null, null, new PlayerCommand("enter_vehicle"), "llm"));
+        var log = new DecisionLog(Path.Combine(dir, "decisions.jsonl"), TimeProvider.System);
+        var agent = new PlayerAgent(mod, game, brain, new RecordingPlayerOutput(), TimeProvider.System)
+            { Log = log, Interval = TimeSpan.Zero, MinGap = TimeSpan.Zero };
+        var incidents = new IncidentLog(mod, game, Path.Combine(dir, "incidents.jsonl"), TimeProvider.System) { Player = agent };
+        incidents.Attach();
+        JsonObject[] Lines() => File.Exists(log.Path) ? File.ReadAllLines(log.Path).Select(l => JsonNode.Parse(l)!.AsObject()).ToArray() : [];
+
+        // 1: goto pier, accepted. The log has the options Viktor saw and the command with the mod's id.
+        await agent.Step(stop.Token);
+        var first = Lines().Single();
+        Assert.Equal("decision", (string?)first["type"]);
+        Assert.Equal(agent.LastDecisionId, (string?)first["id"]);
+        Assert.Contains("goto", first["options"]!.AsArray().Select(o => (string?)o));
+        Assert.Contains("none", first["options"]!.AsArray().Select(o => (string?)o));
+        Assert.Contains("in_vehicle", first["tags"]!.AsArray().Select(o => (string?)o));
+        Assert.Equal("goto", (string?)first["command"]?["cmd"]);
+        Assert.True((bool?)first["accepted"]);
+        var task = (string)first["task"]!;
+        Assert.Equal(task, agent.RunningTaskId);
+
+        // The figure gets stuck while Viktor's goto runs: the journal links the decision and knows it was his command.
+        await fake.Send(Msg("state", FreeRoam(inVehicle: true, task)));
+        await Until(() => (string?)mod.LastState?["task"]?["id"] == task, "state with Viktor's task");
+        mod.Raise(new ModEvent("stuck", [], DateTimeOffset.UtcNow));
+        var incident = JsonNode.Parse(File.ReadAllLines(Path.Combine(dir, "incidents.jsonl")).Single())!;
+        Assert.Equal((string?)first["id"], (string?)incident["decision"]);
+        Assert.True((bool?)incident["ownTask"]);
+
+        // The mod ends the goto: an outcome line follows, pointing at the decision.
+        await fake.Send(Msg("result", new JsonObject { ["status"] = "failed", ["reason"] = "stuck" }, task));
+        await Until(() => Lines().Length == 2, "outcome logged");
+        var outcome = Lines()[1];
+        Assert.Equal("outcome", (string?)outcome["type"]);
+        Assert.Equal((string?)first["id"], (string?)outcome["of"]);
+        Assert.Equal("failed", (string?)outcome["status"]);
+        Assert.Null(agent.RunningTaskId);
+
+        // 2: on foot, enter_vehicle; the fake mod rejects it. Decision and a "rejected" outcome at once.
+        await fake.Send(Msg("state", FreeRoam(inVehicle: false)));
+        await Until(() => (bool?)mod.State?["player"]?["inVehicle"] == false, "on foot");
+        await agent.Step(stop.Token);
+        var lines = Lines();
+        Assert.Equal(4, lines.Length);
+        Assert.False((bool?)lines[2]["accepted"]);
+        Assert.Equal("already_in_vehicle", (string?)lines[2]["rejected"]);
+        Assert.Equal("rejected", (string?)lines[3]["status"]);
+        Assert.Equal((string?)lines[2]["id"], (string?)lines[3]["of"]);
+        Assert.NotEqual((string?)first["id"], (string?)lines[2]["id"]);
+
+        stop.Cancel();
+        await loop;
+        Directory.Delete(dir, true);
+    }
+
     private sealed class RecordingPlayerOutput : IPlayerOutput
     {
         public List<string> Lines { get; } = [];

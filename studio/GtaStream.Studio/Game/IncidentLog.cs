@@ -68,6 +68,10 @@ public sealed class IncidentLog(ModConnection mod, IGameAdapter game, string pat
             ["task"] = mod.LastState?["task"]?.DeepClone(),
             ["recent"] = new JsonArray((Player?.RecentEvents ?? []).Select(r => (JsonNode)r).ToArray()),
             ["lastDecision"] = Player?.LastDecision,
+            // Link to decisions.jsonl, and whether the mod ran a command of Viktor's (else it played on its own or
+            // followed the mission). tools/schuld.py decides from these who was to blame.
+            ["decision"] = Player?.LastDecisionId,
+            ["ownTask"] = Player?.RunningTaskId is { } own && (string?)mod.LastState?["task"]?["id"] == own,
             ["scene"] = Player?.Scene?.Line(),
         };
         try

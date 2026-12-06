@@ -15,6 +15,7 @@ dist/
 studio.log
 .studio-host.pid
 incidents.jsonl
+decisions.jsonl
 .incidents-reviewed
 dialogues.jsonl
 costs/

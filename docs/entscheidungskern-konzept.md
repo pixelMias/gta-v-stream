@@ -18,6 +18,25 @@
   Schema ohne `command`.
 - `source` ∈ `llm`, `llm_retry`, `rules`, `only_option`, `fallback`.
 
+## Stand Phase 2, erster Teil (6.12.2026)
+
+- Entscheidungslog `decisions.jsonl` im Repo-Ordner (gitignored, `GTASTREAM_DECISIONS` = Pfad oder `off`),
+  geschrieben von `Player/DecisionLog.cs`: pro Entscheidung `type: decision` mit `id`, Anlass, Modus, Tags, Lage,
+  Optionen (inkl. `none`), Orten, `source`, Befehl, Gedanke; bei gesendetem Befehl `task` (Mod-ID), `accepted`,
+  ggf. `rejected`; `sent: same_as_running`, wenn der gleiche Befehl schon lief; `dropped`, wenn das Sicherheitsnetz
+  einen Befehl verwarf. Das Ergebnis kommt als eigene Zeile `type: outcome` mit `of` = Entscheidungs-ID und dem
+  `status` aus dem Mod-`result` (`done`, `failed`, `cancelled`, `replaced`) oder `rejected`. Die Datei wird nur
+  angehängt, nie umgeschrieben.
+- Das Lernjournal `incidents.jsonl` verweist mit `decision` auf die letzte Entscheidung und sagt mit `ownTask`, ob
+  gerade ein Befehl von Viktor lief. Es gibt also ein Log für Entscheidungen und eins für Fehlschläge, verbunden
+  über die ID, statt zwei getrennter Wahrheiten.
+- `blame` (3.5) zunächst ohne LLM, als Auszählung: `tools/schuld.py` ordnet jeden Journal-Eintrag `entscheidung`,
+  `skill`, `umgebung` oder `mensch` zu (Regeln im Kopf des Skripts; alte Einträge über `task`/`lastDecision`) und
+  zeigt aus dem Entscheidungslog Quellen, Zahl der echten Optionen, Ausgänge und vom Mod abgelehnte Befehle.
+  Ziel: entscheiden, ob Phase 3 bis 5 (Lektionen, Reflector, Replay) sich lohnen oder die Arbeit in den Mod gehört.
+- Noch offen aus Phase 2: Commitment (neu entscheiden nur bei Skill-Ende oder Trigger), der Agent entscheidet weiter
+  alle 30 s.
+
 ---
 
 ## 1. Problem
