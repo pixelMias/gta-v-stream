@@ -394,8 +394,14 @@ public class GameAdapterTests
         // The intervention arrived as an event: the AI player decides at once and comments.
         var output = new RecordingPlayerOutput();
         var agent = new PlayerAgent(mod, game, new RulePlayerBrain(new Random(2)), output, TimeProvider.System);
+        // Step only once the event is in: an earlier Step decided without it and the 8 s gap then blocked the
+        // reaction (flaky on CI). The agent subscribed first, so the event is queued when this handler runs.
+        var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        mod.Event += e => { if (e.Name == "effect_started" && (string?)e.Data["viewer"] == "anna") arrived.TrySetResult(); };
         await fake.Send(Msg("event", new JsonObject { ["name"] = "effect_started", ["data"] = new JsonObject { ["effect"] = "heal", ["viewer"] = "anna" } }));
-        await Until(() => { agent.Step(stop.Token).GetAwaiter().GetResult(); return output.Lines.Count > 0; }, "player spoke");
+        await arrived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await agent.Step(stop.Token);
+        Assert.NotEmpty(output.Lines);
         Assert.Equal(1, agent.Decisions);
 
         stop.Cancel();
