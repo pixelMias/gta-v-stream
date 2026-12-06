@@ -1353,14 +1353,23 @@ bool Game::underJimmy(Ped ped, Vehicle veh, Vector3 me) {
         logLine(buf);
     }
     if (!(hanging || hangingLoose)) return false;
-    if (defaultActive_ && defaultEntity_ == jimmy && now - defaultIssued_ < 500) return true;
-    // aim a bit ahead of him (half a second of his movement), at his speed once below him
-    float ax = jp.x + jimmyVx_ * 0.5f, ay = jp.y + jimmyVy_ * 0.5f;
-    // Night 5./6.12., first try: he closed from 65 m to 12 m in 10 s, then Jimmy fell. Close in harder.
-    float speed = d < 4.f ? std::max(js, 2.f) : std::max(js, 5.f) + std::min(25.f, d / 2.f + 4.f);
+    // Night 5./6.12., 26 tries: he got within 1-3 m several times but never stayed there. Driving "to" a point
+    // close ahead makes the task brake on arrival (speeds jumped 117 → 41 km/h) and he fell back. Now: aim far ahead
+    // along Jimmy's line, so the task never arrives, and set the speed every frame from how far ahead or behind
+    // Jimmy we are: his speed plus a correction, slower once we are past him.
+    float ux = 0.f, uy = 0.f;
+    if (js > 2.f) { ux = jimmyVx_ / js; uy = jimmyVy_ / js; }
+    else { Vector3 vf = nat::GET_ENTITY_FORWARD_VECTOR(veh); ux = vf.x; uy = vf.y; }
+    float along = (jp.x - me.x) * ux + (jp.y - me.y) * uy;   // > 0: Jimmy is still ahead of us
+    float speed = std::max(2.f, std::max(js, 5.f) + std::min(25.f, std::max(-6.f, along * 0.6f)));
+    if (defaultActive_ && defaultEntity_ == jimmy && now - defaultIssued_ < 2000) {
+        nat::SET_DRIVE_TASK_CRUISE_SPEED(ped, speed);
+        return true;
+    }
+    float ax = jp.x + ux * 60.f, ay = jp.y + uy * 60.f;
     nat::SET_DRIVER_ABILITY(ped, 1.f);
     nat::SET_DRIVER_AGGRESSIVENESS(ped, 1.f);
-    nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, ax, ay, me.z, speed, 0, 0, drivingStyle("chase"), 0.5f, 0.f);
+    nat::TASK_VEHICLE_DRIVE_TO_COORD(ped, veh, ax, ay, me.z, speed, 0, 0, drivingStyle("chase"), 5.f, 0.f);
     if (defaultEntity_ != jimmy) logLine("Jimmy hängt über der Straße: fährt unter ihn");
     defaultIssued_ = now;
     defaultEntity_ = jimmy;

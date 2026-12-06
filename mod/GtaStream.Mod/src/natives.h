@@ -212,6 +212,7 @@ inline void TASK_GO_STRAIGHT_TO_COORD(Ped ped_, float x_, float y_, float z_, fl
 inline void TASK_CLIMB(Ped ped_, BOOL usePlayerLaunchForce_) { return shv::invoke<void>(0x89D9FCC2435112F1ULL, ped_, usePlayerLaunchForce_); }
 inline void TASK_GO_TO_ENTITY(Entity entity_, Entity target_, int duration_, float distance_, float moveBlendRatio_, float slowDownDistance_, int flags_) { return shv::invoke<void>(0x6A071245EB0D1882ULL, entity_, target_, duration_, distance_, moveBlendRatio_, slowDownDistance_, flags_); }
 inline void TASK_VEHICLE_PARK(Ped ped_, Vehicle vehicle_, float x_, float y_, float z_, float heading_, int mode_, float radius_, BOOL keepEngineOn_) { return shv::invoke<void>(0x0F3E34E968EA374EULL, ped_, vehicle_, x_, y_, z_, heading_, mode_, radius_, keepEngineOn_); }
+inline void SET_DRIVE_TASK_CRUISE_SPEED(Ped driver_, float cruiseSpeed_) { return shv::invoke<void>(0x5C9B84BD7D31D908ULL, driver_, cruiseSpeed_); }
 // VEHICLE
 inline const char* GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(Hash modelHash_) { return shv::invoke<const char*>(0xB215AAC32D25D019ULL, modelHash_); }
 inline float GET_VEHICLE_ENGINE_HEALTH(Vehicle vehicle_) { return shv::invoke<float>(0xC45D23BAF168AAB8ULL, vehicle_); }
