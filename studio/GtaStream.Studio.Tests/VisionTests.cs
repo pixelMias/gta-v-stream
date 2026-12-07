@@ -95,4 +95,16 @@ public class VisionTests
         Assert.Null(ScreenReader.HelpAction("Das abgeschleppte Fahrzeug sollte bald abgekoppelt werden."));
         Assert.Null(ScreenReader.HelpAction("Wenn du unbewaffnet bist, schleiche dich von hinten an einen Gegner an."));
     }
+
+    [Fact]
+    public void Help_text_is_cleaned_so_the_same_hint_is_not_new_again()
+    {
+        const string plain = "Wenn du den Schleichmodus einsetzt und jemanden lautlos ausschaltest, verbessert das deinen \"Schleichen\"-Wert.";
+        Assert.Equal(plain, GtaStream.Studio.Vision.ScreenReader.CleanHelp(plain));
+        Assert.Equal(plain, GtaStream.Studio.Vision.ScreenReader.CleanHelp(plain.Replace(" und ", "\nund ").Replace(" das ", "\n das ")));
+        Assert.Equal(plain, GtaStream.Studio.Vision.ScreenReader.CleanHelp(
+            "Der Text im Kasten oben links lautet:\n\n" + plain + "\n\nDas Bild zeigt allerdings keine GTA-V-Oberfläche, sondern eine Heckenlandschaft."));
+        Assert.Null(GtaStream.Studio.Vision.ScreenReader.CleanHelp("Das Bild zeigt keinen Hilfe-Kasten."));
+        Assert.Null(GtaStream.Studio.Vision.ScreenReader.CleanHelp(null));
+    }
 }

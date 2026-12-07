@@ -9,8 +9,14 @@ Ursachen (Entscheidungskern-Konzept 3.5, "blame"):
                 Das ist ein Verdacht, kein Beweis: genau diese Fälle lohnen den Blick.
   skill         Der Mod hat selbst gespielt oder ist mit einem Befehl gescheitert: steckt fest, Hänger,
                 Befehl gescheitert, oder eine Mission ging schief, ohne dass ein Befehl von Viktor lief.
-  umgebung      Jemand hat angegriffen (wehrt sich) oder kurz vorher kam ein Zuschauer-Eingriff.
+  umgebung      Kurz vorher kam ein Zuschauer-Eingriff.
   mensch        Ein Mensch hat übernommen: sagt, dass etwas nicht lief, aber nicht was.
+  info          "wehrt sich": der Mod startet in Schießereien bei jedem neuen Gegner seinen Kampf neu. Kein
+                Fehlschlag, nur gezählt.
+
+Episoden: Derselbe Fehlschlag am selben Ort mit weniger als 10 Minuten Abstand zählt als eine Episode
+(eine Mission 30-mal neu gestartet, ein Auto, das alle 25 s "steckt fest" meldet). Die Brennpunkte zeigen,
+wo die meisten Episoden und Einträge liegen.
 
 Dazu aus decisions.jsonl: woher die Entscheidungen kamen (llm, rules, ...), wie viele Optionen Viktor
 im Schnitt hatte, und welche Befehle der Mod abgelehnt hat (das sind Lücken in den Vorbedingungen).
@@ -66,7 +72,7 @@ def blame(e):
     if event == "mode_changed":
         return "mensch", "Mensch hat übernommen"
     if event == "defending":
-        return "umgebung", "wurde angegriffen"
+        return "info", "Mod kämpft (wehrt sich)"
     if any("EINGRIFF" in r for r in e.get("recent") or []):
         return "umgebung", "Zuschauer-Eingriff kurz vorher"
     if event in ("stuck", "hang", "task_failed"):
@@ -87,17 +93,59 @@ def blame(e):
     return "skill", "kein eigener Befehl, der Mod spielte selbst"
 
 
+def place(e):
+    """Street and area from the state line ("Figur X. im Auto (…), 103 km/h. Street, Area. draußen …")."""
+    parts = [p.strip() for p in (e.get("state") or "").split(". ")]
+    for p in parts[2:4]:
+        if "," in p and "km/h" not in p:
+            return p
+    return "?"
+
+
+def minutes(at):
+    try:
+        d, t = at.split(" ")
+        y, mo, da = map(int, d.split("-"))
+        h, mi, se = map(int, t.split(":"))
+        return (((y * 400 + mo * 31 + da) * 24 + h) * 60 + mi) + se / 60
+    except (ValueError, AttributeError):
+        return 0.0
+
+
 rows = [(e, *blame(e)) for e in incidents]
+# Episodes: same what at the same place, less than 10 minutes after the previous entry of that kind.
+episode_of, last_seen, n_episodes = [], {}, 0
+for e, b, why in rows:
+    key = (e.get("what"), place(e))
+    t = minutes(e.get("at", ""))
+    prev = last_seen.get(key)
+    if prev is None or t - prev[0] > 10:
+        n_episodes += 1
+        prev = (t, n_episodes)
+    last_seen[key] = (t, prev[1])
+    episode_of.append(prev[1])
 print(f"Lernjournal: {len(incidents)} Einträge{' seit ' + args.seit if args.seit else ''}, "
       f"davon {sum(1 for e in incidents if e.get('decision'))} mit Verweis auf eine Entscheidung")
 if rows:
     total = collections.Counter(b for _, b, _ in rows)
-    counted = sum(n for b, n in total.items() if b != "mensch")
-    print("\nUrsache (ohne Übernahmen in Prozent):")
-    for b in ("entscheidung", "skill", "umgebung", "mensch"):
+    eps = collections.Counter()
+    for b, ep in {(b, ep) for (_, b, _), ep in zip(rows, episode_of)}:
+        eps[b] += 1
+    counted = sum(n for b, n in eps.items() if b in ("entscheidung", "skill", "umgebung"))
+    print("\nUrsache: Einträge, Episoden, Anteil der Episoden (ohne Übernahmen und info):")
+    for b in ("entscheidung", "skill", "umgebung", "mensch", "info"):
         n = total.get(b, 0)
-        pct = f"{100 * n / counted:5.1f} %" if b != "mensch" and counted else "       "
-        print(f"  {b:13s} {n:4d}  {pct}")
+        pct = f"{100 * eps[b] / counted:5.1f} %" if b in ("entscheidung", "skill", "umgebung") and counted else "       "
+        print(f"  {b:13s} {n:5d} {eps[b]:5d}  {pct}")
+    print("\nBrennpunkte (Ereignis am Ort: Episoden / Einträge):")
+    spots = collections.defaultdict(lambda: [set(), 0])
+    for (e, b, _), ep in zip(rows, episode_of):
+        if b in ("skill", "entscheidung"):
+            s = spots[(e.get("what"), place(e))]
+            s[0].add(ep)
+            s[1] += 1
+    for (what, where), (es, n) in sorted(spots.items(), key=lambda kv: (-len(kv[1][0]), -kv[1][1]))[:15]:
+        print(f"  {len(es):4d} / {n:5d}  {what} | {where}")
     print("\nNach Ereignis:")
     by_event = collections.Counter((e.get("what"), b) for e, b, _ in rows)
     for (what, b), n in sorted(by_event.items(), key=lambda kv: -kv[1]):
@@ -114,7 +162,7 @@ if rows:
             print(f"  {e.get('at')} {e.get('what')} ({why})")
             print(f"     Lage: {e.get('state')}")
             if e.get("lastDecision"):
-                print(f"     Entscheidung: {e['lastDecision']}")
+                print(f"     Entscheidung: {' '.join(e['lastDecision'].split())[:200]}")
 
 if decisions:
     ds = list(decisions.values())

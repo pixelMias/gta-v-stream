@@ -50,6 +50,7 @@ public sealed class ScreenReader(AnthropicClient client, string model, ModConnec
                     var help = await Read(0.0, 0.0, 0.45, 0.30,
                         "Oben links ist ein Hilfe-Kasten aus GTA V. Schreib seinen Text exakt ab; Tastensymbole als " +
                         "[Taste] in eckigen Klammern. Ist kein Kasten zu sehen: leer.", stop);
+                    help = CleanHelp(help);
                     if (help is { Length: > 3 } && help != _lastHelp)
                     {
                         _lastHelp = help;
@@ -71,6 +72,28 @@ public sealed class ScreenReader(AnthropicClient client, string model, ModConnec
             }
             catch (Exception e) when (e is not OperationCanceledException) { Console.WriteLine($"[bildtext] {e.GetType().Name}: {e.Message}"); }
         }
+    }
+
+    /// <summary>
+    /// The hint text as the game shows it, or null. Haiku sometimes answers around the text ("Der Text im Kasten oben
+    /// links lautet: …", "Das Bild zeigt allerdings keine GTA-V-Oberfläche …") and breaks lines differently each time;
+    /// 3.–5.12. the same hint came back with new line breaks, counted as new and woke Viktor three times in four
+    /// minutes (each time "fight" in "Komplikationen"). Whitespace is folded, the preamble cut, commentary dropped.
+    /// </summary>
+    public static string? CleanHelp(string? help)
+    {
+        if (help is null) return null;
+        var t = System.Text.RegularExpressions.Regex.Replace(help, @"\s+", " ").Trim();
+        var colon = t.IndexOf("lautet:", StringComparison.OrdinalIgnoreCase);
+        if (colon >= 0) t = t[(colon + "lautet:".Length)..].Trim();
+        // Commentary about the picture instead of (or after) the text.
+        foreach (var meta in new[] { "Das Bild zeigt", "Im Bild ist", "Ich sehe", "Kein Kasten", "Kein Hilfe-Kasten", "keine GTA" })
+        {
+            var at = t.IndexOf(meta, StringComparison.OrdinalIgnoreCase);
+            if (at >= 0) t = t[..at].Trim();
+        }
+        t = t.Trim('"', '„', '“', ' ');
+        return t.Length > 3 ? t : null;
     }
 
     /// <summary>
