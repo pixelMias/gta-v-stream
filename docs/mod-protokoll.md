@@ -59,7 +59,7 @@ Schusswaffe im Inventar, nicht nur in der Hand) und `player.inCombat` (die Figur
 `mission_ended`, `character_switched` (`character`), `big_air` (`seconds`, Auto länger als 1,5 s in der Luft),
 `arrived` (`ref`, `place`), `task_failed` (`ref`, `cmd`, `reason`), `stuck` (15 s ohne Bewegung trotz Fahrbefehl;
 der Mod versucht es einmal neu, beim zweiten Mal scheitert der Befehl), `effect_started` (`ref`, `effect`, `viewer`,
-`strength`), `effect_ended` (`ref`, `effect`, `why`), `mode_changed` (`from`, `mode`, `reason`: `input`, `idle`,
+`strength`), `effect_ended` (`ref`, `effect`, `why`), `mode_changed` (`from`, `mode`, `reason`: `input`, `recording`,
 `hotkey`, `studio`).
 
 ## Studio-Host → Mod
@@ -110,14 +110,14 @@ Effekte selbst zurück, auch ohne Studio-Host.
 ## Übernahme
 
 Lenken, Gas oder Bremse (zu Fuß: Laufen, Springen, Schießen) länger als 1 s schaltet auf `copilot`: der Mod bricht die
-Aufgabe der Figur ab, der Mensch fährt. 90 s ohne Eingabe gibt das Steuer an die KI zurück. **F9** schaltet zwischen KI
+Aufgabe der Figur ab, der Mensch fährt. Zurück an die KI geht es nur mit **F9**, nie von selbst (auch nicht nach einem Neustart von GTA). **F9** schaltet zwischen KI
 und Mensch, **F10** schaltet die Regie-Pause an und aus. Jeder Wechsel erscheint als Meldung oben links im Spiel.
 
 ## Aufnahme beim eigenen Durchspielen
 
 **F11** schaltet die Aufnahme an und aus (oder `record on` / `record off` in `GtaStream.cmd`). Solange sie an ist,
 steht im Spielordner die Datei `GtaStream.recording`, die Aufnahme läuft also nach einem Neustart von GTA weiter. Der
-Mensch spielt: Modus `copilot`, ohne Rückgabe an die KI nach 90 s. F9 gibt Viktor bewusst das Steuer, die Aufnahme
+Mensch spielt: Modus `copilot`. F9 gibt Viktor bewusst das Steuer, die Aufnahme
 vermerkt das. **F8** setzt eine Markierung („hier war es schwierig“).
 
 Der Mod schreibt eine JSON-Zeile pro Ereignis nach `GtaStream-Aufnahme/<Datum>.jsonl` (Zeitstempel `t`, Art `ev`,

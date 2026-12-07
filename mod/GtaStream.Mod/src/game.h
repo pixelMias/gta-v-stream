@@ -227,6 +227,7 @@ private:
     // Recording Matthias' own playthrough (7.12.): while on, the human plays (copilot, no hand-back after 90 s).
     Recorder rec_;
     bool recModeApplied_ = false;
+    std::string beforePause_ = "copilot";
     void recordFrame();
     bool clockSaved_ = false;
     int savedH_ = 12, savedM_ = 0, savedS_ = 0;

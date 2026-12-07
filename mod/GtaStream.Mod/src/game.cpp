@@ -2767,7 +2767,8 @@ void Game::setMode(const std::string& mode, const std::string& reason) {
     logLine("Modus " + mode + " (" + reason + ")");
 }
 
-/// Concept: steering or throttle for more than 1 s means a human took over; 90 s without input hands back.
+/// Steering or throttle for more than 1 s means a human took over. Back to the AI only with F9 (Matthias 7.12.:
+/// "nicht automatisch, wenn ich nichts mache soll es manuell bleiben"), never after a time without input.
 void Game::detectTakeover() {
     if (mode_ == "pause") return;
     Ped ped = nat::PLAYER_PED_ID();
@@ -2784,15 +2785,17 @@ void Game::detectTakeover() {
         if (!input) { inputSince_ = 0; return; }
         if (!inputSince_) inputSince_ = now;
         if (now - inputSince_ > 1000) setMode("copilot", "input");
-    } else if (mode_ == "copilot" && !rec_.enabled() && now - lastInput_ > 90000) {
-        setMode("autopilot", "idle");
     }
 }
 
 void Game::hotkeys() {
     bool driver = keyDown(kKeyToggleDriver), pause = keyDown(kKeyTogglePause);
     if (driver && !keyDriver_) setMode(mode_ == "autopilot" ? "copilot" : "autopilot", "hotkey");
-    if (pause && !keyPause_) setMode(mode_ == "pause" ? (rec_.enabled() ? "copilot" : "autopilot") : "pause", "hotkey");
+    // F10 back from the pause returns to whoever had the wheel before it.
+    if (pause && !keyPause_) {
+        if (mode_ != "pause") beforePause_ = mode_;
+        setMode(mode_ == "pause" ? beforePause_ : "pause", "hotkey");
+    }
     keyDriver_ = driver;
     keyPause_ = pause;
     // F11 recording on/off, F8 a mark in the recording.
@@ -3015,12 +3018,11 @@ void Game::reset() {
 void Game::tick() {
     uint64_t now = nowMs();
     // The mode survives a hot reload of the core (3.12.: Matthias drove, the reload put Viktor back at the wheel
-    // inside Michael's house). Only a fresh file counts: a new game session starts with the AI.
+    // inside Michael's house). Also across game restarts (7.12.): the AI only gets the wheel by F9, never by itself.
     if (!modeLoaded_) {
         modeLoaded_ = true;
         std::error_code ec;
-        auto age = std::filesystem::file_time_type::clock::now() - std::filesystem::last_write_time("GtaStream.mode", ec);
-        if (!ec && age < std::chrono::minutes(30)) {
+        if (std::filesystem::exists("GtaStream.mode", ec)) {
             if (FILE* f = std::fopen("GtaStream.mode", "r")) {
                 char buf[32] = {};
                 if (std::fgets(buf, sizeof buf, f)) {

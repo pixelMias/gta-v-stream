@@ -68,8 +68,8 @@ dotnet run --project studio/GtaStream.Studio     # verbindet sich von selbst, so
 ```
 
 Der KI-Spieler (Standardname Viktor) fährt, wählt Ziele und kommentiert jeden Eingriff mit seiner Stimme. Greift
-man selbst zu Lenkrad oder Gas, übernimmt der Mensch (Overlay: „Mensch am Steuer“), nach 90 s ohne Eingabe wieder die
-KI. F9 wechselt von Hand, F10 ist die Regie-Pause. Viktor sieht zusätzlich etwa einmal pro Minute den Bildschirm:
+man selbst zu Lenkrad oder Gas, übernimmt der Mensch (Overlay: „Mensch am Steuer“). Zurück an die KI geht es
+nur mit F9, nie von selbst. F9 wechselt in beide Richtungen, F10 ist die Regie-Pause. Viktor sieht zusätzlich etwa einmal pro Minute den Bildschirm:
 in OBS den WebSocket-Server einschalten und `GTASTREAM_OBS_PASSWORD` sowie `GTASTREAM_OBS_SOURCE` (Name der
 GTA-Aufnahme) in `.env` eintragen. F11 schaltet die Aufnahme des eigenen Durchspielens an (Mensch spielt, der Mod
 schreibt Missionen, Routen, Fahrzeuge und Kämpfe nach `GtaStream-Aufnahme/`, Auswertung mit `tools/aufnahme.py`).
