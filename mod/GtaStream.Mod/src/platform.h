@@ -22,3 +22,5 @@ inline long long epochMs() { return 0; }
 
 constexpr int kKeyToggleDriver = 0x78;   // F9: AI <-> human
 constexpr int kKeyTogglePause = 0x79;    // F10: pause on/off
+constexpr int kKeyToggleRecord = 0x7A;   // F11: recording of the own playthrough on/off
+constexpr int kKeyMark = 0x77;           // F8: mark in the recording

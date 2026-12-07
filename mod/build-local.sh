@@ -8,7 +8,7 @@ G="$HOME/.local/share/Steam/steamapps/common/Grand Theft Auto V"; L="$G/GtaStrea
 OUT="$(mktemp -d)/GtaStreamCore.dll"
 x86_64-w64-mingw32-g++-posix -std=c++20 -O2 -shared -static -static-libgcc -static-libstdc++ \
   -DGTASTREAM_CORE -D_CRT_SECURE_NO_WARNINGS -DNOMINMAX -DWIN32_LEAN_AND_MEAN -Isrc \
-  src/core.cpp src/game.cpp src/server.cpp -o "$OUT" -lws2_32
+  src/core.cpp src/game.cpp src/recorder.cpp src/server.cpp -o "$OUT" -lws2_32
 n=$(stat -c %s "$L" 2>/dev/null || echo 0)
 cp "$OUT" "$G/GtaStreamCore.dll"
 for _ in $(seq 40); do tail -c +$((n+1)) "$L" 2>/dev/null | grep -q 'Core geladen' && { echo "Kern neu geladen"; exit 0; }; sleep 1; done

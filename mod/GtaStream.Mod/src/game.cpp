@@ -2498,6 +2498,7 @@ void Game::testCommands() {
         else if (w == "clear") cleanupSpawns(true);
         else if (w == "heal") { nat::SET_ENTITY_HEALTH(me, nat::GET_ENTITY_MAX_HEALTH(me), 0, 0); nat::SET_PED_ARMOUR(me, 100); }
         else if (w == "autopilot") setMode("autopilot", "studio");
+        else if (w == "record") { rec_.setEnabled(s == "on", "cmd"); if (s == "on" && mode_ == "autopilot") setMode("copilot", "recording"); }
         else if (w == "tp") {   // tp x y z
             float x = 0, y = 0, z = 0;
             int got = std::sscanf(l.c_str(), "%*s %f %f %f", &x, &y, &z);
@@ -2783,7 +2784,7 @@ void Game::detectTakeover() {
         if (!input) { inputSince_ = 0; return; }
         if (!inputSince_) inputSince_ = now;
         if (now - inputSince_ > 1000) setMode("copilot", "input");
-    } else if (mode_ == "copilot" && now - lastInput_ > 90000) {
+    } else if (mode_ == "copilot" && !rec_.enabled() && now - lastInput_ > 90000) {
         setMode("autopilot", "idle");
     }
 }
@@ -2791,9 +2792,19 @@ void Game::detectTakeover() {
 void Game::hotkeys() {
     bool driver = keyDown(kKeyToggleDriver), pause = keyDown(kKeyTogglePause);
     if (driver && !keyDriver_) setMode(mode_ == "autopilot" ? "copilot" : "autopilot", "hotkey");
-    if (pause && !keyPause_) setMode(mode_ == "pause" ? "autopilot" : "pause", "hotkey");
+    if (pause && !keyPause_) setMode(mode_ == "pause" ? (rec_.enabled() ? "copilot" : "autopilot") : "pause", "hotkey");
     keyDriver_ = driver;
     keyPause_ = pause;
+    // F11 recording on/off, F8 a mark in the recording.
+    bool record = keyDown(kKeyToggleRecord), markKey = keyDown(kKeyMark);
+    if (record && !keyRecord_) {
+        rec_.setEnabled(!rec_.enabled(), "hotkey");
+        notify(rec_.enabled() ? "GtaStream: Aufnahme an (du spielst)" : "GtaStream: Aufnahme aus");
+        if (rec_.enabled() && mode_ == "autopilot") setMode("copilot", "recording");
+    }
+    if (markKey && !keyMark_ && rec_.enabled()) { rec_.mark(); notify("GtaStream: Markierung gesetzt"); }
+    keyRecord_ = record;
+    keyMark_ = markKey;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -2958,7 +2969,31 @@ void Game::answerPhone() {
     logLine("Anruf: Abnehmen gedrückt (Pfeil hoch, 172)");
 }
 
+/// Every frame: the recorder of the human's own playthrough. While it is on, Viktor stays off the wheel (copilot);
+/// F9 still hands over on purpose, then the samples say mode "autopilot".
+void Game::recordFrame() {
+    rec_.load();
+    if (!rec_.enabled()) { recModeApplied_ = false; return; }
+    if (!recModeApplied_) {
+        recModeApplied_ = true;
+        if (mode_ == "autopilot") setMode("copilot", "recording");
+    }
+    RecContext c;
+    c.mode = mode_;
+    c.missionFailed = prev_.failed;
+    c.playTimeMs = playTimeMs();
+    c.objValid = objective_.valid;
+    c.objKind = objective_.kind;
+    c.objX = objective_.x; c.objY = objective_.y; c.objZ = objective_.z;
+    c.objEntity = objective_.entity;
+    c.objRoute = objective_.route;
+    c.nextValid = nextMission_.valid;
+    c.nextX = nextMission_.x; c.nextY = nextMission_.y; c.nextZ = nextMission_.z;
+    rec_.frame(c);
+}
+
 void Game::shutdown() {
+    rec_.close("unload");
     stopAllEffects("unload");
     if (task_.active) endTask("cancelled", "reload");
 }
@@ -3006,6 +3041,7 @@ void Game::tick() {
 
     hotkeys();
     detectTakeover();
+    recordFrame();
     // Matthias 1.12.: working on the desktop, his mouse turned the camera (Viktor aimed into the void) and the wheel
     // put the pistol away. While the AI plays: no mouse look and no weapon switching by the player (aiming stays: it might also stop the combat task from aiming). Only for
     // one frame each, so it is lifted the moment F9 or steering hands over (the takeover reads disabled controls).

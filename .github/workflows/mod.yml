@@ -18,7 +18,7 @@ jobs:
         working-directory: mod/GtaStream.Mod
         run: |
           g++ -std=c++20 -Wall -Wextra -Werror -I src tests/test_main.cpp -o modtests && ./modtests
-          g++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only -DGTASTREAM_CORE src/game.cpp
+          g++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only -DGTASTREAM_CORE src/game.cpp src/recorder.cpp
 
   build:
     needs: unit-tests

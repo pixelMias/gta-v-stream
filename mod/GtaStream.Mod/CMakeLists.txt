@@ -15,7 +15,7 @@ target_compile_options(GtaStream PRIVATE /utf-8 /W4 /permissive- /wd4100)
 target_compile_definitions(GtaStream PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
 
 # Core: game logic and WebSocket server, swapped at runtime.
-add_library(GtaStreamCore SHARED src/core.cpp src/game.cpp src/server.cpp)
+add_library(GtaStreamCore SHARED src/core.cpp src/game.cpp src/recorder.cpp src/server.cpp)
 set_target_properties(GtaStreamCore PROPERTIES PREFIX "")
 target_compile_options(GtaStreamCore PRIVATE /utf-8 /W4 /permissive- /wd4100)
 target_compile_definitions(GtaStreamCore PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN GTASTREAM_CORE)

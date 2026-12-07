@@ -113,6 +113,25 @@ Lenken, Gas oder Bremse (zu Fuß: Laufen, Springen, Schießen) länger als 1 s s
 Aufgabe der Figur ab, der Mensch fährt. 90 s ohne Eingabe gibt das Steuer an die KI zurück. **F9** schaltet zwischen KI
 und Mensch, **F10** schaltet die Regie-Pause an und aus. Jeder Wechsel erscheint als Meldung oben links im Spiel.
 
+## Aufnahme beim eigenen Durchspielen
+
+**F11** schaltet die Aufnahme an und aus (oder `record on` / `record off` in `GtaStream.cmd`). Solange sie an ist,
+steht im Spielordner die Datei `GtaStream.recording`, die Aufnahme läuft also nach einem Neustart von GTA weiter. Der
+Mensch spielt: Modus `copilot`, ohne Rückgabe an die KI nach 90 s. F9 gibt Viktor bewusst das Steuer, die Aufnahme
+vermerkt das. **F8** setzt eine Markierung („hier war es schwierig“).
+
+Der Mod schreibt eine JSON-Zeile pro Ereignis nach `GtaStream-Aufnahme/<Datum>.jsonl` (Zeitstempel `t`, Art `ev`,
+in einer Mission `m` mit dem Skriptnamen): `session`, `mission_start` / `mission_named` / `mission_end` (Ergebnis,
+Dauer, Tode, Spielfortschritt), `script_start` / `script_end` (laufende Missionsskripte), `objective` (Art, Position,
+GPS-Route, Modell, Blip-Farbe), `vehicle_enter` / `vehicle_exit`, `weapon`, `fight_start` / `fight_end` (Schüsse,
+Kills, Gegner, Schaden, Deckung, Zielen), `cutscene_start` / `cutscene_end`, `death`, `busted`, `wanted`,
+`character`, `control`, `fade`, `waypoint`, `help`, `phone_ringing`, `call_start` / `call_end`, `mode`, `mark`, und
+Proben `s` (jede Sekunde in Missionen, alle 5 s sonst: Position, Fahrzeug, Tempo, Waffe, Zustand, gedrückte Tasten,
+Abstand zum Ziel). Etwa 25 MB für 40 Stunden.
+
+Auswertung: `tools/aufnahme.py` (Übersicht je Missionsversuch), `tools/aufnahme.py plan <skript>` (Missionsplan aus
+dem letzten bestandenen Versuch: Schritte mit Ziel, Route, Fahrzeug, Kampf, Zwischensequenz).
+
 ## Bauen und installieren
 
 Die Windows-DLL baut GitHub Actions (`.github/workflows/mod.yml`, MSVC); lokal laufen nur die Tests für JSON und

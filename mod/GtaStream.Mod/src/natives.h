@@ -111,6 +111,7 @@ inline Object CREATE_OBJECT(Hash modelHash_, float x_, float y_, float z_, BOOL 
 inline float GET_DISABLED_CONTROL_NORMAL(int control_, int action_) { return shv::invoke<float>(0x11E65974A982637CULL, control_, action_); }
 inline BOOL SET_CONTROL_VALUE_NEXT_FRAME(int control_, int action_, float value_) { return shv::invoke<BOOL>(0xE8A25867FBA3B05EULL, control_, action_, value_); }
 inline void DISABLE_CONTROL_ACTION(int control_, int action_, BOOL disableRelatedActions_) { return shv::invoke<void>(0xFE99B66D079CF6BCULL, control_, action_, disableRelatedActions_); }
+inline BOOL IS_DISABLED_CONTROL_PRESSED(int control_, int action_) { return shv::invoke<BOOL>(0xE2587F8CBBD87B1DULL, control_, action_); }
 // PATH
 inline void GET_STREET_NAME_AT_COORD(float x_, float y_, float z_, Hash* streetName_, Hash* crossingRoad_) { return shv::invoke<void>(0x2EB41072B4C1E4C0ULL, x_, y_, z_, streetName_, crossingRoad_); }
 inline BOOL GET_NTH_CLOSEST_VEHICLE_NODE(float x_, float y_, float z_, int nthClosest_, Vector3* outPosition_, int nodeFlags_, float unknown1_, float unknown2_) { return shv::invoke<BOOL>(0xE50E52416CCF948BULL, x_, y_, z_, nthClosest_, outPosition_, nodeFlags_, unknown1_, unknown2_); }
@@ -150,6 +151,14 @@ inline BOOL IS_PED_FLEEING(Ped ped_) { return shv::invoke<BOOL>(0xBBCCE00B381F84
 inline Vector3 GET_PED_BONE_COORDS(Ped ped_, int boneId_, float offsetX_, float offsetY_, float offsetZ_) { return shv::invoke<Vector3>(0x17C07FC640E86B4EULL, ped_, boneId_, offsetX_, offsetY_, offsetZ_); }
 inline void SET_PED_SHOOTS_AT_COORD(Ped ped_, float x_, float y_, float z_, BOOL toggle_) { return shv::invoke<void>(0x96A05E4FB321B1BAULL, ped_, x_, y_, z_, toggle_); }
 inline void SET_PED_STEALTH_MOVEMENT(Ped ped_, BOOL p1_, const char* action_) { return shv::invoke<void>(0x88CBB5CEB96B7BD2ULL, ped_, p1_, action_); }
+inline Entity GET_PED_SOURCE_OF_DEATH(Ped ped_) { return shv::invoke<Entity>(0x93C8B64DEB84728CULL, ped_); }
+inline BOOL GET_PED_STEALTH_MOVEMENT(Ped ped_) { return shv::invoke<BOOL>(0x7C2AC9CA66575FBFULL, ped_); }
+inline BOOL IS_PED_JACKING(Ped ped_) { return shv::invoke<BOOL>(0x4AE4FF911DFB61DAULL, ped_); }
+inline BOOL IS_PED_SWIMMING(Ped ped_) { return shv::invoke<BOOL>(0x9DE327631295B4C2ULL, ped_); }
+inline BOOL IS_PED_CLIMBING(Ped ped_) { return shv::invoke<BOOL>(0x53E8CB4F48BFE623ULL, ped_); }
+inline int GET_PED_PARACHUTE_STATE(Ped ped_) { return shv::invoke<int>(0x79CFD9827CC979B6ULL, ped_); }
+inline BOOL IS_PED_IN_MELEE_COMBAT(Ped ped_) { return shv::invoke<BOOL>(0x4E209B2C1EAD5159ULL, ped_); }
+inline BOOL IS_PED_RELOADING(Ped ped_) { return shv::invoke<BOOL>(0x24B100C68C645951ULL, ped_); }
 // PLAYER
 inline Ped PLAYER_PED_ID() { return shv::invoke<Ped>(0xD80958FC74E988A6ULL); }
 inline Player PLAYER_ID() { return shv::invoke<Player>(0x4F8644AF03D0E0D6ULL); }
@@ -164,6 +173,8 @@ inline BOOL IS_PLAYER_CONTROL_ON(Player player_) { return shv::invoke<BOOL>(0x49
 inline void SET_PLAYER_CONTROL(Player player_, BOOL bHasControl_, int flags_) { return shv::invoke<void>(0x8D32347D6D4C40A2ULL, player_, bHasControl_, flags_); }
 inline void SET_PLAYER_INVINCIBLE(Player player_, BOOL toggle_) { return shv::invoke<void>(0x239528EACDC3E7DEULL, player_, toggle_); }
 inline void SET_MAX_WANTED_LEVEL(int maxWantedLevel_) { return shv::invoke<void>(0xAA5F02DB48D704B9ULL, maxWantedLevel_); }
+inline BOOL IS_PLAYER_FREE_AIMING(Player player_) { return shv::invoke<BOOL>(0x2E397FD2ECD37C87ULL, player_); }
+inline BOOL IS_SPECIAL_ABILITY_ACTIVE(Player player_, int p1_) { return shv::invoke<BOOL>(0x3E5F7FC85D854E15ULL, player_, p1_); }
 // SCRIPT
 inline int GET_NUMBER_OF_THREADS_RUNNING_THE_SCRIPT_WITH_THIS_HASH(Hash scriptHash_) { return shv::invoke<int>(0x2C83A9DA6BFFC4F9ULL, scriptHash_); }
 // SHAPETEST
@@ -171,6 +182,7 @@ inline int START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(float x1_, float y1_
 inline int GET_SHAPE_TEST_RESULT(int shapeTestHandle_, BOOL* hit_, Vector3* endCoords_, Vector3* surfaceNormal_, Entity* entityHit_) { return shv::invoke<int>(0x3D87450E15D98694ULL, shapeTestHandle_, hit_, endCoords_, surfaceNormal_, entityHit_); }
 // STATS
 inline BOOL STAT_GET_INT(Hash statHash_, int* outValue_, int p2_) { return shv::invoke<BOOL>(0x767FBC2AC802EF3DULL, statHash_, outValue_, p2_); }
+inline BOOL STAT_GET_FLOAT(Hash statHash_, float* outValue_, int p2_) { return shv::invoke<BOOL>(0xD7AE6C9C9C6AC54CULL, statHash_, outValue_, p2_); }
 // STREAMING
 inline BOOL IS_PLAYER_SWITCH_IN_PROGRESS() { return shv::invoke<BOOL>(0xD9D2CFFF49FAB35FULL); }
 inline void REQUEST_NAMED_PTFX_ASSET(const char* fxName_) { return shv::invoke<void>(0xB80D8756B4668AB6ULL, fxName_); }
@@ -215,6 +227,7 @@ inline void TASK_CLIMB(Ped ped_, BOOL usePlayerLaunchForce_) { return shv::invok
 inline void TASK_GO_TO_ENTITY(Entity entity_, Entity target_, int duration_, float distance_, float moveBlendRatio_, float slowDownDistance_, int flags_) { return shv::invoke<void>(0x6A071245EB0D1882ULL, entity_, target_, duration_, distance_, moveBlendRatio_, slowDownDistance_, flags_); }
 inline void TASK_VEHICLE_PARK(Ped ped_, Vehicle vehicle_, float x_, float y_, float z_, float heading_, int mode_, float radius_, BOOL keepEngineOn_) { return shv::invoke<void>(0x0F3E34E968EA374EULL, ped_, vehicle_, x_, y_, z_, heading_, mode_, radius_, keepEngineOn_); }
 inline void SET_DRIVE_TASK_CRUISE_SPEED(Ped driver_, float cruiseSpeed_) { return shv::invoke<void>(0x5C9B84BD7D31D908ULL, driver_, cruiseSpeed_); }
+inline BOOL IS_PED_SPRINTING(Ped ped_) { return shv::invoke<BOOL>(0x57E457CD2C0FC168ULL, ped_); }
 // VEHICLE
 inline const char* GET_DISPLAY_NAME_FROM_VEHICLE_MODEL(Hash modelHash_) { return shv::invoke<const char*>(0xB215AAC32D25D019ULL, modelHash_); }
 inline float GET_VEHICLE_ENGINE_HEALTH(Vehicle vehicle_) { return shv::invoke<float>(0xC45D23BAF168AAB8ULL, vehicle_); }
@@ -242,6 +255,7 @@ inline Entity GET_ENTITY_ATTACHED_TO_TOW_TRUCK(Vehicle towTruck_) { return shv::
 inline void ATTACH_VEHICLE_TO_TOW_TRUCK(Vehicle towTruck_, Vehicle vehicle_, BOOL rear_, float hookOffsetX_, float hookOffsetY_, float hookOffsetZ_) { return shv::invoke<void>(0x29A16F8D621C4508ULL, towTruck_, vehicle_, rear_, hookOffsetX_, hookOffsetY_, hookOffsetZ_); }
 inline void SET_VEHICLE_TOW_TRUCK_ARM_POSITION(Vehicle vehicle_, float position_) { return shv::invoke<void>(0xFE54B92A344583CAULL, vehicle_, position_); }
 inline void DETACH_VEHICLE_FROM_TOW_TRUCK(Vehicle towTruck_, Vehicle vehicle_) { return shv::invoke<void>(0xC2DB6B6708350ED8ULL, towTruck_, vehicle_); }
+inline int GET_VEHICLE_CLASS(Vehicle vehicle_) { return shv::invoke<int>(0x29439776AAA00A62ULL, vehicle_); }
 // WEAPON
 inline void GIVE_WEAPON_TO_PED(Ped ped_, Hash weaponHash_, int ammoCount_, BOOL isHidden_, BOOL bForceInHand_) { return shv::invoke<void>(0xBF0FD6E56C964FCBULL, ped_, weaponHash_, ammoCount_, isHidden_, bForceInHand_); }
 inline BOOL IS_PED_ARMED(Ped ped_, int typeFlags_) { return shv::invoke<BOOL>(0x475768A975D5AD17ULL, ped_, typeFlags_); }

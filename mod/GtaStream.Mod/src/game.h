@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "json.h"
+#include "recorder.h"
 #include "server.h"
 
 class Game {
@@ -222,7 +223,11 @@ private:
     uint64_t gpsIssued_ = 0;
     int defaultWanted_ = 0;
     int airTicks_ = 0;
-    bool keyDriver_ = false, keyPause_ = false;
+    bool keyDriver_ = false, keyPause_ = false, keyRecord_ = false, keyMark_ = false;
+    // Recording Matthias' own playthrough (7.12.): while on, the human plays (copilot, no hand-back after 90 s).
+    Recorder rec_;
+    bool recModeApplied_ = false;
+    void recordFrame();
     bool clockSaved_ = false;
     int savedH_ = 12, savedM_ = 0, savedS_ = 0;
 };
