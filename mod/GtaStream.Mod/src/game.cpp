@@ -311,6 +311,7 @@ void Game::sendState() {
     f.set("paused", nat::IS_PAUSE_MENU_ACTIVE() != 0);
     f.set("missionFailed", prev_.failed);
     f.set("help", nat::IS_HELP_MESSAGE_BEING_DISPLAYED() != 0);
+    f.set("recording", rec_.enabled());   // own playthrough recorded: the studio host only collects the subtitles
     f.set("control", nat::IS_PLAYER_CONTROL_ON(nat::PLAYER_ID()) != 0);   // false: a mission script moves the figure   // tutorial/help box top left; the studio host reads it
     // Phone on screen without a call running: someone is calling (the AI never opens the phone itself).
     f.set("phoneRinging", nat::IS_PED_RINGTONE_PLAYING(nat::PLAYER_PED_ID()) != 0 && nat::IS_MOBILE_PHONE_CALL_ONGOING() == 0);
@@ -2802,7 +2803,7 @@ void Game::hotkeys() {
     bool record = keyDown(kKeyToggleRecord), markKey = keyDown(kKeyMark);
     if (record && !keyRecord_) {
         rec_.setEnabled(!rec_.enabled(), "hotkey");
-        notify(rec_.enabled() ? "GtaStream: Aufnahme an (du spielst)" : "GtaStream: Aufnahme aus");
+        if (!rec_.enabled()) notify("GtaStream: Aufnahme aus (F11 schaltet wieder an)");
         if (rec_.enabled() && mode_ == "autopilot") setMode("copilot", "recording");
     }
     if (markKey && !keyMark_ && rec_.enabled()) { rec_.mark(); notify("GtaStream: Markierung gesetzt"); }
@@ -2980,6 +2981,12 @@ void Game::recordFrame() {
     if (!recModeApplied_) {
         recModeApplied_ = true;
         if (mode_ == "autopilot") setMode("copilot", "recording");
+        recNotify_ = true;
+    }
+    // Shown once the screen is up (at game start the loading screen would hide it).
+    if (recNotify_ && !nat::GET_IS_LOADING_SCREEN_ACTIVE() && !nat::IS_SCREEN_FADED_OUT() && !nat::IS_PLAYER_SWITCH_IN_PROGRESS()) {
+        recNotify_ = false;
+        notify("GtaStream: Aufnahme läuft (F11 schaltet aus)");
     }
     RecContext c;
     c.mode = mode_;

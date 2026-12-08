@@ -3,7 +3,9 @@
 // next to GTA5.exe: missions (script name, start, end, result), the route as samples, objectives, vehicles,
 // weapons, fights, cutscenes, deaths. Later, mission plans for Viktor are built from it (tools/aufnahme.py).
 // No key replays: positions, objectives and phases, so a plan survives traffic and chance.
-// On/off: F11 or the file GtaStream.recording in the game folder (it survives restarts). F8 sets a mark.
+// Always on (Matthias 8.12.: "damit ich es nicht vergessen kann"); F11 switches it off and on, off is remembered in
+// GtaStream.recording.off in the game folder. F8 sets a mark. During conversations the speaker is noted (speech),
+// the studio host adds the subtitle text (dialogues.jsonl), tools/aufnahme.py joins both.
 #pragma once
 #include <cstdint>
 #include <cstdio>
@@ -30,7 +32,7 @@ struct RecContext {
 
 class Recorder {
 public:
-    /// Reads GtaStream.recording once (on = the file exists).
+    /// Reads the switch once: on unless GtaStream.recording.off exists.
     void load();
     bool enabled() const { return enabled_; }
     void setEnabled(bool on, const std::string& why);
@@ -58,6 +60,7 @@ private:
     void everySecond(const RecContext& c, uint64_t now);
     void sample(const RecContext& c);
     void scanScripts(uint64_t now);
+    void speech();
     void fightSecond(uint64_t now);
     void endFight(float x, float y, float z, bool died);
     void missionStart(const RecContext& c, uint64_t now);
@@ -94,6 +97,10 @@ private:
     bool endFailed_ = false;
     float progressStart_ = -1;
     std::string missionScript_, endScript_;
+    // conversation: who speaks now, line index
+    bool conversation_ = false;
+    std::string speaker_;
+    int speechLine_ = -2;
     std::map<std::string, int> attempts_;
     std::vector<std::string> running_;   // known mission scripts running now
     uint64_t nextSeenAt_ = 0;

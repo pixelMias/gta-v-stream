@@ -13,7 +13,8 @@
 
 namespace {
 
-constexpr const char* kFlagFile = "GtaStream.recording";
+constexpr const char* kOffFile = "GtaStream.recording.off";
+constexpr const char* kOldFlagFile = "GtaStream.recording";   // until 8.12.: on only while this existed
 constexpr const char* kDir = "GtaStream-Aufnahme";
 
 Hash hashOf(const char* s) {
@@ -106,22 +107,23 @@ void Recorder::load() {
     if (loaded_) return;
     loaded_ = true;
     std::error_code ec;
-    enabled_ = std::filesystem::exists(kFlagFile, ec);
-    if (enabled_) logLine("Aufnahme läuft (GtaStream.recording vorhanden)");
+    enabled_ = !std::filesystem::exists(kOffFile, ec);
+    std::filesystem::remove(kOldFlagFile, ec);
+    logLine(enabled_ ? "Aufnahme läuft (Standard, F11 schaltet aus)" : "Aufnahme aus (GtaStream.recording.off vorhanden)");
 }
 
 void Recorder::setEnabled(bool on, const std::string& why) {
     loaded_ = true;
     if (on == enabled_) return;
     if (on) {
-        if (FILE* f = std::fopen(kFlagFile, "w")) { std::fprintf(f, "an\n"); std::fclose(f); }
+        std::remove(kOffFile);
         enabled_ = true;
         init_ = false;
         sessionWritten_ = false;
         logLine("Aufnahme an (" + why + ")");
     } else {
         close(why);
-        std::remove(kFlagFile);
+        if (FILE* f = std::fopen(kOffFile, "w")) { std::fprintf(f, "Aufnahme aus, F11 schaltet sie wieder an\n"); std::fclose(f); }
         enabled_ = false;
         logLine("Aufnahme aus (" + why + ")");
     }
@@ -197,6 +199,7 @@ void Recorder::session() {
     d.set("pos", here());
     d.set("progress", r1(progress()));
     d.set("mission", nat::GET_MISSION_FLAG() != 0);
+    d.set("subtitles", nat::IS_SUBTITLE_PREFERENCE_SWITCHED_ON() != 0);   // the dialogue text needs them on screen
     write("session", d);
 }
 
@@ -227,7 +230,7 @@ void Recorder::frame(const RecContext& c) {
 
     uint64_t now = nowMs();
     if (!sessionWritten_) session();
-    if (now - last250_ >= 250) { last250_ = now; every250(c, now); }
+    if (now - last250_ >= 250) { last250_ = now; every250(c, now); speech(); }
     if (now - lastScripts_ >= 2000) { lastScripts_ = now; scanScripts(now); }
     if (now - lastSecond_ >= 1000) { lastSecond_ = now; everySecond(c, now); }
     // Samples: every second in a mission, every 5 s in free roam.
@@ -264,6 +267,45 @@ void Recorder::scanScripts(uint64_t now) {
             write("mission_named", d);
         }
     }
+}
+
+/// During a scripted conversation: who is speaking (the three by name, others by model), once per line and speaker.
+/// The subtitle text itself is not readable through natives; the studio host reads it from the screen.
+void Recorder::speech() {
+    bool conv = nat::IS_SCRIPTED_CONVERSATION_ONGOING() != 0;
+    if (conv != conversation_) {
+        write(conv ? "conversation_start" : "conversation_end");
+        conversation_ = conv;
+        speaker_.clear();
+        speechLine_ = -2;
+    }
+    if (!conv) return;
+    Ped me = nat::PLAYER_PED_ID();
+    std::string who;
+    if (nat::IS_ANY_SPEECH_PLAYING(me)) who = characterOf(nat::GET_ENTITY_MODEL(me));
+    if (who.empty()) {
+        Vector3 pos = nat::GET_ENTITY_COORDS(me, TRUE);
+        static int peds[256];
+        int n = shv::api().worldGetAllPeds ? shv::api().worldGetAllPeds(peds, 256) : 0;
+        for (int i = 0; i < n && who.empty(); i++) {
+            Ped p = peds[i];
+            if (p == me || !nat::DOES_ENTITY_EXIST(p)) continue;
+            Vector3 q = nat::GET_ENTITY_COORDS(p, TRUE);
+            if (std::hypot(q.x - pos.x, q.y - pos.y) > 40.f || !nat::IS_ANY_SPEECH_PLAYING(p)) continue;
+            unsigned m = nat::GET_ENTITY_MODEL(p);
+            who = characterOf(m);
+            if (who.empty()) { char buf[16]; std::snprintf(buf, sizeof buf, "%08X", m); who = buf; }
+        }
+    }
+    int line = nat::GET_CURRENT_SCRIPTED_CONVERSATION_LINE();
+    if (who.empty() || (who == speaker_ && line == speechLine_)) return;
+    speaker_ = who;
+    speechLine_ = line;
+    json::Value d = json::Value::object();
+    d.set("who", who);
+    d.set("line", line);
+    d.set("player", characterOf(nat::GET_ENTITY_MODEL(me)));
+    write("speech", d);
 }
 
 void Recorder::missionStart(const RecContext& c, uint64_t now) {

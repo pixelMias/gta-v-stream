@@ -50,11 +50,18 @@ public sealed class SubtitleLog(AnthropicClient client, string model, ModConnect
             try
             {
                 if (!mod.IsConnected || !await NewSubtitle(crop)) continue;
+                var seenAt = DateTimeOffset.UtcNow;   // when the line appeared; Claude needs a moment to read it
                 var line = await Read(await File.ReadAllBytesAsync(crop, stop), stop);
                 if (line is null || line.Value.Kind == "keiner" || line.Value.Text.Length < 2 || line.Value.Text == _last) continue;
                 _last = line.Value.Text;
                 if (line.Value.Kind == "ziel")
                 {
+                    // Mission instructions are kept too: they say what each step of a mission wants (mission plans).
+                    await Append(new JsonObject
+                    {
+                        ["t"] = seenAt.ToUnixTimeMilliseconds(), ["at"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                        ["kind"] = "ziel", ["text"] = line.Value.Text, ["action"] = line.Value.Action,
+                    }, stop);
                     await Objective(line.Value.Text, line.Value.Action, stop);
                     continue;
                 }
@@ -65,19 +72,25 @@ public sealed class SubtitleLog(AnthropicClient client, string model, ModConnect
                 var s = mod.LastState;
                 var entry = new JsonObject
                 {
+                    ["t"] = seenAt.ToUnixTimeMilliseconds(),
                     ["at"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    ["kind"] = "dialog",
+                    ["colour"] = line.Value.Colour,
                     ["speaker"] = who,
                     ["text"] = line.Value.Text,
                     ["mission"] = (bool?)s?["flags"]?["mission"] == true,
                     ["area"] = (string?)s?["world"]?["area"],
                     ["character"] = (string?)s?["player"]?["character"],
                 };
-                await File.AppendAllTextAsync(path, entry.ToJsonString(new JsonSerializerOptions
-                    { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n", stop);
+                await Append(entry, stop);
             }
             catch (Exception e) when (e is not OperationCanceledException) { Console.WriteLine($"[dialog] {e.GetType().Name}: {e.Message}"); }
         }
     }
+
+    private Task Append(JsonObject entry, CancellationToken ct) =>
+        File.AppendAllTextAsync(path, entry.ToJsonString(new JsonSerializerOptions
+            { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n", ct);
 
     /// <summary>
     /// A mission instruction: goes to Viktor as an event, and "warten"/"aussteigen" also straight to the mod as a

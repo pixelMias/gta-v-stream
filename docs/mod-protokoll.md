@@ -115,21 +115,30 @@ und Mensch, **F10** schaltet die Regie-Pause an und aus. Jeder Wechsel erscheint
 
 ## Aufnahme beim eigenen Durchspielen
 
-**F11** schaltet die Aufnahme an und aus (oder `record on` / `record off` in `GtaStream.cmd`). Solange sie an ist,
-steht im Spielordner die Datei `GtaStream.recording`, die Aufnahme läuft also nach einem Neustart von GTA weiter. Der
-Mensch spielt: Modus `copilot`. F9 gibt Viktor bewusst das Steuer, die Aufnahme
-vermerkt das. **F8** setzt eine Markierung („hier war es schwierig“).
+Die Aufnahme ist immer an (seit 8.12.), damit beim Durchspielen nichts fehlt. **F11** schaltet sie aus und wieder an
+(oder `record off` / `record on` in `GtaStream.cmd`); „aus“ merkt sich die Datei `GtaStream.recording.off` im
+Spielordner. Solange sie läuft, spielt der Mensch: Modus `copilot`, F9 gibt Viktor bewusst das Steuer, die Aufnahme
+vermerkt das. **F8** setzt eine Markierung („hier war es schwierig“). `flags.recording` im Zustand sagt es dem
+Studio-Host.
 
 Der Mod schreibt eine JSON-Zeile pro Ereignis nach `GtaStream-Aufnahme/<Datum>.jsonl` (Zeitstempel `t`, Art `ev`,
 in einer Mission `m` mit dem Skriptnamen): `session`, `mission_start` / `mission_named` / `mission_end` (Ergebnis,
 Dauer, Tode, Spielfortschritt), `script_start` / `script_end` (laufende Missionsskripte), `objective` (Art, Position,
 GPS-Route, Modell, Blip-Farbe), `vehicle_enter` / `vehicle_exit`, `weapon`, `fight_start` / `fight_end` (Schüsse,
 Kills, Gegner, Schaden, Deckung, Zielen), `cutscene_start` / `cutscene_end`, `death`, `busted`, `wanted`,
-`character`, `control`, `fade`, `waypoint`, `help`, `phone_ringing`, `call_start` / `call_end`, `mode`, `mark`, und
+`character`, `control`, `fade`, `waypoint`, `help`, `phone_ringing`, `call_start` / `call_end`, `mode`, `mark`,
+`conversation_start` / `conversation_end` und `speech` (wer gerade spricht: `michael`, `franklin`, `trevor` oder der
+Modell-Hash, mit Zeilennummer des Gesprächs), und
 Proben `s` (jede Sekunde in Missionen, alle 5 s sonst: Position, Fahrzeug, Tempo, Waffe, Zustand, gedrückte Tasten,
 Abstand zum Ziel). Etwa 25 MB für 40 Stunden.
 
-Auswertung: `tools/aufnahme.py` (Übersicht je Missionsversuch), `tools/aufnahme.py plan <skript>` (Missionsplan aus
+Den Text der Untertitel kann der Mod nicht lesen. Ihn schreibt der Studio-Host im Profil Aufnahme mit
+(`studio/host.sh start aufnahme`, beim Anmelden automatisch mit `studio/host.sh autostart on`): kleine Ausschnitte des
+Untertitelstreifens, von Claude gelesen, nach `dialogues.jsonl` (Dialoge und Missionsanweisungen, mit Zeit `t`).
+Untertitel müssen im Spiel eingeschaltet sein (`session.subtitles`).
+
+Auswertung: `tools/aufnahme.py` (Übersicht je Missionsversuch), `tools/aufnahme.py dialoge [--figur franklin]`
+(Dialoge je Mission, Sprecher vom Mod), `tools/aufnahme.py plan <skript>` (Missionsplan aus
 dem letzten bestandenen Versuch: Schritte mit Ziel, Route, Fahrzeug, Kampf, Zwischensequenz).
 
 ## Bauen und installieren

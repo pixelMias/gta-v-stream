@@ -226,7 +226,7 @@ private:
     bool keyDriver_ = false, keyPause_ = false, keyRecord_ = false, keyMark_ = false;
     // Recording Matthias' own playthrough (7.12.): while on, the human plays (copilot, no hand-back after 90 s).
     Recorder rec_;
-    bool recModeApplied_ = false;
+    bool recModeApplied_ = false, recNotify_ = false;
     std::string beforePause_ = "copilot";
     void recordFrame();
     bool clockSaved_ = false;

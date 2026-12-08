@@ -4,6 +4,8 @@
   tools/aufnahme.py                      Übersicht: jede Mission mit Versuch, Ergebnis, Dauer, Strecke, Kämpfen
   tools/aufnahme.py plan armenian1       Missionsplan (JSON) aus dem letzten bestandenen Versuch dieser Mission
   tools/aufnahme.py plan --alle -o DIR   Pläne aller bestandenen Missionen nach DIR/<script>.json
+  tools/aufnahme.py dialoge              Dialoge je Mission (Text aus dialogues.jsonl, Sprecher vom Mod)
+  tools/aufnahme.py dialoge --figur franklin   nur seine Sätze (Material für Viktors Stimme und Sprechweise)
   tools/aufnahme.py --dir PFAD ...       anderer Ordner (Standard: GTA-Ordner unter Steam, oder GTA_DIR)
 
 Ein Plan ist eine Liste von Schritten (Ziel anfahren, einsteigen, Kampf, Zwischensequenz ...) mit Positionen und
@@ -48,6 +50,27 @@ NAMES = {
     "finale_heist2b": "The Big Score (Obvious)", "finalea": "Something Sensible", "finaleb": "The Time's Come",
     "finalec1": "The Third Way", "finalec2": "The Third Way (Part 2)",
 }
+
+
+# Sprecher, die der Mod nur als Modell-Hash kennt: bekannte Story-Figuren (ig_ im Spiel, cs_ in Zwischensequenzen).
+FIGUREN = ["lamardavis", "lestercrest", "siemonyetarian", "jimmydisanto", "amandatownley", "tracydisanto",
+           "davenorton", "stevehains", "wade", "devin", "solomon", "martinmadrazo", "molly", "patricia", "floyd",
+           "nervousron", "denise", "tanisha", "chengsr", "taocheng", "fabien", "mrs_thornhill", "josh", "nigel",
+           "omega", "barry", "maude", "hunter", "chef", "brad", "andreas", "ortega", "tonya", "mrsphillips"]
+
+
+def joaat(s):
+    h = 0
+    for c in s.lower().encode():
+        h = (h + c) & 0xFFFFFFFF
+        h = (h + (h << 10)) & 0xFFFFFFFF
+        h ^= h >> 6
+    h = (h + (h << 3)) & 0xFFFFFFFF
+    h ^= h >> 11
+    return (h + (h << 15)) & 0xFFFFFFFF
+
+
+MODELLE = {f"{joaat(p + n):08x}": n for n in FIGUREN for p in ("ig_", "cs_")}
 
 
 def name(script):
@@ -277,18 +300,87 @@ def plan(a):
             "startPos": a["start"].get("startBlip") or a["start"].get("pos"), "steps": steps}
 
 
+def load_dialogues(path):
+    out = []
+    p = pathlib.Path(path)
+    if not p.exists():
+        sys.exit(f"{path} fehlt (schreibt der Studio-Host im Profil Aufnahme: studio/host.sh start aufnahme)")
+    import datetime
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            e = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if "t" not in e and "at" in e:   # ältere Zeilen ohne Zeitstempel in ms
+            e["t"] = int(datetime.datetime.strptime(e["at"], "%Y-%m-%d %H:%M:%S").timestamp() * 1000)
+        e.setdefault("kind", "dialog")
+        out.append(e)
+    return sorted(out, key=lambda e: e["t"])
+
+
+def dialogue_lines(events, dialogues):
+    """Ordnet jede Untertitelzeile dem Sprecher zu, den der Mod kurz davor gemeldet hat (speech), sonst der Farbe,
+    und der Mission, in der sie fiel."""
+    speech = [e for e in events if e.get("ev") == "speech"]
+    att = attempts(events)
+    out, k = [], 0
+    for d in dialogues:
+        while k + 1 < len(speech) and speech[k + 1]["t"] <= d["t"] + 500:
+            k += 1
+        who = d.get("speaker")
+        if speech and speech[k]["t"] <= d["t"] + 500 and d["t"] - speech[k]["t"] < 8000:
+            who = speech[k]["who"]
+        mission = next((a for a in att if a["start"]["t"] <= d["t"] <= (a.get("end") or {}).get("t", a["start"]["t"] + 4 * 3600000)), None)
+        who = MODELLE.get((who or "?").lower(), (who or "?").lower())
+        out.append({"t": d["t"], "kind": d["kind"], "who": who if d["kind"] == "dialog" else None,
+                    "text": d.get("text", ""), "action": d.get("action"),
+                    "script": mission["script"] if mission else None, "attempt": mission["attempt"] if mission else None})
+    return out
+
+
+def show_dialogues(events, path, figur, as_json):
+    lines = dialogue_lines(events, load_dialogues(path))
+    if figur:
+        lines = [l for l in lines if l["kind"] == "dialog" and l["who"] == figur.lower()]
+    if as_json:
+        print(json.dumps(lines, ensure_ascii=False, indent=1))
+        return
+    last = object()
+    for l in lines:
+        key = (l["script"], l["attempt"])
+        if key != last:
+            title = f"{name(l['script'])} ({l['script']}, Versuch {l['attempt']})" if l["script"] else "Freies Spiel"
+            print(f"\n== {title}")
+            last = key
+        if l["kind"] == "ziel":
+            print(f"   [Ziel] {l['text']}")
+        else:
+            print(f"   {l['who'].capitalize()}: {l['text']}")
+    who = {}
+    for l in lines:
+        if l["kind"] == "dialog":
+            who[l["who"]] = who.get(l["who"], 0) + 1
+    print("\nZeilen je Sprecher: " + ", ".join(f"{k} {v}" for k, v in sorted(who.items(), key=lambda x: -x[1])))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", nargs="?", default="übersicht", choices=["übersicht", "plan"])
+    ap.add_argument("cmd", nargs="?", default="übersicht", choices=["übersicht", "plan", "dialoge"])
     ap.add_argument("script", nargs="?")
     ap.add_argument("--dir", default=str(GTA / "GtaStream-Aufnahme"))
     ap.add_argument("--alle", action="store_true", help="plan: alle bestandenen Missionen")
     ap.add_argument("-o", "--out", help="plan: Zielordner (sonst Ausgabe auf stdout)")
     ap.add_argument("--json", action="store_true", help="Übersicht als JSON")
+    ap.add_argument("--dialoge", default=str(pathlib.Path(__file__).resolve().parent.parent / "dialogues.jsonl"),
+                    help="Untertitel-Datei des Studio-Hosts")
+    ap.add_argument("--figur", help="dialoge: nur michael, franklin oder trevor")
     args = ap.parse_args()
     events = load(args.dir)
     if args.cmd == "übersicht":
         overview(events, args.json)
+        return
+    if args.cmd == "dialoge":
+        show_dialogues(events, args.dialoge, args.figur, args.json)
         return
     att = attempts(events)
     if args.alle:

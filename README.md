@@ -71,8 +71,9 @@ Der KI-Spieler (Standardname Viktor) fährt, wählt Ziele und kommentiert jeden 
 man selbst zu Lenkrad oder Gas, übernimmt der Mensch (Overlay: „Mensch am Steuer“). Zurück an die KI geht es
 nur mit F9, nie von selbst. F9 wechselt in beide Richtungen, F10 ist die Regie-Pause. Viktor sieht zusätzlich etwa einmal pro Minute den Bildschirm:
 in OBS den WebSocket-Server einschalten und `GTASTREAM_OBS_PASSWORD` sowie `GTASTREAM_OBS_SOURCE` (Name der
-GTA-Aufnahme) in `.env` eintragen. F11 schaltet die Aufnahme des eigenen Durchspielens an (Mensch spielt, der Mod
-schreibt Missionen, Routen, Fahrzeuge und Kämpfe nach `GtaStream-Aufnahme/`, Auswertung mit `tools/aufnahme.py`).
+GTA-Aufnahme) in `.env` eintragen. Die Aufnahme des eigenen Durchspielens ist immer an (F11 schaltet
+aus): der Mensch spielt, der Mod schreibt Missionen, Routen, Fahrzeuge, Kämpfe und Sprecher nach `GtaStream-Aufnahme/`,
+`studio/host.sh start aufnahme` die Untertiteltexte nach `dialogues.jsonl`. Auswertung mit `tools/aufnahme.py`.
 Log des Mods: `GtaStream.log` im Spielordner. Details:
 [docs/mod-protokoll.md](docs/mod-protokoll.md).
 

@@ -7,6 +7,9 @@ namespace nat {
 inline void SET_PED_IS_DRUNK(Ped ped_, BOOL toggle_) { return shv::invoke<void>(0x95D2D383D5396B8AULL, ped_, toggle_); }
 inline BOOL IS_PED_RINGTONE_PLAYING(Ped ped_) { return shv::invoke<BOOL>(0x1E8E5E20937E3137ULL, ped_); }
 inline BOOL IS_MOBILE_PHONE_CALL_ONGOING() { return shv::invoke<BOOL>(0x7497D2CE2C30D24CULL); }
+inline BOOL IS_SCRIPTED_CONVERSATION_ONGOING() { return shv::invoke<BOOL>(0x16754C556D2EDE3DULL); }
+inline int GET_CURRENT_SCRIPTED_CONVERSATION_LINE() { return shv::invoke<int>(0x480357EE890C295AULL); }
+inline BOOL IS_ANY_SPEECH_PLAYING(Ped ped_) { return shv::invoke<BOOL>(0x729072355FA39EC9ULL, ped_); }
 // CAMERA
 inline BOOL IS_SCREEN_FADED_OUT() { return shv::invoke<BOOL>(0xB16FCE9DDC7BA182ULL); }
 inline void SHAKE_GAMEPLAY_CAM(const char* shakeName_, float intensity_) { return shv::invoke<void>(0xFD55E49555E017CFULL, shakeName_, intensity_); }
@@ -93,6 +96,7 @@ inline int GET_BLIP_INFO_ID_TYPE(Blip blip_) { return shv::invoke<int>(0xBE9B095
 inline Entity GET_BLIP_INFO_ID_ENTITY_INDEX(Blip blip_) { return shv::invoke<Entity>(0x4BA4E2553AFEDC2CULL, blip_); }
 inline BOOL DOES_BLIP_HAVE_GPS_ROUTE(Blip blip_) { return shv::invoke<BOOL>(0xDD2238F57B977751ULL, blip_); }
 inline Vector3 GET_BLIP_COORDS(Blip blip_) { return shv::invoke<Vector3>(0x586AFE3FF72D996EULL, blip_); }
+inline BOOL IS_SUBTITLE_PREFERENCE_SWITCHED_ON() { return shv::invoke<BOOL>(0xAD6DACA4BA53E0A4ULL); }
 // INTERIOR
 inline int GET_INTERIOR_FROM_ENTITY(Entity entity_) { return shv::invoke<int>(0x2107BA504071A6BBULL, entity_); }
 // MISC

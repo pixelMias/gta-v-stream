@@ -17,6 +17,11 @@ string? Env(string key) => Environment.GetEnvironmentVariable(key) is { Length: 
 TeeLog.Install(Env("GTASTREAM_LOG") ?? "studio.log");
 CostMeter.Init(Env("GTASTREAM_COSTS") ?? "costs");
 
+// Recording profile (Matthias plays the story himself, 8.12.): only the mod connection and the subtitle reader, no
+// EBS, no Viktor, no voices. studio/host.sh start aufnahme (or autostart on) runs it.
+if (args.Contains("--aufnahme") || Env("GTASTREAM_PROFILE") == "aufnahme")
+    return await RecordingProfile.Run(Env);
+
 var url = new Uri(Env("GTASTREAM_EBS") ?? "ws://127.0.0.1:5090/api/v1/studio");
 var token = Env("GTASTREAM_STUDIO_TOKEN");
 if (token is null)
