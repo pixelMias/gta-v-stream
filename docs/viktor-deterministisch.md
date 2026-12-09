@@ -83,8 +83,10 @@ wie heute die Jimmy-Verfolgung in Vater & Sohn).
   Skriptnamen-Erkennung aus dem Recorder wird dafür wiederverwendet).
 - Jede Sekunde: aktuellen Schritt prüfen, ggf. per Auslöser vor- oder zurückspringen, Aktion ausführen mit den
   vorhandenen Bausteinen aus `missionDefault`/`applyTask` (Fahren entlang GPS/Route, Verfolgen, Kampf, Schleichen).
-- Ohne Plan bleibt `missionDefault` wie heute (allgemeines Zielverfolgen). Freies Spiel zwischen Missionen ist
-  schon deterministisch (`goto next_mission`).
+- **Entscheidung 9.12. (Matthias): Viktor spielt nur Story-Missionen mit Plan.** `goto next_mission` fährt nur zu
+  Missionen, für die ein Plan da ist; sonst fährt Viktor frei herum, bis Matthias die nächste aufgenommen hat.
+  Gerät er trotzdem in eine Mission ohne Plan, bricht er sie ab (Pausenmenü, Mission beenden) bzw. lässt sie
+  scheitern. `missionDefault` bleibt nur als Baukasten.
 - Fortschritt messen: Abstand zum Schrittziel nimmt ab, Schritt wechselt, Ziel-Blip wechselt. Kein Fortschritt
   `maxStuckS` lang, zweiter Tod im selben Schritt oder Lage passt zu keinem Schritt → Ereignis `plan_stuck`
   (Schritt, Grund, Lage). Der Mod versucht zuerst selbst einen festen Ablauf (zurücksetzen, Route neu, Schritt
@@ -151,6 +153,4 @@ Fertig heißt je Mission: Viktor besteht sie dreimal hintereinander ohne Rettung
 ## Offen / zu klären
 
 - Welche Missionen liegen schon als Aufnahme vor (mit Untertiteln in `dialogues.jsonl`)? Davon hängt der Pilot ab.
-- Missionen, die Matthias noch nicht gespielt hat: Viktor macht dort weiter wie heute (allgemeines Verhalten +
-  KI-Rettung), oder pausiert die Story und fährt frei herum, bis der Plan da ist?
 - MP3s der Stimme ins Repo (einige MB, reproduzierbar, Credits nur einmal) oder nur lokal auf dem Z440?
